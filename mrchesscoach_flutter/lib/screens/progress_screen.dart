@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
+import '../account.dart';
 import '../client.dart';
 import '../theme.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/move_badge.dart';
+import 'progress_top.dart';
 
 /// The body of the "Progress" tab in the lobby (no Scaffold of its own; it is
 /// placed inside the lobby's Scaffold/AmbientBackground under a tab header).
@@ -19,8 +21,19 @@ class ProgressView extends StatefulWidget {
   const ProgressView({
     super.key,
     required this.onRecommendation,
+    required this.levels,
+    required this.trophies,
+    required this.dailyStreak,
     this.recentGames,
   });
+
+  final List<ChessLevel> levels;
+
+  /// The indices of the levels whose trophy was won.
+  final Set<int> trophies;
+
+  /// Daily puzzles solved in a row.
+  final int dailyStreak;
 
   /// Called when the user taps a recommendation card.
   final void Function(CoachRecommendation recommendation) onRecommendation;
@@ -32,15 +45,13 @@ class ProgressView extends StatefulWidget {
   State<ProgressView> createState() => _ProgressViewState();
 }
 
-/// The warm orange of the streak flame.
-const _flame = Color(0xFFFF9F43);
-
 /// Accuracy below this is "shaky", at or above [_accuracyGreat] "excellent".
 const _accuracyGood = 70.0;
 const _accuracyGreat = 85.0;
 
 class _ProgressViewState extends State<ProgressView> {
   PlayerProgress? _progress;
+  List<TempoRating>? _ratings;
   bool _loading = true;
   bool _refreshing = false;
   String? _error;
@@ -63,6 +74,9 @@ class _ProgressViewState extends State<ProgressView> {
     }
     try {
       final progress = await client.progress.progress();
+      if (!Account.instance.isGuest) {
+        _ratings = (await client.play.home()).ratings;
+      }
       if (!mounted) return;
       setState(() {
         _progress = progress;
@@ -139,41 +153,30 @@ class _ProgressViewState extends State<ProgressView> {
     final themes = _ThemesPanel(stats: p.themeStats);
     final motifs = _MotifsPanel(stats: p.motifStats);
     final quality = _MoveQualityPanel(totals: p.classTotals);
-    final learning = _LearningPanel(
-      progress: p,
-      onReview: () => widget.onRecommendation(
-        CoachRecommendation(
-          kind: 'mistakes',
-          title: 'Review your mistakes',
-          body:
-              'Replay the positions where you went wrong and find the '
-              'better move.',
-        ),
-      ),
-    );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Entrance(
           index: 0,
-          child: _Intro(
-            progress: p,
-            refreshing: _refreshing,
-            onRefresh: _load,
-          ),
+          child: TrophyShelf(levels: widget.levels, won: widget.trophies),
         ),
-        const SizedBox(height: 14),
+        gap,
         _Entrance(
           index: 1,
-          child: _PlanPanel(
+          child: NextStep(
             recommendations: p.recommendations,
             onTap: widget.onRecommendation,
-            wide: wide,
           ),
         ),
         gap,
-        _Entrance(index: 2, child: _StatTiles(progress: p)),
+        _Entrance(
+          index: 2,
+          child: NumberStones(
+            progress: p,
+            dailyStreak: widget.dailyStreak,
+            ratings: _ratings,
+          ),
+        ),
         gap,
         if (widget.recentGames case final games?) ...[
           _Entrance(index: 3, child: games),
@@ -203,8 +206,6 @@ class _ProgressViewState extends State<ProgressView> {
                     _Entrance(index: 4, child: accuracy),
                     gap,
                     _Entrance(index: 6, child: motifs),
-                    gap,
-                    _Entrance(index: 8, child: learning),
                   ],
                 ),
               ),
@@ -220,784 +221,8 @@ class _ProgressViewState extends State<ProgressView> {
           _Entrance(index: 6, child: motifs),
           gap,
           _Entrance(index: 7, child: quality),
-          gap,
-          _Entrance(index: 8, child: learning),
         ],
       ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Header and coach's plan
-// ---------------------------------------------------------------------------
-
-class _Intro extends StatelessWidget {
-  const _Intro({
-    required this.progress,
-    required this.refreshing,
-    required this.onRefresh,
-  });
-
-  final PlayerProgress progress;
-  final bool refreshing;
-  final VoidCallback onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('YOUR PROGRESS', style: Typo.label()),
-              const SizedBox(height: 4),
-              Text(_motto(progress), style: Typo.body(14)),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        IconButton(
-          tooltip: 'Refresh',
-          onPressed: refreshing ? null : onRefresh,
-          hoverColor: Palette.gold.withValues(alpha: 0.12),
-          icon: refreshing
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Palette.gold,
-                  ),
-                )
-              : const Icon(
-                  FluentIcons.arrow_clockwise_24_regular,
-                  color: Palette.muted,
-                ),
-        ),
-      ],
-    );
-  }
-
-  static String _motto(PlayerProgress p) {
-    if (p.dayStreak > 0) {
-      return '${p.dayStreak}-day streak. A little training every day keeps '
-          'it alive.';
-    }
-    if (p.gamesPlayed == 0 && p.puzzlesSolved + p.puzzlesFailed == 0) {
-      return 'Every master was once a beginner. Your first game or puzzle '
-          'starts the story.';
-    }
-    return 'Train today to start a new streak.';
-  }
-}
-
-class _PlanPanel extends StatelessWidget {
-  const _PlanPanel({
-    required this.recommendations,
-    required this.onTap,
-    required this.wide,
-  });
-
-  final List<CoachRecommendation> recommendations;
-  final void Function(CoachRecommendation recommendation) onTap;
-  final bool wide;
-
-  @override
-  Widget build(BuildContext context) {
-    final recs = recommendations;
-    return Panel(
-      highlight: true,
-      padding: EdgeInsets.all(wide ? 26 : 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              CoachAvatar(size: wide ? 56 : 48, speaking: true),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('COACH\'S PLAN FOR YOU', style: Typo.label()),
-                    const SizedBox(height: 6),
-                    Text(
-                      recs.isEmpty
-                          ? 'Let\'s get to know your game'
-                          : 'Here is what to work on next',
-                      style: Typo.display(wide ? 40 : 30),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          if (recs.isEmpty)
-            Text(
-              'Play a game or solve a few puzzles, and I will put together a '
-              'plan made for you.',
-              style: Typo.display(20, color: Palette.muted),
-            )
-          else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final w = constraints.maxWidth;
-                final n = recs.length;
-                final columns = w >= 860
-                    ? (n <= 3 ? n : (n == 4 ? 2 : 3))
-                    : w >= 540
-                    ? min(2, n)
-                    : 1;
-                return _Grid(
-                  columns: columns,
-                  gap: 12,
-                  children: [
-                    for (final (i, rec) in recs.indexed)
-                      _Entrance(
-                        index: 2 + i,
-                        child: _RecommendationCard(
-                          recommendation: rec,
-                          primary: i == 0,
-                          onTap: () => onTap(rec),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-({IconData icon, String label, String cta}) _kindStyle(String kind) =>
-    switch (kind) {
-      'puzzles' => (
-        icon: FluentIcons.puzzle_piece_24_regular,
-        label: 'PUZZLES',
-        cta: 'Solve puzzles',
-      ),
-      'lesson' => (
-        icon: FluentIcons.notepad_24_regular,
-        label: 'LESSON',
-        cta: 'Start the lesson',
-      ),
-      'opening' => (
-        icon: FluentIcons.book_open_24_regular,
-        label: 'OPENING',
-        cta: 'Study the opening',
-      ),
-      'mistakes' => (
-        icon: FluentIcons.arrow_counterclockwise_24_regular,
-        label: 'REVIEW',
-        cta: 'Review mistakes',
-      ),
-      'play' => (
-        icon: FluentIcons.chess_20_regular,
-        label: 'PLAY',
-        cta: 'Play a game',
-      ),
-      _ => (
-        icon: FluentIcons.sparkle_24_regular,
-        label: 'PRACTICE',
-        cta: 'Begin',
-      ),
-    };
-
-class _RecommendationCard extends StatefulWidget {
-  const _RecommendationCard({
-    required this.recommendation,
-    required this.primary,
-    required this.onTap,
-  });
-
-  final CoachRecommendation recommendation;
-  final bool primary;
-  final VoidCallback onTap;
-
-  @override
-  State<_RecommendationCard> createState() => _RecommendationCardState();
-}
-
-class _RecommendationCardState extends State<_RecommendationCard> {
-  bool _hover = false;
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final rec = widget.recommendation;
-    final style = _kindStyle(rec.kind);
-    final primary = widget.primary;
-    final lit = primary || _hover;
-    return Semantics(
-      button: true,
-      label: rec.title,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          onTapDown: (_) => setState(() => _down = true),
-          onTapCancel: () => setState(() => _down = false),
-          onTapUp: (_) {
-            setState(() => _down = false);
-            widget.onTap();
-          },
-          child: AnimatedScale(
-            scale: _down ? 0.98 : (_hover ? 1.015 : 1),
-            duration: const Duration(milliseconds: 160),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              padding: const EdgeInsets.fromLTRB(18, 18, 16, 16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: primary
-                      ? [const Color(0xFF3A2F1C), const Color(0xFF1C1710)]
-                      : [
-                          Colors.white.withValues(alpha: _hover ? 0.06 : 0.03),
-                          Colors.white.withValues(alpha: 0.01),
-                        ],
-                ),
-                border: Border.all(
-                  color: lit
-                      ? Palette.gold
-                      : Palette.goldDeep.withValues(alpha: 0.35),
-                  width: primary ? 1.3 : 0.8,
-                ),
-                boxShadow: [
-                  if (lit)
-                    BoxShadow(
-                      color: Palette.goldGlow,
-                      blurRadius: _hover ? 28 : 20,
-                      spreadRadius: -4,
-                    ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _hover ? Palette.gold : null,
-                          gradient: _hover
-                              ? null
-                              : const RadialGradient(
-                                  colors: [Color(0xFF3A3020), Palette.ebony],
-                                ),
-                          border: Border.all(color: Palette.gold, width: 1.2),
-                        ),
-                        child: Icon(
-                          style.icon,
-                          size: 22,
-                          color: _hover ? Palette.onyx : Palette.gold,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          style.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Typo.label(size: 10),
-                        ),
-                      ),
-                      if (primary)
-                        const _Tag(label: 'START HERE', color: Palette.gold),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(rec.title, style: Typo.title(23)),
-                  const SizedBox(height: 6),
-                  Text(rec.body, style: Typo.body(13)),
-                  const SizedBox(height: 14),
-                  const Spacer(),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          style.cta,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Typo.body(
-                            13,
-                            color: Palette.gold,
-                            weight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      AnimatedPadding(
-                        duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOut,
-                        padding: EdgeInsets.only(left: _hover ? 10 : 6),
-                        child: const Icon(
-                          FluentIcons.arrow_right_24_regular,
-                          size: 18,
-                          color: Palette.gold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Stat tiles
-// ---------------------------------------------------------------------------
-
-class _StatTiles extends StatelessWidget {
-  const _StatTiles({required this.progress});
-
-  final PlayerProgress progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = progress;
-    final history = p.puzzleRatingHistory;
-    final delta = history.length >= 2 ? history.last - history.first : null;
-    final avg = p.averageAccuracy;
-    final personalBest =
-        p.puzzleStreak > 0 && p.puzzleStreak >= p.bestPuzzleStreak;
-
-    final tiles = <Widget>[
-      _StatTile(
-        icon: const Icon(
-          FluentIcons.puzzle_piece_24_regular,
-          size: 18,
-          color: Palette.gold,
-        ),
-        label: 'PUZZLE RATING',
-        value: _CountUp(
-          p.puzzleRating.toDouble(),
-          style: Typo.display(46, color: Palette.gold),
-        ),
-        footer: delta != null
-            ? _DeltaChip(delta: delta)
-            : Text(
-                'Solve rated puzzles to move it',
-                style: Typo.body(12, color: Palette.muted),
-              ),
-      ),
-      _StatTile(
-        icon: _Flame(active: p.dayStreak > 0),
-        label: 'DAY STREAK',
-        glow: p.dayStreak > 0 ? _flame : null,
-        value: _CountUp(p.dayStreak.toDouble(), style: Typo.display(46)),
-        unit: p.dayStreak == 1 ? 'day' : 'days',
-        footer: Text(
-          p.dayStreak > 0 ? 'Keep the fire going' : 'Train today to start one',
-          style: Typo.body(
-            12,
-            color: p.dayStreak > 0 ? _flame : Palette.muted,
-            weight: FontWeight.w700,
-          ),
-        ),
-      ),
-      _StatTile(
-        icon: const Icon(
-          FluentIcons.flash_24_filled,
-          size: 20,
-          color: Palette.gold,
-        ),
-        label: 'PUZZLE STREAK',
-        value: _CountUp(p.puzzleStreak.toDouble(), style: Typo.display(46)),
-        unit: 'in a row',
-        footer: Text(
-          personalBest ? 'Personal best!' : 'Best ${p.bestPuzzleStreak}',
-          style: Typo.body(
-            12,
-            color: personalBest ? Palette.gold : Palette.muted,
-            weight: FontWeight.w700,
-          ),
-        ),
-      ),
-      _StatTile(
-        icon: const Icon(
-          FluentIcons.trophy_24_regular,
-          size: 18,
-          color: Palette.gold,
-        ),
-        label: 'GAMES',
-        value: _CountUp(p.gamesPlayed.toDouble(), style: Typo.display(46)),
-        unit: 'played',
-        footer: _WinDrawLoss(wins: p.wins, draws: p.draws, losses: p.losses),
-      ),
-      _StatTile(
-        icon: const Icon(
-          FluentIcons.target_arrow_24_regular,
-          size: 18,
-          color: Palette.gold,
-        ),
-        label: 'ACCURACY',
-        value: avg == null
-            ? Text('—', style: Typo.display(46, color: Palette.muted))
-            : _CountUp(avg, decimals: 1, style: Typo.display(46)),
-        unit: avg == null ? null : '%',
-        footer: Text(
-          avg == null ? 'Finish a reviewed game' : _accuracyWord(avg),
-          style: Typo.body(
-            12,
-            color: avg == null ? Palette.muted : _accuracyColor(avg),
-            weight: FontWeight.w700,
-          ),
-        ),
-      ),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final w = constraints.maxWidth;
-        final columns = w >= 900 ? 5 : (w >= 560 ? 3 : 2);
-        return _Grid(columns: columns, gap: 12, children: tiles);
-      },
-    );
-  }
-}
-
-class _StatTile extends StatefulWidget {
-  const _StatTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.footer,
-    this.unit,
-    this.glow,
-  });
-
-  final Widget icon;
-  final String label;
-  final Widget value;
-  final String? unit;
-  final Widget footer;
-
-  /// A colour the tile is softly lit with, e.g. the streak flame.
-  final Color? glow;
-
-  @override
-  State<_StatTile> createState() => _StatTileState();
-}
-
-class _StatTileState extends State<_StatTile> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final glow = widget.glow;
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        transform: Matrix4.translationValues(0, _hover ? -3 : 0, 0),
-        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              glow != null
-                  ? Color.lerp(const Color(0xE6221E18), glow, 0.10)!
-                  : const Color(0xE6221E18),
-              const Color(0xE6120F0C),
-            ],
-          ),
-          border: Border.all(
-            color: _hover
-                ? Palette.gold.withValues(alpha: 0.85)
-                : (glow?.withValues(alpha: 0.45) ??
-                      Palette.goldDeep.withValues(alpha: 0.4)),
-            width: 0.8,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              blurRadius: _hover ? 26 : 18,
-              offset: Offset(0, _hover ? 14 : 10),
-            ),
-            if (_hover || glow != null)
-              BoxShadow(
-                color: (glow ?? Palette.gold).withValues(
-                  alpha: _hover ? 0.28 : 0.14,
-                ),
-                blurRadius: 22,
-                spreadRadius: -6,
-              ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: Center(child: widget.icon),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.fade,
-                    softWrap: false,
-                    style: Typo.label(size: 10),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  widget.value,
-                  if (widget.unit != null) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      widget.unit!,
-                      style: Typo.body(13, color: Palette.muted),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Spacer(),
-            widget.footer,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WinDrawLoss extends StatelessWidget {
-  const _WinDrawLoss({
-    required this.wins,
-    required this.draws,
-    required this.losses,
-  });
-
-  final int wins;
-  final int draws;
-  final int losses;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = wins + draws + losses;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '$wins W',
-                  style: Typo.mono(12, color: Palette.win),
-                ),
-                TextSpan(
-                  text: '  ·  ',
-                  style: Typo.mono(12, color: Palette.muted),
-                ),
-                TextSpan(
-                  text: '$draws D',
-                  style: Typo.mono(12, color: Palette.draw),
-                ),
-                TextSpan(
-                  text: '  ·  ',
-                  style: Typo.mono(12, color: Palette.muted),
-                ),
-                TextSpan(
-                  text: '$losses L',
-                  style: Typo.mono(12, color: Palette.loss),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (total > 0) ...[
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: SizedBox(
-              height: 4,
-              child: Row(
-                children: [
-                  if (wins > 0)
-                    Expanded(
-                      flex: wins,
-                      child: const ColoredBox(color: Palette.win),
-                    ),
-                  if (draws > 0)
-                    Expanded(
-                      flex: draws,
-                      child: const ColoredBox(color: Palette.draw),
-                    ),
-                  if (losses > 0)
-                    Expanded(
-                      flex: losses,
-                      child: const ColoredBox(color: Palette.loss),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// The streak flame, breathing with a warm glow while the streak is alive.
-class _Flame extends StatefulWidget {
-  const _Flame({required this.active});
-
-  final bool active;
-
-  @override
-  State<_Flame> createState() => _FlameState();
-}
-
-class _FlameState extends State<_Flame> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.active) _c.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(_Flame oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.active == oldWidget.active) return;
-    if (widget.active) {
-      _c.repeat(reverse: true);
-    } else {
-      _c
-        ..stop()
-        ..value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.active) {
-      return const Icon(
-        FluentIcons.fire_24_regular,
-        size: 20,
-        color: Palette.muted,
-      );
-    }
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, child) {
-        final t = Curves.easeInOut.transform(_c.value);
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: _flame.withValues(alpha: 0.22 + 0.33 * t),
-                blurRadius: 10 + 10 * t,
-                spreadRadius: 1 + 2 * t,
-              ),
-            ],
-          ),
-          child: Transform.scale(scale: 1 + 0.1 * t, child: child),
-        );
-      },
-      child: ShaderMask(
-        blendMode: BlendMode.srcIn,
-        shaderCallback: (rect) => const LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: [Color(0xFFE5532D), _flame, Color(0xFFFFD36E)],
-        ).createShader(rect),
-        child: const Icon(
-          FluentIcons.fire_24_filled,
-          size: 22,
-          color: Colors.white,
-        ),
-      ),
-    );
-  }
-}
-
-class _DeltaChip extends StatelessWidget {
-  const _DeltaChip({required this.delta});
-
-  final int delta;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = delta > 0
-        ? Palette.win
-        : (delta < 0 ? Palette.loss : Palette.draw);
-    final icon = delta > 0
-        ? FluentIcons.arrow_trending_24_regular
-        : (delta < 0
-              ? FluentIcons.arrow_trending_down_24_regular
-              : FluentIcons.arrow_right_24_regular);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(100),
-        color: color.withValues(alpha: 0.12),
-        border: Border.all(color: color.withValues(alpha: 0.55), width: 0.8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 4),
-          Text(
-            delta > 0 ? '+$delta' : '$delta',
-            style: Typo.mono(12, color: color).copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1021,16 +246,16 @@ class _RatingPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _SectionHeader(
-            label: 'PUZZLE RATING',
-            title: 'Your rating curve',
-            trailing: enough
-                ? _DeltaChip(delta: history.last - history.first)
-                : null,
+            title: 'Puzzle rating',
+            trailing: Text(
+              '$rating',
+              style: Typo.plain(24, color: Palette.goldLight),
+            ),
           ),
           const SizedBox(height: 18),
           if (!enough)
             const _EmptyChart(
-              icon: FluentIcons.data_line_24_regular,
+              icon: FluentIcons.data_line_24_filled,
               text: 'Solve a few rated puzzles to see your rating curve',
             )
           else ...[
@@ -1244,19 +469,18 @@ class _AccuracyPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _SectionHeader(
-            label: 'GAME ACCURACY',
-            title: 'How precisely you play',
+            title: 'Game accuracy',
             trailing: latest == null
                 ? null
-                : _Tag(
-                    label: 'LAST ${latest.round()}%',
-                    color: _accuracyColor(latest),
+                : Text(
+                    '${latest.round()}%',
+                    style: Typo.plain(24, color: _accuracyColor(latest)),
                   ),
           ),
           const SizedBox(height: 18),
           if (shown.isEmpty)
             const _EmptyChart(
-              icon: FluentIcons.data_bar_vertical_24_regular,
+              icon: FluentIcons.data_bar_vertical_24_filled,
               text: 'Finish a game with the coach to see your accuracy',
             )
           else ...[
@@ -1487,13 +711,12 @@ class _ThemesPanelState extends State<_ThemesPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const _SectionHeader(
-            label: 'PUZZLE THEMES',
-            title: 'Strengths & weaknesses',
+            title: 'Puzzle themes',
           ),
           const SizedBox(height: 16),
           if (stats.isEmpty)
             const _EmptyNote(
-              icon: FluentIcons.puzzle_piece_24_regular,
+              icon: FluentIcons.puzzle_piece_24_filled,
               text: 'Solve some puzzles to discover your strongest themes.',
             )
           else ...[
@@ -1503,7 +726,7 @@ class _ThemesPanelState extends State<_ThemesPanel> {
                 runSpacing: 8,
                 children: [
                   _Pill(
-                    icon: FluentIcons.arrow_trending_24_regular,
+                    icon: FluentIcons.arrow_trending_24_filled,
                     color: Palette.win,
                     text: 'Strongest · ${stats.first.name}',
                   ),
@@ -1542,8 +765,8 @@ class _ThemesPanelState extends State<_ThemesPanel> {
                   ),
                   icon: Icon(
                     _all
-                        ? FluentIcons.chevron_up_24_regular
-                        : FluentIcons.chevron_down_24_regular,
+                        ? FluentIcons.chevron_up_24_filled
+                        : FluentIcons.chevron_down_24_filled,
                     size: 18,
                   ),
                   label: Text(
@@ -1583,8 +806,7 @@ class _MotifsPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const _SectionHeader(
-            label: 'IN YOUR GAMES',
-            title: 'What costs you in games',
+            title: 'In your games',
           ),
           const SizedBox(height: 16),
           if (sorted.isEmpty)
@@ -1806,13 +1028,12 @@ class _MoveQualityPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const _SectionHeader(
-            label: 'MOVE QUALITY',
-            title: 'Every move, graded',
+            title: 'Move quality',
           ),
           const SizedBox(height: 16),
           if (entries.isEmpty)
             const _EmptyNote(
-              icon: FluentIcons.star_24_regular,
+              icon: FluentIcons.star_24_filled,
               text:
                   'Finish a game with the coach and your move verdicts will '
                   'show up here.',
@@ -1979,189 +1200,6 @@ class _MoveClassTileState extends State<_MoveClassTile> {
 // Learning log
 // ---------------------------------------------------------------------------
 
-class _LearningPanel extends StatelessWidget {
-  const _LearningPanel({required this.progress, required this.onReview});
-
-  final PlayerProgress progress;
-  final VoidCallback onReview;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = progress;
-    final attempts = p.puzzlesSolved + p.puzzlesFailed;
-    final review = p.mistakesToReview;
-    final items = [
-      _LogItem(
-        icon: FluentIcons.notepad_24_regular,
-        value: p.lessonsCompleted,
-        label: p.lessonsCompleted == 1
-            ? 'Lesson completed'
-            : 'Lessons completed',
-      ),
-      _LogItem(
-        icon: FluentIcons.book_open_24_regular,
-        value: p.openingsCompleted,
-        label: p.openingsCompleted == 1
-            ? 'Opening completed'
-            : 'Openings completed',
-      ),
-      _LogItem(
-        icon: FluentIcons.puzzle_piece_24_regular,
-        value: p.puzzlesSolved,
-        label: p.puzzlesSolved == 1 ? 'Puzzle solved' : 'Puzzles solved',
-        note: attempts == 0
-            ? null
-            : '${(p.puzzlesSolved / attempts * 100).round()}% success',
-      ),
-      _LogItem(
-        icon: FluentIcons.arrow_counterclockwise_24_regular,
-        value: review,
-        label: 'Mistakes to review',
-        accent: review > 0 ? Palette.loss : Palette.win,
-        note: review > 0 ? 'Review now' : 'All caught up',
-        onTap: review > 0 ? onReview : null,
-      ),
-    ];
-    return Panel(
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _SectionHeader(label: 'LEARNING', title: 'Your training log'),
-          const SizedBox(height: 16),
-          LayoutBuilder(
-            builder: (context, constraints) => _Grid(
-              columns: constraints.maxWidth >= 300 ? 2 : 1,
-              gap: 10,
-              children: items,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LogItem extends StatefulWidget {
-  const _LogItem({
-    required this.icon,
-    required this.value,
-    required this.label,
-    this.note,
-    this.accent = Palette.gold,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final int value;
-  final String label;
-  final String? note;
-  final Color accent;
-  final VoidCallback? onTap;
-
-  @override
-  State<_LogItem> createState() => _LogItemState();
-}
-
-class _LogItemState extends State<_LogItem> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final tappable = widget.onTap != null;
-    final accent = widget.accent;
-    final lit = _hover && tappable;
-    return MouseRegion(
-      cursor: tappable ? SystemMouseCursors.click : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: lit
-                ? accent.withValues(alpha: 0.1)
-                : Colors.white.withValues(alpha: _hover ? 0.05 : 0.025),
-            border: Border.all(
-              color: lit
-                  ? accent
-                  : (tappable
-                        ? accent.withValues(alpha: 0.45)
-                        : Palette.goldDeep.withValues(alpha: 0.3)),
-              width: 0.8,
-            ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accent.withValues(alpha: 0.12),
-                  border: Border.all(
-                    color: accent.withValues(alpha: 0.6),
-                    width: 0.8,
-                  ),
-                ),
-                child: Icon(widget.icon, size: 18, color: accent),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _CountUp(widget.value.toDouble(), style: Typo.title(26)),
-                    Text(
-                      widget.label,
-                      style: Typo.body(12, color: Palette.muted),
-                    ),
-                    if (widget.note != null) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              widget.note!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Typo.body(
-                                12,
-                                color: tappable || widget.accent != Palette.gold
-                                    ? accent
-                                    : Palette.parchment,
-                                weight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          if (tappable)
-                            AnimatedPadding(
-                              duration: const Duration(milliseconds: 180),
-                              padding: EdgeInsets.only(left: lit ? 8 : 4),
-                              child: Icon(
-                                FluentIcons.arrow_right_24_regular,
-                                size: 14,
-                                color: accent,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Shared pieces
 // ---------------------------------------------------------------------------
@@ -2244,12 +1282,10 @@ class _Grid extends StatelessWidget {
 
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
-    required this.label,
     required this.title,
     this.trailing,
   });
 
-  final String label;
   final String title;
   final Widget? trailing;
 
@@ -2259,14 +1295,7 @@ class _SectionHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: Typo.label()),
-              const SizedBox(height: 6),
-              Text(title, style: Typo.display(30)),
-            ],
-          ),
+          child: Text(title, style: Typo.title(24, color: Palette.gold)),
         ),
         if (trailing != null) ...[const SizedBox(width: 12), trailing!],
       ],
@@ -2276,11 +1305,10 @@ class _SectionHeader extends StatelessWidget {
 
 /// A number that counts up to [value] when it appears or changes.
 class _CountUp extends StatelessWidget {
-  const _CountUp(this.value, {required this.style, this.decimals = 0});
+  const _CountUp(this.value, {required this.style});
 
   final double value;
   final TextStyle style;
-  final int decimals;
 
   @override
   Widget build(BuildContext context) {
@@ -2289,27 +1317,7 @@ class _CountUp extends StatelessWidget {
       duration: const Duration(milliseconds: 1100),
       curve: Curves.easeOutCubic,
       builder: (context, v, _) =>
-          Text(v.toStringAsFixed(decimals), style: style),
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        color: color.withValues(alpha: 0.15),
-        border: Border.all(color: color.withValues(alpha: 0.6), width: 0.8),
-      ),
-      child: Text(label, style: Typo.label(color: color, size: 10)),
+          Text(v.toStringAsFixed(0), style: style),
     );
   }
 }
@@ -2460,7 +1468,7 @@ class _ErrorState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              FluentIcons.cloud_off_24_regular,
+              FluentIcons.cloud_off_24_filled,
               size: 40,
               color: Palette.goldDeep,
             ),
@@ -2479,7 +1487,7 @@ class _ErrorState extends StatelessWidget {
             const SizedBox(height: 20),
             GoldButton(
               label: 'Try again',
-              icon: FluentIcons.arrow_clockwise_24_regular,
+              icon: FluentIcons.arrow_clockwise_24_filled,
               onPressed: onRetry,
             ),
           ],
@@ -2505,12 +1513,6 @@ Color _accuracyColor(double accuracy) => accuracy >= _accuracyGreat
     : accuracy >= 55
     ? MoveClass.mistake.color
     : Palette.loss;
-
-String _accuracyWord(double accuracy) => accuracy >= _accuracyGreat
-    ? 'Excellent precision'
-    : accuracy >= _accuracyGood
-    ? 'Solid play'
-    : 'Room to grow';
 
 void _dashedLine(Canvas canvas, double y, double x0, double x1, Paint paint) {
   const dash = 4.0;

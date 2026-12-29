@@ -857,7 +857,7 @@ class _MoveStripState extends State<MoveStrip> {
       child: Row(
         children: [
           StepButton(
-            icon: FluentIcons.chevron_left_24_regular,
+            icon: FluentIcons.chevron_left_24_filled,
             tooltip: 'Previous move',
             onTap: canBack ? () => _step(-1) : null,
           ),
@@ -924,7 +924,7 @@ class _MoveStripState extends State<MoveStrip> {
                   ),
           ),
           StepButton(
-            icon: FluentIcons.chevron_right_24_regular,
+            icon: FluentIcons.chevron_right_24_filled,
             tooltip: 'Next move',
             onTap: canForward ? () => _step(1) : null,
           ),

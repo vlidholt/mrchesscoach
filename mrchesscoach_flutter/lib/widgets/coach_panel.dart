@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -357,7 +359,7 @@ class _WhyLink extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              FluentIcons.question_circle_24_regular,
+              FluentIcons.question_circle_24_filled,
               size: 15,
               color: Palette.goldDeep,
             ),
@@ -389,112 +391,42 @@ class PauseBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final busy = c.pending != null;
+    final button = min(height, 58.0);
     return SizedBox(
       height: height,
       child: Row(
         children: [
           Expanded(
-            flex: 5,
-            child: GoldButton(
+            flex: 11,
+            child: GameButton(
               label: 'Try again',
-              icon: FluentIcons.arrow_counterclockwise_24_regular,
-              compact: true,
+              height: button,
               busy: c.pending == PendingAction.retry,
               onPressed: busy ? null : () => c.retry(),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           Expanded(
-            flex: 5,
-            child: _OutlinePill(
+            flex: 11,
+            child: GameButton(
               label: 'Show best',
-              icon: FluentIcons.eye_24_regular,
-              color: BoardArrow.best,
-              onTap: busy ? null : () => c.retry(showBest: true),
+              color: ButtonColor.dark,
+              height: button,
+              onPressed: busy ? null : () => c.retry(showBest: true),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           Expanded(
-            flex: 3,
-            child: _OutlinePill(
+            flex: 9,
+            child: GameButton(
               label: 'Play on',
-              color: Palette.muted,
+              color: ButtonColor.dark,
+              height: button,
               busy: c.pending == PendingAction.playOn,
-              onTap: busy ? null : c.playOn,
-              outline: false,
+              onPressed: busy ? null : c.playOn,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _OutlinePill extends StatelessWidget {
-  const _OutlinePill({
-    required this.label,
-    required this.color,
-    required this.onTap,
-    this.icon,
-    this.busy = false,
-    this.outline = true,
-  });
-
-  final String label;
-  final IconData? icon;
-  final Color color;
-  final VoidCallback? onTap;
-  final bool busy;
-  final bool outline;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: AnimatedOpacity(
-        opacity: onTap == null && !busy ? 0.5 : 1,
-        duration: const Duration(milliseconds: 200),
-        child: Container(
-          height: 46,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(100),
-            border: outline
-                ? Border.all(color: color.withValues(alpha: 0.8), width: 1.3)
-                : null,
-            color: outline ? color.withValues(alpha: 0.08) : null,
-          ),
-          child: busy
-              ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: color,
-                  ),
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, size: 18, color: color),
-                      const SizedBox(width: 6),
-                    ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Typo.body(
-                          13.5,
-                          color: color,
-                          weight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-        ),
       ),
     );
   }

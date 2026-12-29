@@ -112,7 +112,7 @@ class _NewGameSheetState extends State<NewGameSheet> {
               child: Row(
                 children: [
                   StepArrow(
-                    icon: FluentIcons.chevron_left_24_regular,
+                    icon: FluentIcons.chevron_left_24_filled,
                     onTap: _level > 0 ? () => _go(_level - 1) : null,
                   ),
                   Expanded(
@@ -159,7 +159,7 @@ class _NewGameSheetState extends State<NewGameSheet> {
                     ),
                   ),
                   StepArrow(
-                    icon: FluentIcons.chevron_right_24_regular,
+                    icon: FluentIcons.chevron_right_24_filled,
                     onTap: _level < levels.length - 1
                         ? () => _go(_level + 1)
                         : null,

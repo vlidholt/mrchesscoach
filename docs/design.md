@@ -21,7 +21,7 @@ same studio made it, and it keeps a character of its own: classy, a bit blocky, 
 | Talking | Free text chat with invited friends, ready-made reactions with everyone else. With reporting and blocking |
 | Rewards | Stars, trophies, daily streaks and ratings. No coins and no lives |
 | Coach trophies | Only for beating the coach without help or undo: no hint, threats, question to the coach, shown best move, retry or undo in that game. The server keeps track, and the game shows while it is still possible |
-| Logo | Own bold serif letters in the coach's faceted style, with the finish and the light-trail reveal of Blocks & Spells |
+| Logo | Viktor's drawing (`art/logo/logo.svg`), used exactly as it is, with the light-trail reveal of Blocks & Spells |
 | Sound | Reuse effects and stingers from Blocks & Spells where they make sense, list the missing ones, write Suno prompts for the music |
 | Platforms | Web and Mac are polished and tested now |
 

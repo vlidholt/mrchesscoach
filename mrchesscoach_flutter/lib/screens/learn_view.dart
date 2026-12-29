@@ -1,12 +1,17 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
-import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../client.dart';
 import '../game/chess_model.dart';
 import '../theme.dart';
+import '../widgets/art.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
+import '../widgets/fx.dart';
+import '../widgets/lettering.dart';
+import '../widgets/motion.dart';
 import 'game_screen.dart';
 import 'opening_screen.dart';
 import 'puzzle_screen.dart';
@@ -22,16 +27,15 @@ Future<void> openOpening(
   String id,
   List<ChessLevel> levels,
 ) => Navigator.of(context).push(
-  MaterialPageRoute<void>(
+  FxPageRoute<void>(
     builder: (_) => OpeningScreen(openingId: id, levels: levels),
   ),
 );
 
 String lessonGoalText(LessonInfo lesson) => switch (lesson.goal) {
-  'draw' => 'Goal: hold the draw for ${lesson.targetMoves} moves',
-  'keepAdvantage' =>
-    'Goal: keep your advantage for ${lesson.targetMoves} moves',
-  _ => 'Goal: win the position',
+  'draw' => 'Hold the draw for ${lesson.targetMoves} moves',
+  'keepAdvantage' => 'Keep your advantage for ${lesson.targetMoves} moves',
+  _ => 'Win the position',
 };
 
 /// Shows a lesson's concept and starts it on request.
@@ -42,7 +46,7 @@ Future<void> openLesson(
 ) async {
   final start = await showDialog<bool>(
     context: context,
-    barrierColor: Colors.black.withValues(alpha: 0.6),
+    barrierColor: Palette.veil,
     builder: (context) => _LessonDialog(lesson: lesson),
   );
   if (start != true || !context.mounted) return;
@@ -50,7 +54,7 @@ Future<void> openLesson(
     final game = await client.learn.startLesson(lesson.id);
     if (!context.mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      FxPageRoute<void>(
         builder: (_) => GameScreen(
           game: game,
           levels: levels,
@@ -73,7 +77,19 @@ Future<void> openLesson(
 
 // -----------------------------------------------------------------------------
 
-/// The "Learn" tab: openings, puzzles, lessons and the mistake trainer.
+/// What there is to learn.
+enum Subject {
+  openings('Openings'),
+  endgames('Endgames'),
+  plans('Plans'),
+  patterns('Patterns');
+
+  const Subject(this.label);
+  final String label;
+}
+
+/// The "Learn" tab: openings to walk through, positions to play out against
+/// the coach, and puzzles by pattern.
 class LearnView extends StatefulWidget {
   const LearnView({super.key, required this.levels});
 
@@ -84,12 +100,13 @@ class LearnView extends StatefulWidget {
 }
 
 class _LearnViewState extends State<LearnView> {
+  static Subject _subject = Subject.openings;
+
   List<OpeningSummary> _openings = [];
   List<PuzzleTheme> _sets = [];
   List<LessonInfo> _lessons = [];
-  int _mistakes = 0;
   bool _loading = true;
-  String? _error;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -100,28 +117,29 @@ class _LearnViewState extends State<LearnView> {
   Future<void> _load() async {
     setState(() {
       _loading = _openings.isEmpty;
-      _error = null;
+      _failed = false;
     });
     try {
-      final results = await Future.wait([
+      final (openings, sets, lessons) = await (
         client.learn.openings(),
         client.learn.puzzleSets(),
         client.learn.lessons(),
-        client.learn.nextMistake(),
-      ]);
+      ).wait;
       if (!mounted) return;
       setState(() {
-        _openings = results[0] as List<OpeningSummary>;
-        _sets = results[1] as List<PuzzleTheme>;
-        _lessons = results[2] as List<LessonInfo>;
-        _mistakes = (results[3] as MistakeDrill?)?.remaining ?? 0;
+        _openings = openings;
+        _sets = [
+          for (final set in sets)
+            if (set.key != 'mixed' && set.count > 0) set,
+        ];
+        _lessons = lessons;
         _loading = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load the training area.';
+        _failed = _openings.isEmpty;
       });
     }
   }
@@ -134,182 +152,134 @@ class _LearnViewState extends State<LearnView> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Palette.gold),
-      );
+      return const Center(child: CoachThinking(label: 'Finding my notes'));
     }
-    if (_error != null) {
+    if (_failed) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_error!, style: Typo.display(26)),
+            Text('I cannot find my notes.', style: Typo.plain(22)),
             const SizedBox(height: 16),
-            GoldButton(label: 'Try again', onPressed: _load),
+            GameButton(label: 'Try again', width: 180, onPressed: _load),
           ],
         ),
       );
     }
     return LayoutBuilder(
       builder: (context, c) {
-        final wide = c.maxWidth >= 1000;
-        final pad = wide ? 48.0 : 16.0;
-        return RefreshIndicator(
-          color: Palette.gold,
-          onRefresh: _load,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(pad, 8, pad, 48),
-            child: Center(
+        final width = min(c.maxWidth, 1180.0);
+        final pad = c.maxWidth >= Breakpoints.tablet ? 24.0 : 12.0;
+        return Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(pad, 4, pad, 8),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1280),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_mistakes > 0) ...[
-                      _MistakesBanner(
-                        count: _mistakes,
-                        onTap: () => _then(
-                          openPuzzles(context, mistakesSetKey, 'Your mistakes'),
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                    ],
-                    _SectionHeader(
-                      label: 'OPENING EXPLORER',
-                      title: 'Learn an opening',
-                      subtitle:
-                          'Walk through the main line, learn why every move '
-                          'is played, then drill it and play it out.',
-                    ),
-                    const SizedBox(height: 16),
-                    _grid(
-                      c.maxWidth - 2 * pad,
-                      minTile: 270,
-                      children: [
-                        for (final o in _openings)
-                          _OpeningCard(
-                            opening: o,
-                            onTap: () => _then(
-                              openOpening(context, o.id, widget.levels),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 40),
-                    _SectionHeader(
-                      label: 'TACTICS TRAINER',
-                      title: 'Sharpen your eye',
-                      subtitle:
-                          'Thousands of real positions from the Lichess puzzle '
-                          'database, matched to your rating.',
-                    ),
-                    const SizedBox(height: 16),
-                    ..._puzzleSections(c.maxWidth - 2 * pad),
-                    const SizedBox(height: 40),
-                    _SectionHeader(
-                      label: 'ENDGAME SCHOOL',
-                      title: 'Technique wins games',
-                      subtitle:
-                          'Classic positions every player should know. Play '
-                          'them out against me at full strength.',
-                    ),
-                    const SizedBox(height: 16),
-                    _lessonGrid(c.maxWidth - 2 * pad, 'endgame'),
-                    const SizedBox(height: 40),
-                    _SectionHeader(
-                      label: 'MIDDLEGAME PLANS',
-                      title: 'Think like a master',
-                      subtitle:
-                          'Strategic ideas from real openings: outposts, '
-                          'pawn storms and converting an advantage.',
-                    ),
-                    const SizedBox(height: 16),
-                    _lessonGrid(c.maxWidth - 2 * pad, 'middlegame'),
-                  ],
+                constraints: const BoxConstraints(maxWidth: 620),
+                child: Segments(
+                  labels: [for (final s in Subject.values) s.label],
+                  index: _subject.index,
+                  onChanged: (i) =>
+                      setState(() => _subject = Subject.values[i]),
                 ),
               ),
             ),
-          ),
+            Expanded(
+              child: SingleChildScrollView(
+                key: ValueKey(_subject),
+                padding: EdgeInsets.fromLTRB(pad, 4, pad, 28),
+                child: Center(
+                  child: SizedBox(
+                    width: width - 2 * pad,
+                    child: _content(width - 2 * pad),
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
   }
 
-  List<Widget> _puzzleSections(double width) {
-    final mixed = _sets.where((s) => s.key == 'mixed').firstOrNull;
-    final groups = {
-      'tactics': 'Tactical motifs',
-      'mates': 'Checkmate patterns',
-      'endgames': 'Endgame puzzles',
-      'openings': 'Opening traps',
-    };
-    return [
-      if (mixed != null)
-        _RatedCard(
-          set: mixed,
-          onTap: () => _then(openPuzzles(context, mixed.key, mixed.name)),
+  Widget _content(double width) => switch (_subject) {
+    Subject.openings => _grid(width, 168, [
+      for (final o in _openings)
+        (size) => PositionTile(
+          name: o.name,
+          fen: o.finalFen,
+          side: o.side,
+          difficulty: switch (o.level) {
+            'Beginner' => 1,
+            'Intermediate' => 2,
+            _ => 3,
+          },
+          done: o.completed,
+          width: size,
+          onPressed: () => _then(openOpening(context, o.id, widget.levels)),
         ),
-      for (final g in groups.entries) ...[
-        const SizedBox(height: 22),
-        Text(g.value.toUpperCase(), style: Typo.label(size: 10)),
-        const SizedBox(height: 10),
-        _grid(
-          width,
-          minTile: 220,
-          children: [
-            for (final s in _sets.where(
-              (s) => s.category == g.key && s.key != 'mixed' && s.count > 0,
-            ))
-              _ThemeTile(
-                set: s,
-                onTap: () => _then(openPuzzles(context, s.key, s.name)),
-              ),
+    ]),
+    Subject.endgames => _positions(width, 'endgame'),
+    Subject.plans => _positions(width, 'middlegame'),
+    Subject.patterns => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (key, name) in const [
+          ('tactics', 'Winning pieces'),
+          ('mates', 'Checkmates'),
+          ('endgames', 'Endgames'),
+          ('openings', 'Opening traps'),
+        ])
+          if (_sets.any((s) => s.category == key)) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 10, 0, 10),
+              child: Text(name, style: Typo.title(22)),
+            ),
+            _grid(width, 158, [
+              for (final set in _sets.where((s) => s.category == key))
+                (size) => _PatternTile(
+                  set: set,
+                  onPressed: () =>
+                      _then(openPuzzles(context, set.key, set.name)),
+                ),
+            ]),
           ],
-        ),
       ],
-    ];
-  }
+    ),
+  };
 
-  Widget _lessonGrid(double width, String category) => _grid(
-    width,
-    minTile: 300,
-    children: [
-      for (final l in _lessons.where((l) => l.category == category))
-        _LessonCard(
-          lesson: l,
-          onTap: () => _then(openLesson(context, l, widget.levels)),
-        ),
-    ],
-  );
+  Widget _positions(double width, String category) => _grid(width, 168, [
+    for (final l in _lessons.where((l) => l.category == category))
+      (size) => PositionTile(
+        name: l.title,
+        fen: l.fen,
+        side: l.side,
+        difficulty: l.difficulty.clamp(1, 3),
+        done: l.completed,
+        width: size,
+        onPressed: () => _then(openLesson(context, l, widget.levels)),
+      ),
+  ]);
 
   static Widget _grid(
-    double width, {
-    required double minTile,
-    required List<Widget> children,
-  }) {
-    const gap = 14.0;
-    final columns = (width / (minTile + gap)).floor().clamp(1, 6);
-    final tile = (width - gap * (columns - 1)) / columns;
+    double width,
+    double least,
+    List<Widget Function(double width)> tiles,
+  ) {
+    const gap = 10.0;
+    final columns = max(2, (width + gap) ~/ (least + gap)).clamp(2, 6);
+    final size = ((width - gap * (columns - 1)) / columns).floorToDouble();
     return Wrap(
       spacing: gap,
       runSpacing: gap,
       children: [
-        for (final (i, child) in children.indexed)
+        for (final (i, tile) in tiles.indexed)
           SizedBox(
-            width: tile,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: Duration(milliseconds: 300 + (i % 12) * 50),
-              curve: Curves.easeOutCubic,
-              builder: (context, t, c) => Opacity(
-                opacity: t,
-                child: Transform.translate(
-                  offset: Offset(0, 14 * (1 - t)),
-                  child: c,
-                ),
-              ),
-              child: child,
+            width: size,
+            child: PopIn(
+              from: 0.8,
+              delay: Duration(milliseconds: 25 * min(i, 12)),
+              child: tile(size),
             ),
           ),
       ],
@@ -317,427 +287,212 @@ class _LearnViewState extends State<LearnView> {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.label,
-    required this.title,
-    required this.subtitle,
+/// A position to learn from: what it looks like, its name, how hard it is.
+class PositionTile extends StatelessWidget {
+  const PositionTile({
+    super.key,
+    required this.name,
+    required this.fen,
+    required this.side,
+    required this.difficulty,
+    required this.done,
+    required this.width,
+    required this.onPressed,
   });
 
-  final String label;
-  final String title;
-  final String subtitle;
+  final String name;
+  final String fen;
+  final PlayerColor side;
+
+  /// 1 to 3.
+  final int difficulty;
+  final bool done;
+  final double width;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Typo.label()),
-        const SizedBox(height: 4),
-        Text(title, style: Typo.display(40)),
-        const SizedBox(height: 6),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Text(subtitle, style: Typo.body(14, color: Palette.muted)),
-        ),
-      ],
-    );
-  }
-}
-
-/// A card that lifts and glows on hover.
-class _HoverCard extends StatefulWidget {
-  const _HoverCard({
-    required this.child,
-    required this.onTap,
-    this.highlight = false,
-    this.padding = const EdgeInsets.all(16),
-  });
-
-  final Widget child;
-  final VoidCallback onTap;
-  final bool highlight;
-  final EdgeInsets padding;
-
-  @override
-  State<_HoverCard> createState() => _HoverCardState();
-}
-
-class _HoverCardState extends State<_HoverCard> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final lit = _hover || widget.highlight;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          transform: Matrix4.translationValues(0, _hover ? -3 : 0, 0),
-          padding: widget.padding,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.lerp(Palette.lacquer, Palette.gold, lit ? 0.08 : 0.02)!,
-                Palette.ebony,
-              ],
-            ),
-            border: Border.all(
-              color: lit
-                  ? Palette.gold.withValues(alpha: 0.8)
-                  : Palette.goldDeep.withValues(alpha: 0.35),
-              width: lit ? 1.2 : 0.8,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.4),
-                blurRadius: _hover ? 26 : 14,
-                offset: Offset(0, _hover ? 12 : 6),
+    final board = width - 36;
+    return PressButton(
+      label: name,
+      onPressed: onPressed,
+      builder: (context, pressed) => SizedBox(
+        height: board + 84,
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.expand,
+          children: [
+            Plate(
+              'ui/slot_square',
+              scale: 1.1,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox.square(
+                    dimension: board,
+                    child: IgnorePointer(
+                      child: ChessBoardView(
+                        position: BoardState.fromFen(fen),
+                        orientation: side == PlayerColor.black
+                            ? Side.black
+                            : Side.white,
+                        legalMoves: const {},
+                        onMove: (_) {},
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  SizedBox(
+                    width: board,
+                    height: 20,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Label(name, size: 17),
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Gems(count: difficulty),
+                ],
               ),
-              if (_hover)
-                BoxShadow(
-                  color: Palette.goldGlow,
-                  blurRadius: 22,
-                  spreadRadius: -8,
-                ),
-            ],
-          ),
-          child: widget.child,
+            ),
+            if (done)
+              const Positioned(
+                top: -4,
+                right: -4,
+                child: ArtImage('ui/check', width: 34),
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _MistakesBanner extends StatelessWidget {
-  const _MistakesBanner({required this.count, required this.onTap});
+/// How hard something is: one to three cut stones.
+class Gems extends StatelessWidget {
+  const Gems({super.key, required this.count, this.size = 10});
 
   final int count;
-  final VoidCallback onTap;
+  final double size;
+
+  static const _words = ['Easy', 'Medium', 'Hard'];
 
   @override
-  Widget build(BuildContext context) {
-    return _HoverCard(
-      onTap: onTap,
-      highlight: true,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      child: Row(
-        children: [
-          const CoachAvatar(size: 52, speaking: true),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('YOUR MISTAKES', style: Typo.label()),
-                const SizedBox(height: 4),
-                Text(
-                  '$count position${count == 1 ? '' : 's'} from your games '
-                  '${count == 1 ? 'deserves' : 'deserve'} a second look',
-                  style: Typo.title(22),
+  Widget build(BuildContext context) => Semantics(
+    label: _words[count.clamp(1, 3) - 1],
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 3; i++)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: size * 0.28),
+            child: Transform.rotate(
+              angle: pi / 4,
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  gradient: i < count
+                      ? const LinearGradient(
+                          colors: [Palette.goldLight, Palette.goldDeep],
+                        )
+                      : null,
+                  color: i < count ? null : const Color(0x66000000),
+                  border: Border.all(
+                    color: i < count
+                        ? Palette.goldBright
+                        : Palette.goldDeep.withValues(alpha: 0.5),
+                    width: 1,
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'Find the move you missed. It\'s the fastest way to stop '
-                  'repeating the same mistakes.',
-                  style: Typo.body(13, color: Palette.muted),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          const Icon(FluentIcons.arrow_right_24_regular, color: Palette.gold),
-        ],
-      ),
-    );
-  }
-}
-
-class _OpeningCard extends StatelessWidget {
-  const _OpeningCard({required this.opening, required this.onTap});
-
-  final OpeningSummary opening;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final o = opening;
-    final side = o.side == PlayerColor.white ? Side.white : Side.black;
-    return _HoverCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 92,
-            height: 92,
-            child: IgnorePointer(
-              child: ChessBoardView(
-                position: BoardState.fromFen(o.finalFen),
-                orientation: side,
-                legalMoves: const {},
-                onMove: (_) {},
               ),
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+      ],
+    ),
+  );
+}
+
+class _PatternTile extends StatelessWidget {
+  const _PatternTile({required this.set, required this.onPressed});
+
+  final PuzzleTheme set;
+  final VoidCallback onPressed;
+
+  /// The piece that says most about the pattern.
+  Role get _piece {
+    final key = set.key.toLowerCase();
+    for (final (word, role) in const [
+      ('fork', Role.knight),
+      ('smother', Role.knight),
+      ('knight', Role.knight),
+      ('pin', Role.bishop),
+      ('bishop', Role.bishop),
+      ('boden', Role.bishop),
+      ('discover', Role.bishop),
+      ('skewer', Role.rook),
+      ('rook', Role.rook),
+      ('backrank', Role.rook),
+      ('xray', Role.rook),
+      ('arab', Role.rook),
+      ('promotion', Role.pawn),
+      ('pawn', Role.pawn),
+      ('mate', Role.king),
+      ('exposed', Role.king),
+      ('queen', Role.queen),
+      ('sacrifice', Role.queen),
+    ]) {
+      if (key.contains(word)) return role;
+    }
+    return Role.values[key.codeUnits.fold(0, (a, b) => a + b) %
+        Role.values.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final share = set.successes == 0
+        ? null
+        : (100 * set.successes / set.attempts).round();
+    return PressButton(
+      label: set.name,
+      onPressed: onPressed,
+      builder: (context, pressed) => SizedBox(
+        height: 76,
+        child: Plate(
+          'ui/slot_square',
+          margin: 2,
+          child: Row(
+            children: [
+              Image.asset(pieceAsset(Side.white, _piece), width: 46),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(o.eco, style: Typo.mono(11, color: Palette.muted)),
-                    const SizedBox(width: 8),
-                    Image.asset(pieceAsset(side, Role.king), height: 16),
-                    const Spacer(),
-                    if (o.completed)
-                      const Icon(
-                        FluentIcons.checkmark_starburst_24_filled,
-                        size: 18,
-                        color: Palette.win,
+                    Text(
+                      set.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Typo.plain(16, color: Palette.paper, height: 1.1),
+                    ),
+                    if (share != null)
+                      Text(
+                        '$share% solved',
+                        style: Typo.body(12.5, color: Palette.gold),
                       ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  o.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Typo.title(20),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  o.tagline,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Typo.body(12, color: Palette.muted),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    _Tag(o.level),
-                    const SizedBox(width: 6),
-                    if (o.trapCount > 0) _Tag('${o.trapCount} traps'),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        color: Palette.gold.withValues(alpha: 0.1),
-        border: Border.all(color: Palette.goldDeep.withValues(alpha: 0.5)),
-      ),
-      child: Text(text, style: Typo.body(11, color: Palette.gold)),
-    );
-  }
-}
-
-class _RatedCard extends StatelessWidget {
-  const _RatedCard({required this.set, required this.onTap});
-
-  final PuzzleTheme set;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final rate = set.attempts == 0 ? null : set.successes / set.attempts;
-    return _HoverCard(
-      onTap: onTap,
-      highlight: true,
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
-      child: Row(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const RadialGradient(
-                colors: [Color(0xFF4A3B22), Palette.ebony],
               ),
-              border: Border.all(color: Palette.gold),
-            ),
-            child: const Icon(
-              FluentIcons.puzzle_piece_24_regular,
-              color: Palette.gold,
-              size: 30,
-            ),
-          ),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Rated puzzles', style: Typo.display(32)),
-                Text(
-                  rate == null
-                      ? 'Your rating rises with every puzzle you solve.'
-                      : '${set.attempts} solved attempts · '
-                            '${(rate * 100).round()}% success',
-                  style: Typo.body(13, color: Palette.muted),
-                ),
-              ],
-            ),
-          ),
-          GoldButton(label: 'Start', compact: true, onPressed: onTap),
-        ],
-      ),
-    );
-  }
-}
-
-class _ThemeTile extends StatelessWidget {
-  const _ThemeTile({required this.set, required this.onTap});
-
-  final PuzzleTheme set;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final rate = set.attempts == 0 ? null : set.successes / set.attempts;
-    final color = rate == null
-        ? Palette.goldDeep
-        : Color.lerp(Palette.loss, Palette.win, rate)!;
-    return _HoverCard(
-      onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(set.name, style: Typo.title(18))),
-              Text('${set.count}', style: Typo.mono(11, color: Palette.muted)),
             ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            set.description,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Typo.body(12, color: Palette.muted),
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              value: rate ?? 0,
-              minHeight: 4,
-              color: color,
-              backgroundColor: Colors.white.withValues(alpha: 0.06),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            rate == null
-                ? 'Not tried yet'
-                : '${set.successes}/${set.attempts} solved',
-            style: Typo.body(11, color: Palette.muted),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _LessonCard extends StatelessWidget {
-  const _LessonCard({required this.lesson, required this.onTap});
-
-  final LessonInfo lesson;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = lesson;
-    final side = l.side == PlayerColor.white ? Side.white : Side.black;
-    return _HoverCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 84,
-            height: 84,
-            child: IgnorePointer(
-              child: ChessBoardView(
-                position: BoardState.fromFen(l.fen),
-                orientation: side,
-                legalMoves: const {},
-                onMove: (_) {},
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    for (var i = 0; i < 3; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 3),
-                        child: Icon(
-                          FluentIcons.circle_24_filled,
-                          size: 7,
-                          color: i < l.difficulty
-                              ? Palette.gold
-                              : Colors.white.withValues(alpha: 0.12),
-                        ),
-                      ),
-                    const Spacer(),
-                    if (l.completed)
-                      const Icon(
-                        FluentIcons.checkmark_starburst_24_filled,
-                        size: 18,
-                        color: Palette.win,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(l.title, style: Typo.title(19)),
-                const SizedBox(height: 2),
-                Text(
-                  l.tagline,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Typo.body(12, color: Palette.muted),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
+/// What a lesson is about, and what to do in it.
 class _LessonDialog extends StatelessWidget {
   const _LessonDialog({required this.lesson});
 
@@ -748,124 +503,100 @@ class _LessonDialog extends StatelessWidget {
     final l = lesson;
     final side = l.side == PlayerColor.white ? Side.white : Side.black;
     final size = MediaQuery.sizeOf(context);
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.all(16),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 560,
-          maxHeight: size.height * 0.88,
+    final broad = size.width >= 640;
+    final board = SizedBox.square(
+      dimension: broad ? 250 : min(size.width - 110, size.height * 0.27),
+      child: IgnorePointer(
+        child: ChessBoardView(
+          position: BoardState.fromFen(l.fen),
+          orientation: side,
+          legalMoves: const {},
+          onMove: (_) {},
         ),
-        child: Panel(
-          padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+      ),
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l.concept,
+          style: Typo.body(15, color: Palette.ink).copyWith(height: 1.35),
+        ),
+        const SizedBox(height: 10),
+        for (final tip in l.tips)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 5),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l.category == 'endgame'
-                      ? 'ENDGAME SCHOOL'
-                      : 'MIDDLEGAME PLAN',
-                  style: Typo.label(),
+                const Padding(
+                  padding: EdgeInsets.only(top: 5, right: 9, left: 2),
+                  child: Gem(),
                 ),
-                const SizedBox(height: 6),
-                Text(l.title, style: Typo.display(36)),
-                const SizedBox(height: 14),
-                Center(
-                  child: SizedBox(
-                    width: 220,
-                    height: 220,
-                    child: IgnorePointer(
-                      child: ChessBoardView(
-                        position: BoardState.fromFen(l.fen),
-                        orientation: side,
-                        legalMoves: const {},
-                        onMove: (_) {},
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  l.concept,
-                  style: Typo.body(
-                    14,
-                    color: Palette.ivory,
-                  ).copyWith(height: 1.5),
-                ),
-                const SizedBox(height: 14),
-                Text('KEY POINTS', style: Typo.label(size: 10)),
-                const SizedBox(height: 6),
-                for (final tip in l.tips)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 3),
-                          child: Icon(
-                            FluentIcons.checkmark_circle_24_regular,
-                            size: 15,
-                            color: Palette.gold,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(tip, style: Typo.body(13))),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    color: Palette.gold.withValues(alpha: 0.08),
-                    border: Border.all(
-                      color: Palette.goldDeep.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        FluentIcons.flag_24_filled,
-                        color: Palette.gold,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          '${lessonGoalText(l)}, playing '
-                          '${side == Side.white ? 'White' : 'Black'} against '
-                          'me at full strength.',
-                          style: Typo.body(13, color: Palette.ivory),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextAction(
-                      label: 'Not now',
-                      onTap: () => Navigator.of(context).pop(false),
-                    ),
-                    const SizedBox(width: 8),
-                    GoldButton(
-                      label: l.completed ? 'Play again' : 'Start lesson',
-                      icon: Icons.play_arrow_rounded,
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ],
+                Expanded(
+                  child: Text(tip, style: Typo.body(14, color: Palette.ink)),
                 ),
               ],
             ),
           ),
-        ),
+      ],
+    );
+    return PaperDialog(
+      title: l.title,
+      width: broad ? 640 : 420,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${side == Side.white ? 'White' : 'Black'} to move. '
+            '${lessonGoalText(l)}.',
+            textAlign: TextAlign.center,
+            style: Typo.plain(17, color: const Color(0xFF7A5A22)),
+          ),
+          const SizedBox(height: 12),
+          if (broad)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                board,
+                const SizedBox(width: 18),
+                Expanded(child: words),
+              ],
+            )
+          else ...[
+            board,
+            const SizedBox(height: 12),
+            words,
+          ],
+          const SizedBox(height: 16),
+          GameButton.play(
+            width: 220,
+            height: 66,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// A single cut stone, as a bullet.
+class Gem extends StatelessWidget {
+  const Gem({super.key});
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: pi / 4,
+    child: Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Palette.gold, Palette.goldDeep],
+        ),
+        border: Border.all(color: Palette.goldDeep),
+      ),
+    ),
+  );
 }

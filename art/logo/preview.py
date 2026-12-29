@@ -1,10 +1,10 @@
-"""The logo on its aura, small, and three moments of the reveal."""
+"""The logo, small, and three moments of the reveal."""
 import json, os
 import numpy as np
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 U = os.path.join(HERE, "../../mrchesscoach_flutter/assets/images/ui")
-L, G = (Image.open(f"{U}/{n}.webp").convert("RGBA") for n in ("logo", "logo_glow"))
+L = Image.open(f"{U}/logo.webp").convert("RGBA")
 T = np.asarray(Image.open(f"{U}/logo_trace.webp").convert("RGB"), np.float32) / 255
 trails = json.load(open(f"{U}/logo_trace.json"))["trails"]
 s = Image.new("RGBA", (1600, 1500), "#15130F")
@@ -12,8 +12,6 @@ w = 940
 k = w / L.width
 l = L.resize((w, round(L.height * k)), Image.LANCZOS)
 cx, cy = 560, 430
-g = G.resize((round(G.width / 2 * w / PT), round(G.height / 2 * w / PT)), Image.LANCZOS) if (PT := (G.width / 2 - 124)) else None
-s.alpha_composite(g, (max(0, cx - g.width // 2), max(0, cy - g.height // 2)), (max(0, g.width // 2 - cx), max(0, g.height // 2 - cy)))
 s.alpha_composite(l, (cx - w // 2, cy - l.height // 2))
 for i, width in enumerate((300, 160, 90)):
     q = L.resize((width, round(L.height * width / L.width)), Image.LANCZOS)

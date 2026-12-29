@@ -368,6 +368,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
       ),
       HomePage.learn => LearnView(levels: _levels),
       HomePage.progress => ProgressView(
+        levels: _levels,
+        trophies: _trophies,
+        dailyStreak: _dailyStreak,
         onRecommendation: _recommendation,
         recentGames: RecentGamesPanel(
           games: _history,
@@ -408,7 +411,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                     trophies: _trophies.length,
                     levels: _levels.length,
                     streak: _dailyStreak,
-                    roomy: c.maxWidth >= 740,
+                    width: c.maxWidth,
                     onTrophies: () => _setPage(HomePage.progress),
                     onStreak: () => _setPage(HomePage.puzzles),
                   ),
@@ -460,7 +463,7 @@ class _Header extends StatelessWidget {
     required this.trophies,
     required this.levels,
     required this.streak,
-    required this.roomy,
+    required this.width,
     required this.onTrophies,
     required this.onStreak,
   });
@@ -471,8 +474,7 @@ class _Header extends StatelessWidget {
   final int levels;
   final int streak;
 
-  /// Whether the pages are in the middle with room on both sides.
-  final bool roomy;
+  final double width;
   final VoidCallback onTrophies;
   final VoidCallback onStreak;
 
@@ -506,7 +508,8 @@ class _Header extends StatelessWidget {
       height: height,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: pages == null ? 12 : 20),
-        child: roomy
+        // The pages are exactly in the middle where there is room.
+        child: width >= 840
             ? Row(
                 children: [
                   Expanded(
@@ -526,7 +529,10 @@ class _Header extends StatelessWidget {
               )
             : Row(
                 children: [
-                  if (pages == null) pills else pages!,
+                  if (pages == null || width >= Breakpoints.tablet) pills,
+                  if (pages != null && width >= Breakpoints.tablet)
+                    const Spacer(),
+                  ?pages,
                   const Spacer(),
                   settings,
                 ],
@@ -682,7 +688,7 @@ class _ErrorState extends StatelessWidget {
             const SizedBox(height: 20),
             GoldButton(
               label: 'Try again',
-              icon: FluentIcons.arrow_clockwise_24_regular,
+              icon: FluentIcons.arrow_clockwise_24_filled,
               onPressed: onRetry,
             ),
           ],

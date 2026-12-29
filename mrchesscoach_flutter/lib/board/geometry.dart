@@ -107,6 +107,7 @@ class SpatialGeometry extends BoardGeometry {
       top = max(top, y);
     }
     final half = max(-left, (top - bottom) / 2) * 1.004;
+    aspect = (top - bottom) / (2 * half);
     final middle = (top + bottom) / 2;
     tanLeft = -half;
     tanRight = half;
@@ -130,6 +131,10 @@ class SpatialGeometry extends BoardGeometry {
   static final up = Vector3(0, cos(_pitch), -sin(_pitch));
 
   late final double tanLeft, tanRight, tanDown, tanUp;
+
+  /// How much of the height the board fills, around the middle. It is less
+  /// deep than wide, as it is seen at an angle.
+  late final double aspect;
 
   static (double, double) _tangents(Vector3 point) {
     final p = point - eye;

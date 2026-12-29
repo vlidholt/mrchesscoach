@@ -149,7 +149,7 @@ class _AskCoachDialogState extends State<_AskCoachDialog> {
                       tooltip: 'Close',
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(
-                        FluentIcons.dismiss_24_regular,
+                        FluentIcons.dismiss_24_filled,
                         color: Palette.muted,
                       ),
                     ),

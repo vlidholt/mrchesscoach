@@ -391,6 +391,7 @@ class RoundButton extends StatelessWidget {
     required this.label,
     this.icon,
     this.picture,
+    this.text,
     required this.onPressed,
     this.size = 46,
   });
@@ -400,6 +401,9 @@ class RoundButton extends StatelessWidget {
 
   /// The name of a picture, in place of an [icon].
   final String? picture;
+
+  /// A letter or two, in place of an [icon].
+  final String? text;
   final VoidCallback? onPressed;
   final double size;
 
@@ -417,9 +421,15 @@ class RoundButton extends StatelessWidget {
         child: Plate(
           'ui/round_button${pressed ? '_down' : ''}',
           scale: size / 54,
-          child: picture == null
-              ? Icon(icon, size: size * 0.44, color: Palette.ivory)
-              : ArtImage(picture!, height: size * 0.5),
+          child: switch ((text, picture)) {
+            (final text?, _) => Label(
+              text,
+              size: size * 0.4,
+              weight: FontWeight.w800,
+            ),
+            (_, final picture?) => ArtImage(picture, height: size * 0.5),
+            _ => Icon(icon, size: size * 0.44, color: Palette.ivory),
+          },
         ),
       ),
     ),
@@ -477,5 +487,52 @@ class OnOff extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// A row of stones of which one is chosen.
+class Segments extends StatelessWidget {
+  const Segments({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+    this.height = 46,
+  });
+
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final (i, label) in labels.indexed) ...[
+        if (i > 0) const SizedBox(width: 6),
+        Expanded(
+          child: PressButton(
+            label: label,
+            selected: i == index,
+            onPressed: () => onChanged(i),
+            builder: (context, pressed) => SizedBox(
+              height: height,
+              child: Plate(
+                'ui/slot_square${i == index ? '_on' : ''}',
+                scale: 0.62,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Label(
+                    label,
+                    size: 17,
+                    color: i == index ? Palette.goldLight : Palette.parchment,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ],
   );
 }

@@ -192,9 +192,21 @@ class GameController extends ChangeNotifier {
     await _run(() => client.game.resign(_game.id!));
   }
 
+  /// Whether the player had help since the server last sent the game; it
+  /// costs the trophy.
+  bool get helped => _helped;
+  bool _helped = false;
+
+  void noteHelp() {
+    if (_helped || isOver) return;
+    _helped = true;
+    notifyListeners();
+  }
+
   /// Climbs one step up the hint ladder: idea, piece, move.
   Future<void> nextHint() async {
     if (!canMove) return;
+    noteHelp();
     final level = (_hint?.level ?? 0) + 1;
     if (level > 3) return;
     _pending = PendingAction.hint;
@@ -216,6 +228,7 @@ class GameController extends ChangeNotifier {
   /// Asks the coach what the opponent is threatening.
   Future<void> findThreat() async {
     if (!canMove) return;
+    noteHelp();
     _pending = PendingAction.threat;
     _hint = null;
     notifyListeners();

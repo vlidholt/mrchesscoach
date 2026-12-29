@@ -17,7 +17,7 @@ import '../theme.dart';
 /// trails can take the logo away again, blowing it off as glittering dust.
 ///
 /// The picture is a function of time alone, so the loading screen and the
-/// finale of a level can both use it. `art/ui/logo_trace.py` makes the paths.
+/// finale of a level can both use it. `art/logo/logo_trace.py` makes the paths.
 abstract final class LogoReveal {
   /// When the trails meet.
   static const meets = 0.78;

@@ -34,7 +34,10 @@ class RecentGamesPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('RECENT GAMES', style: Typo.label()),
+              Text(
+                'Recent games',
+                style: Typo.title(24, color: Palette.gold),
+              ),
               const Spacer(),
               if (games.isNotEmpty)
                 Text.rich(
@@ -70,8 +73,8 @@ class RecentGamesPanel extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 18),
               child: Text(
-                'No finished games yet. Your story starts with the first move.',
-                style: Typo.display(20, color: Palette.muted),
+                'None yet.',
+                style: Typo.body(16, color: Palette.muted),
               ),
             )
           else
@@ -153,7 +156,7 @@ class _HistoryRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('vs ${level?.name ?? 'Coach'}', style: Typo.title(19)),
+                Text(level?.name ?? 'The coach', style: Typo.plain(18)),
                 Text(
                   '$moves moves · as $side${_reasonShort(game.endReason)}',
                   style: Typo.body(12, color: Palette.muted),
@@ -167,7 +170,7 @@ class _HistoryRow extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           const Icon(
-            FluentIcons.data_trending_24_regular,
+            FluentIcons.data_trending_24_filled,
             size: 18,
             color: Palette.goldDeep,
           ),

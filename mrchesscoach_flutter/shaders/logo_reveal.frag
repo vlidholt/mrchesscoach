@@ -1,7 +1,7 @@
 #version 460 core
 
 // Reveals the logo behind two trails of light that run along its outline.
-// See lib/widgets/logo_reveal.dart and art/ui/logo_trace.py.
+// See lib/widgets/logo_reveal.dart and art/logo/logo_trace.py.
 
 #include <flutter/runtime_effect.glsl>
 
@@ -54,7 +54,7 @@ float glitter(vec2 p, float time) {
 void main() {
   vec2 uv = FlutterFragCoord().xy / size;
   vec3 map = texture(trace, uv).rgb;
-  vec2 p = uv * vec2(1.42, 1.0);
+  vec2 p = uv * vec2(1.3, 1.0);
 
   // Behind the trails that take it away, the picture turns into light and
   // melts from left to right. The front is wide and even: the letters never

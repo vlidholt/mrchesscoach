@@ -930,7 +930,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           tint: _tint,
           intensity: _intensity,
           child: SafeArea(
-            child: LayoutBuilder(
+            child: BoardLayout(
               builder: (context, c) {
                 final w = c.maxWidth;
                 final h = c.maxHeight;
@@ -957,7 +957,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     final goal = tablet ? 82.0 : (c.maxHeight < 700 ? 56.0 : 66.0);
     final chatMin = tablet ? 170.0 : 96.0;
     final fixed = topBar + goal + stripHeight + actionHeight + 14;
-    final boardSize = min(
+    final boardSize = boardFor(
       width - (tablet ? 32 : 0),
       c.maxHeight - fixed - chatMin,
     ).clamp(200.0, 820.0);
@@ -1023,9 +1023,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   Widget _buildWide(BoxConstraints c) {
     final side = (c.maxWidth * 0.3).clamp(340.0, 440.0);
     const topBar = 64.0;
-    final boardSize = min(
-      c.maxHeight - topBar - 32,
+    final boardSize = boardFor(
       c.maxWidth - side - 80,
+      c.maxHeight - topBar - 32,
     ).clamp(280.0, 940.0);
     return Column(
       children: [
@@ -1050,8 +1050,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                   offset: const Offset(36, 0),
                   child: SizedBox(
                     width: side,
-                    height: boardSize,
-                    child: _sidePanel(tall: boardSize >= 460),
+                    height: boardHeight(boardSize),
+                    child: _sidePanel(tall: boardHeight(boardSize) >= 440),
                   ),
                 ),
               ],
@@ -1086,6 +1086,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   Widget _topBar({required bool compact, required bool flame}) {
     final drill = _drill;
     return TopBar(
+      board: true,
       onBack: () => Navigator.of(context).pop(),
       compact: compact,
       title: _source.title,
@@ -1370,7 +1371,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     final ask = _askAction;
     final skip = ActionItem(
       label: 'Skip',
-      icon: FluentIcons.next_24_regular,
+      icon: FluentIcons.next_24_filled,
       tooltip: _mistakes ? 'Skip this position' : 'Skip this puzzle',
       onTap: _phase == _Phase.loading || _phase == _Phase.checking
           ? null
@@ -1381,7 +1382,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         return [
           ActionItem(
             label: 'Retry',
-            icon: FluentIcons.arrow_counterclockwise_24_regular,
+            icon: FluentIcons.arrow_counterclockwise_24_filled,
             tooltip: 'Try the position again',
             highlight: true,
             onTap: _retry,
@@ -1389,14 +1390,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           if (!_mistakes)
             ActionItem(
               label: 'Why?',
-              icon: FluentIcons.question_circle_24_regular,
+              icon: FluentIcons.question_circle_24_filled,
               tooltip: 'Why doesn\'t ${_wrongSan ?? 'it'} work?',
               busy: _explaining,
               onTap: _explanation == null ? _explainMiss : null,
             ),
           ActionItem(
             label: 'Solution',
-            icon: FluentIcons.eye_24_regular,
+            icon: FluentIcons.eye_24_filled,
             tooltip: 'Show me the solution',
             onTap: _solution.isEmpty ? null : _showSolution,
           ),
@@ -1407,7 +1408,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         return [
           ActionItem(
             label: _hintLevel == 0 ? 'Hint' : 'Show me',
-            icon: FluentIcons.lightbulb_24_regular,
+            icon: FluentIcons.lightbulb_24_filled,
             tooltip: 'A nudge in the right direction',
             highlight: _hintLevel > 0,
             onTap: _phase == _Phase.solving && _hintLevel < 2 ? _hint : null,
@@ -1427,10 +1428,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       }
     }
     final delta = _ratingDelta;
-    return SizedBox(
+    return BoardSlot(
       key: _boardKey,
-      width: size,
-      height: size,
+      size: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -1527,8 +1527,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                         GoldButton(
                           label: error != null ? 'Try again' : 'Back',
                           icon: error != null
-                              ? FluentIcons.arrow_counterclockwise_24_regular
-                              : FluentIcons.arrow_left_24_regular,
+                              ? FluentIcons.arrow_counterclockwise_24_filled
+                              : FluentIcons.arrow_left_24_filled,
                           compact: true,
                           onPressed: error != null
                               ? _load
@@ -1703,8 +1703,8 @@ class _RatingChip extends StatelessWidget {
         children: [
           Icon(
             up
-                ? FluentIcons.arrow_trending_24_regular
-                : FluentIcons.arrow_trending_down_24_regular,
+                ? FluentIcons.arrow_trending_24_filled
+                : FluentIcons.arrow_trending_down_24_filled,
             size: big ? 20 : 14,
             color: Colors.white,
           ),

@@ -587,7 +587,10 @@ class _CoachChatState extends State<CoachChat> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    // His words are larger where the player sits farther from the screen.
+    final media = MediaQuery.of(context);
+    final large = media.size.shortestSide >= 600;
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Column(
@@ -649,6 +652,14 @@ class _CoachChatState extends State<CoachChat> {
           ),
         ),
       ],
+    );
+    return MediaQuery(
+      data: media.copyWith(
+        textScaler: TextScaler.linear(
+          media.textScaler.scale(16) / 16 * (large ? 1.18 : 1),
+        ),
+      ),
+      child: row,
     );
   }
 }

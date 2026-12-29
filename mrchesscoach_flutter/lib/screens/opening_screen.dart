@@ -499,7 +499,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
             _Tag(
               clean ? 'BOOK MOVE' : 'THAT\'S IT',
               Palette.win,
-              icon: FluentIcons.checkmark_24_regular,
+              icon: FluentIcons.checkmark_24_filled,
             ),
             Text(_moveLabel(ply, expected.san), style: BubbleText.move),
             if (_streak >= 3)
@@ -567,7 +567,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
           _Tag(
             help >= 3 ? 'THE MOVE' : 'A CLUE',
             BoardArrow.idea,
-            icon: FluentIcons.lightbulb_24_regular,
+            icon: FluentIcons.lightbulb_24_filled,
           ),
         ],
       );
@@ -596,7 +596,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
           _Tag(
             flawless ? 'FLAWLESS' : 'COURSE COMPLETE',
             flawless ? Palette.goldDeep : Palette.win,
-            icon: FluentIcons.trophy_24_regular,
+            icon: FluentIcons.trophy_24_filled,
           ),
         ],
       );
@@ -716,7 +716,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
               },
               child: Focus(
                 autofocus: true,
-                child: LayoutBuilder(
+                child: BoardLayout(
                   builder: (context, c) {
                     final w = c.maxWidth;
                     final h = c.maxHeight;
@@ -756,7 +756,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
                         const SizedBox(height: 16),
                         GhostButton(
                           label: 'Try again',
-                          icon: FluentIcons.arrow_clockwise_24_regular,
+                          icon: FluentIcons.arrow_clockwise_24_filled,
                           onPressed: _load,
                         ),
                       ],
@@ -779,7 +779,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
     const progressHeight = 12.0;
     final chatMin = tablet ? 200.0 : 104.0;
     final fixed = topBar + progressHeight + stripHeight + actionHeight;
-    final boardSize = min(
+    final boardSize = boardFor(
       width - (tablet ? 32 : 0),
       c.maxHeight - fixed - chatMin,
     ).clamp(200.0, 820.0);
@@ -799,7 +799,14 @@ class _OpeningScreenState extends State<OpeningScreen> {
                 offset: const Offset(-18, 0),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 10, 2),
-                  child: _chat(avatarSize: tablet ? 72 : 54),
+                  child: LayoutBuilder(
+                    builder: (context, chat) => _chat(
+                      avatarSize: (chat.maxHeight * 0.7).clamp(
+                        58.0,
+                        tablet ? 160.0 : 110.0,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -835,9 +842,9 @@ class _OpeningScreenState extends State<OpeningScreen> {
   Widget _buildWide(BoxConstraints c) {
     final side = (c.maxWidth * 0.3).clamp(340.0, 460.0);
     const topBar = 64.0;
-    final boardSize = min(
-      c.maxHeight - topBar - 36,
+    final boardSize = boardFor(
       c.maxWidth - side - 84,
+      c.maxHeight - topBar - 36,
     ).clamp(260.0, 940.0);
     return Column(
       children: [
@@ -863,8 +870,8 @@ class _OpeningScreenState extends State<OpeningScreen> {
                   offset: const Offset(28, 0),
                   child: SizedBox(
                     width: side,
-                    height: boardSize,
-                    child: _sidePanel(compact: boardSize < 470),
+                    height: boardHeight(boardSize),
+                    child: _sidePanel(compact: boardHeight(boardSize) < 450),
                   ),
                 ),
               ],
@@ -927,12 +934,12 @@ class _OpeningScreenState extends State<OpeningScreen> {
                   const Spacer(),
                   if (learn) ...[
                     StepButton(
-                      icon: FluentIcons.chevron_left_24_regular,
+                      icon: FluentIcons.chevron_left_24_filled,
                       tooltip: 'Previous move (←)',
                       onTap: _shown > 0 ? () => _go(_shown - 1) : null,
                     ),
                     StepButton(
-                      icon: FluentIcons.chevron_right_24_regular,
+                      icon: FluentIcons.chevron_right_24_filled,
                       tooltip: 'Next move (→)',
                       onTap: _shown < _steps.length
                           ? () => _go(_shown + 1)
@@ -969,6 +976,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
   Widget _topBar({required bool compact}) {
     final course = _course;
     return TopBar(
+      board: true,
       onBack: () => Navigator.of(context).pop(),
       compact: compact,
       title: course?.name ?? 'Opening',
@@ -1133,10 +1141,9 @@ class _OpeningScreenState extends State<OpeningScreen> {
       if (arrow != null) arrows.add(arrow);
     }
     final san = _wrongPosition != null ? '' : (step?.san ?? '');
-    return SizedBox(
+    return BoardSlot(
       key: _boardKey,
-      width: size,
-      height: size,
+      size: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -1287,13 +1294,13 @@ class _OpeningScreenState extends State<OpeningScreen> {
   List<ActionItem> _actions() {
     final ask = ActionItem(
       label: 'Ask',
-      icon: FluentIcons.chat_multiple_24_regular,
+      icon: FluentIcons.chat_multiple_24_filled,
       tooltip: 'Ask me about this position',
       onTap: _ask,
     );
     final traps = ActionItem(
       label: 'Traps',
-      icon: FluentIcons.puzzle_piece_24_regular,
+      icon: FluentIcons.puzzle_piece_24_filled,
       tooltip: 'Traps and tactics in this opening',
       onTap: _traps,
     );
@@ -1303,7 +1310,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
         return [
           ActionItem(
             label: 'Restart',
-            icon: FluentIcons.arrow_previous_24_regular,
+            icon: FluentIcons.arrow_previous_24_filled,
             tooltip: 'Back to the starting position',
             onTap: _shown > 0 ? () => _go(0) : null,
           ),
@@ -1319,7 +1326,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
           if (atEnd)
             ActionItem(
               label: 'Drill it',
-              icon: FluentIcons.dumbbell_24_regular,
+              icon: FluentIcons.dumbbell_24_filled,
               tooltip: 'Play your moves from memory',
               highlight: true,
               onTap: _startDrill,
@@ -1327,7 +1334,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
           else
             ActionItem(
               label: 'Next',
-              icon: FluentIcons.next_24_regular,
+              icon: FluentIcons.next_24_filled,
               tooltip: 'Next move (→)',
               highlight: _shown == 0 && !_playing,
               onTap: () => _go(_shown + 1),
@@ -1340,13 +1347,13 @@ class _OpeningScreenState extends State<OpeningScreen> {
         return [
           ActionItem(
             label: 'Restart',
-            icon: FluentIcons.arrow_counterclockwise_24_regular,
+            icon: FluentIcons.arrow_counterclockwise_24_filled,
             tooltip: 'Start the drill again',
             onTap: _startDrill,
           ),
           ActionItem(
             label: help >= 2 ? 'Show me' : 'Hint',
-            icon: FluentIcons.lightbulb_24_regular,
+            icon: FluentIcons.lightbulb_24_filled,
             tooltip: 'First a clue, then the move',
             highlight: help >= 2,
             onTap: _studentToMove && help < 3 && _wrongPosition == null
@@ -1356,7 +1363,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
           ask,
           ActionItem(
             label: 'Learn',
-            icon: FluentIcons.book_open_24_regular,
+            icon: FluentIcons.book_open_24_filled,
             tooltip: 'Back to the walkthrough',
             onTap: _toLearn,
           ),
@@ -1366,7 +1373,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
         return [
           ActionItem(
             label: 'Again',
-            icon: FluentIcons.arrow_counterclockwise_24_regular,
+            icon: FluentIcons.arrow_counterclockwise_24_filled,
             tooltip: 'Drill it again',
             onTap: _startDrill,
           ),
@@ -1374,7 +1381,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
           traps,
           ActionItem(
             label: 'Play it out',
-            icon: FluentIcons.chess_20_regular,
+            icon: FluentIcons.chess_20_filled,
             tooltip: 'Play on from here against me',
             highlight: true,
             busy: _starting,
@@ -1484,9 +1491,9 @@ class _ModeSwitch extends StatelessWidget {
           ),
           Row(
             children: [
-              tab('Learn', FluentIcons.book_open_24_regular, !drill, onLearn),
+              tab('Learn', FluentIcons.book_open_24_filled, !drill, onLearn),
               const SizedBox(width: 2),
-              tab('Drill', FluentIcons.dumbbell_24_regular, drill, onDrill),
+              tab('Drill', FluentIcons.dumbbell_24_filled, drill, onDrill),
             ],
           ),
         ],
@@ -1801,7 +1808,7 @@ class _LevelPicker extends StatelessWidget {
       child: Row(
         children: [
           StepButton(
-            icon: FluentIcons.chevron_left_24_regular,
+            icon: FluentIcons.chevron_left_24_filled,
             tooltip: 'Easier',
             onTap: i > 0 ? () => onChanged(levels[i - 1].index) : null,
           ),
@@ -1838,7 +1845,7 @@ class _LevelPicker extends StatelessWidget {
             ),
           ),
           StepButton(
-            icon: FluentIcons.chevron_right_24_regular,
+            icon: FluentIcons.chevron_right_24_filled,
             tooltip: 'Stronger',
             onTap: i >= 0 && i < levels.length - 1
                 ? () => onChanged(levels[i + 1].index)
@@ -2045,7 +2052,7 @@ class _CompleteCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(
-                              FluentIcons.trophy_24_regular,
+                              FluentIcons.trophy_24_filled,
                               size: 16,
                               color: Palette.gold,
                             ),
@@ -2097,7 +2104,7 @@ class _CompleteCard extends StatelessWidget {
                           period: const Duration(milliseconds: 2800),
                           child: GoldButton(
                             label: 'Play it out',
-                            icon: FluentIcons.chess_20_regular,
+                            icon: FluentIcons.chess_20_filled,
                             busy: busy,
                             onPressed: onPlay,
                           ),

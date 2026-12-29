@@ -10,13 +10,17 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../client.dart';
 import '../game/chess_model.dart';
 import '../game/game_controller.dart';
+import '../settings.dart';
 import '../theme.dart';
 import '../widgets/ask_coach_dialog.dart';
+import '../widgets/art.dart';
+import '../widgets/board_toggle.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
 import '../widgets/game_panels.dart';
 import '../widgets/move_badge.dart';
+import '../widgets/result_card.dart';
 import 'review_screen.dart';
 
 /// What a game practises, if it is part of a lesson or opening course.
@@ -139,7 +143,16 @@ class _GameScreenState extends State<GameScreen> {
     if (status != _seenStatus) {
       final was = _seenStatus;
       _seenStatus = status;
-      if (was == GameStatus.active) _celebrate(status);
+      if (was == GameStatus.active) {
+        _celebrate(status);
+        // The king falls first.
+        _overlayDismissed = true;
+        Timer(const Duration(milliseconds: 1300), () {
+          if (mounted && _controller == c && c.isOver) {
+            setState(() => _overlayDismissed = false);
+          }
+        });
+      }
     }
   }
 
@@ -222,7 +235,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _ask() {
-    final c = _controller;
+    final c = _controller..noteHelp();
     showAskCoach(
       context,
       conversationKey: 'game-${c.game.id}-${c.game.moves.length}',
@@ -324,17 +337,40 @@ class _GameScreenState extends State<GameScreen> {
               },
               child: Focus(
                 autofocus: true,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final w = constraints.maxWidth;
-                    final h = constraints.maxHeight;
-                    final wide =
-                        w >= Breakpoints.desktop ||
-                        (w >= Breakpoints.tablet && w > h * 1.15);
-                    return wide
-                        ? _buildWide(constraints)
-                        : _buildColumn(constraints);
-                  },
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ListenableBuilder(
+                      listenable: Settings.instance,
+                      builder: (context, _) => LayoutBuilder(
+                        builder: (context, constraints) {
+                          final w = constraints.maxWidth;
+                          final h = constraints.maxHeight;
+                          final wide =
+                              w >= Breakpoints.desktop ||
+                              (w >= 600 && w > h * 1.15);
+                          return wide
+                              ? _buildWide(constraints)
+                              : _buildColumn(constraints);
+                        },
+                      ),
+                    ),
+                    if (_controller.isOver &&
+                        !_overlayDismissed &&
+                        _viewPly == null)
+                      _GameOver(
+                        game: _controller.game,
+                        level: _controller.level,
+                        lesson: widget.lesson,
+                        canUndo: _controller.canUndo,
+                        busy: _startingRematch,
+                        onRematch: _rematch,
+                        onUndo: _controller.undo,
+                        onReview: _review,
+                        onLook: () => setState(() => _overlayDismissed = true),
+                        onLobby: () => Navigator.of(context).pop(),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -350,22 +386,27 @@ class _GameScreenState extends State<GameScreen> {
   /// Phones and tablets in portrait: everything stacked, nothing scrolls.
   Widget _buildColumn(BoxConstraints c) {
     final tablet = c.maxWidth >= Breakpoints.tablet;
-    final width = min(c.maxWidth, tablet ? 760.0 : c.maxWidth);
+    final width = min(c.maxWidth, tablet ? 800.0 : c.maxWidth);
     // The rows under the board are kept tight so the coach has room to talk.
-    final actionHeight = tablet ? 66.0 : 56.0;
-    final stripHeight = tablet ? 40.0 : 34.0;
-    final materialHeight = tablet ? 20.0 : 16.0;
+    final actionHeight = tablet ? 76.0 : 60.0;
+    final stripHeight = tablet ? 44.0 : 36.0;
+    final materialHeight = tablet ? 26.0 : 20.0;
     final topBar = tablet ? 64.0 : 54.0;
     const evalHeight = 22.0;
-    final chatMin = tablet ? 180.0 : 120.0;
+    final chatMin = tablet ? 190.0 : 116.0;
     final fixed =
-        topBar + evalHeight + materialHeight + 2 + stripHeight + actionHeight;
-    final boardSize = [
-      width - (tablet ? 32 : 0),
+        topBar +
+        evalHeight +
+        materialHeight +
+        6 +
+        stripHeight +
+        actionHeight +
+        6;
+    final boardSize = boardFor(
+      width - (tablet ? 24 : 0),
       c.maxHeight - fixed - chatMin,
-      // On tall tablets, leave the coach room to talk.
-      if (tablet) c.maxHeight * 0.56,
-    ].reduce(min).clamp(200.0, 820.0);
+    ).clamp(200.0, 860.0);
+    final talk = c.maxHeight - fixed - boardHeight(boardSize);
     return Center(
       child: SizedBox(
         width: width,
@@ -382,35 +423,33 @@ class _GameScreenState extends State<GameScreen> {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 10, 2),
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
                 child: GameCoachChat(
                   controller: _controller,
                   lessonTips: widget.lesson?.tips ?? const [],
-                  avatarSize: tablet ? 72 : 54,
+                  avatarSize: (talk * 0.62).clamp(64.0, tablet ? 170.0 : 112.0),
                 ),
               ),
             ),
             _board(boardSize),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
               child: MaterialRow(
                 balance: MaterialBalance(_controller.position),
                 playerSide: _controller.playerSide,
                 size: materialHeight - 4,
               ),
             ),
-            Padding(
-              padding: EdgeInsets.zero,
-              child: MoveStrip(
-                sanMoves: _controller.sanMoves,
-                selectedPly: _viewPly,
-                onSelect: _view,
-                verdicts: _verdicts,
-                plyOffset: _plyOffset,
-                height: stripHeight,
-              ),
+            MoveStrip(
+              sanMoves: _controller.sanMoves,
+              selectedPly: _viewPly,
+              onSelect: _view,
+              verdicts: _verdicts,
+              plyOffset: _plyOffset,
+              height: stripHeight,
             ),
             _bottomBar(actionHeight),
+            const SizedBox(height: 6),
           ],
         ),
       ),
@@ -419,63 +458,88 @@ class _GameScreenState extends State<GameScreen> {
 
   /// Landscape tablets and desktops: the board, and a panel beside it.
   Widget _buildWide(BoxConstraints c) {
-    final side = (c.maxWidth * 0.3).clamp(340.0, 460.0);
+    // A phone on its side: every line counts.
+    final low = c.maxHeight < 520;
+    final side = low
+        ? (c.maxWidth * 0.42).clamp(280.0, 400.0)
+        : (c.maxWidth * 0.32).clamp(340.0, 480.0);
     const evalWidth = 18.0;
-    const topBar = 64.0;
-    final boardSize = min(
-      c.maxHeight - topBar - 52,
-      c.maxWidth - side - evalWidth - 100,
-    ).clamp(280.0, 940.0);
-    return Column(
+    final topBar = low ? 0.0 : 64.0;
+    final material = low ? 0.0 : 30.0;
+    final boardSize = boardFor(
+      c.maxWidth - side - evalWidth - (low ? 44 : 84),
+      c.maxHeight - topBar - material - (low ? 12 : 32),
+    ).clamp(240.0, 1100.0);
+    final high = boardHeight(boardSize);
+    final board = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        _topBar(compact: false),
-        Expanded(
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  height: boardSize * 0.88,
-                  child: EvalBar(
-                    game: _controller.game,
-                    orientation: _orientation,
-                    width: evalWidth,
-                  ),
-                ),
-                const SizedBox(width: 20),
-                SizedBox(
-                  width: boardSize,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _board(boardSize),
-                      const SizedBox(height: 6),
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: boardSize * 0.06,
-                        ),
-                        child: MaterialRow(
-                          balance: MaterialBalance(_controller.position),
-                          playerSide: _controller.playerSide,
-                          size: 20,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 28),
-                SizedBox(
-                  width: side,
-                  height: boardSize + 30,
-                  child: _sidePanel(),
-                ),
-              ],
-            ),
+        SizedBox(
+          height: high * 0.92,
+          child: EvalBar(
+            game: _controller.game,
+            orientation: _orientation,
+            width: evalWidth,
           ),
+        ),
+        SizedBox(width: low ? 8 : 16),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _board(boardSize),
+            if (!low)
+              Container(
+                width: boardSize * 0.94,
+                height: material,
+                alignment: Alignment.bottomCenter,
+                child: MaterialRow(
+                  balance: MaterialBalance(_controller.position),
+                  playerSide: _controller.playerSide,
+                  size: 22,
+                ),
+              ),
+          ],
+        ),
+        SizedBox(width: low ? 10 : 24),
+        SizedBox(
+          width: side,
+          height: low ? c.maxHeight - 8 : high + material,
+          child: low ? _lowPanel() : _sidePanel(),
         ),
       ],
     );
+    return low
+        ? Center(child: board)
+        : Column(
+            children: [
+              _topBar(compact: false),
+              Expanded(child: Center(child: board)),
+            ],
+          );
   }
+
+  /// Beside the board on a phone on its side.
+  Widget _lowPanel() => Column(
+    children: [
+      _topBar(compact: true),
+      Expanded(
+        child: GameCoachChat(
+          controller: _controller,
+          lessonTips: widget.lesson?.tips ?? const [],
+          avatarSize: 72,
+        ),
+      ),
+      MoveStrip(
+        sanMoves: _controller.sanMoves,
+        selectedPly: _viewPly,
+        onSelect: _view,
+        verdicts: _verdicts,
+        plyOffset: _plyOffset,
+        height: 36,
+      ),
+      _bottomBar(58),
+    ],
+  );
 
   Widget _sidePanel() {
     final c = _controller;
@@ -489,7 +553,7 @@ class _GameScreenState extends State<GameScreen> {
             child: GameCoachChat(
               controller: c,
               lessonTips: widget.lesson?.tips ?? const [],
-              avatarSize: 76,
+              avatarSize: 132,
             ),
           ),
           const SizedBox(height: 10),
@@ -503,14 +567,14 @@ class _GameScreenState extends State<GameScreen> {
               Text('MOVES', style: Typo.label()),
               const Spacer(),
               StepButton(
-                icon: FluentIcons.chevron_left_24_regular,
+                icon: FluentIcons.chevron_left_24_filled,
                 tooltip: 'Previous move (←)',
                 onTap: c.game.moves.isNotEmpty && (_viewPly ?? 0) > -1
                     ? () => _step(-1)
                     : null,
               ),
               StepButton(
-                icon: FluentIcons.chevron_right_24_regular,
+                icon: FluentIcons.chevron_right_24_filled,
                 tooltip: 'Next move (→)',
                 onTap: _viewPly != null ? () => _step(1) : null,
               ),
@@ -550,25 +614,31 @@ class _GameScreenState extends State<GameScreen> {
     final level = c.level;
     final status = _StatusLine.of(c);
     return TopBar(
+      board: true,
       onBack: () => Navigator.of(context).pop(),
       compact: compact,
-      title: lesson?.title ?? 'Mr. Chess Coach',
-      subtitle: lesson != null
-          ? Text(
-              lesson.goal,
+      title: lesson?.title ?? level?.name ?? 'Mr. Chess Coach',
+      subtitle: status != null
+          ? _StatusLine(status: status)
+          : Text(
+              lesson?.goal ??
+                  (level == null ? '' : 'My strength: ${level.rating}'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Typo.body(12, color: Palette.gold),
-            )
-          : status == null
-          ? null
-          : _StatusLine(status: status),
-      trailing: lesson == null && level != null
-          ? Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: _LevelBadge(level: level),
-            )
-          : null,
+              style: Typo.body(12.5, color: Palette.parchment),
+            ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (lesson == null && level != null && c.game.lessonId == null) ...[
+            TrophyChance(
+              level: level,
+              possible: c.game.trophyPossible == true && !c.helped,
+              size: compact ? 42 : 48,
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -606,24 +676,24 @@ class _GameScreenState extends State<GameScreen> {
       return [
         ActionItem(
           label: 'Play again',
-          icon: FluentIcons.arrow_counterclockwise_24_regular,
+          icon: FluentIcons.arrow_counterclockwise_24_filled,
           busy: _startingRematch,
           onTap: _rematch,
         ),
         ActionItem(
           label: 'Review',
-          icon: FluentIcons.data_trending_24_regular,
+          icon: FluentIcons.data_trending_24_filled,
           highlight: true,
           onTap: _review,
         ),
         ActionItem(
           label: 'Ask',
-          icon: FluentIcons.chat_multiple_24_regular,
+          icon: FluentIcons.chat_multiple_24_filled,
           onTap: _ask,
         ),
         ActionItem(
           label: 'Take back',
-          icon: FluentIcons.arrow_undo_24_regular,
+          icon: FluentIcons.arrow_undo_24_filled,
           busy: c.pending == PendingAction.undo,
           onTap: c.canUndo ? c.undo : null,
         ),
@@ -633,7 +703,7 @@ class _GameScreenState extends State<GameScreen> {
     return [
       ActionItem(
         label: 'Resign',
-        icon: FluentIcons.flag_24_regular,
+        icon: FluentIcons.flag_24_filled,
         tooltip: 'Resign the game',
         busy: c.pending == PendingAction.resign,
         onTap: c.pending == null ? _resign : null,
@@ -644,7 +714,7 @@ class _GameScreenState extends State<GameScreen> {
           2 => 'Show me',
           _ => 'Hint',
         },
-        icon: FluentIcons.lightbulb_24_regular,
+        icon: FluentIcons.lightbulb_24_filled,
         tooltip: 'Hint: first the idea, then the piece, then the move',
         highlight: c.hint != null,
         busy: c.pending == PendingAction.hint,
@@ -652,7 +722,7 @@ class _GameScreenState extends State<GameScreen> {
       ),
       ActionItem(
         label: 'Threats',
-        icon: FluentIcons.warning_24_regular,
+        icon: FluentIcons.warning_24_filled,
         tooltip: 'What am I threatening?',
         highlight: c.threat != null,
         busy: c.pending == PendingAction.threat,
@@ -660,13 +730,13 @@ class _GameScreenState extends State<GameScreen> {
       ),
       ActionItem(
         label: 'Ask',
-        icon: FluentIcons.chat_multiple_24_regular,
+        icon: FluentIcons.chat_multiple_24_filled,
         tooltip: 'Ask me about this position',
         onTap: _ask,
       ),
       ActionItem(
         label: 'Undo',
-        icon: FluentIcons.arrow_undo_24_regular,
+        icon: FluentIcons.arrow_undo_24_filled,
         tooltip: 'Take back your last move',
         busy: c.pending == PendingAction.undo,
         onTap: c.canUndo ? c.undo : null,
@@ -713,9 +783,8 @@ class _GameScreenState extends State<GameScreen> {
     final inCheck = browsing
         ? san.endsWith('+') || san.endsWith('#')
         : c.isCheck;
-    return SizedBox(
-      width: size,
-      height: size,
+    return BoardSlot(
+      size: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -728,6 +797,9 @@ class _GameScreenState extends State<GameScreen> {
             markedSquare: hintSquare,
             badge: showBadge ? (lastMove.to, verdict.classification) : null,
             inCheck: inCheck,
+            mated: san.isEmpty && !browsing
+                ? c.sanMoves.lastOrNull?.endsWith('#') ?? false
+                : san.endsWith('#'),
             onMove: c.play,
             effects: !browsing,
           ),
@@ -751,20 +823,6 @@ class _GameScreenState extends State<GameScreen> {
                     ),
                   ),
                 ),
-              ),
-            ),
-          if (c.isOver && !_overlayDismissed && !browsing)
-            Positioned.fill(
-              child: _GameOverCard(
-                game: c.game,
-                lesson: widget.lesson,
-                canUndo: c.canUndo,
-                busy: _startingRematch,
-                onRematch: _rematch,
-                onUndo: c.undo,
-                onReview: _review,
-                onLook: () => setState(() => _overlayDismissed = true),
-                onLobby: () => Navigator.of(context).pop(),
               ),
             ),
         ],
@@ -810,7 +868,7 @@ class _BrowsePill extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(
-                  FluentIcons.fast_forward_24_regular,
+                  FluentIcons.fast_forward_24_filled,
                   size: 14,
                   color: Palette.onyx,
                 ),
@@ -832,24 +890,45 @@ class _BrowsePill extends StatelessWidget {
   }
 }
 
-/// The coach's strength, e.g. "Casual · ≈1000".
-class _LevelBadge extends StatelessWidget {
-  const _LevelBadge({required this.level});
+/// The trophy of this level, bright for as long as it can be won in this
+/// game.
+class TrophyChance extends StatelessWidget {
+  const TrophyChance({
+    super.key,
+    required this.level,
+    required this.possible,
+    this.size = 44,
+  });
 
   final ChessLevel level;
+  final bool possible;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        color: Palette.gold.withValues(alpha: 0.08),
-        border: Border.all(color: Palette.goldDeep.withValues(alpha: 0.7)),
-      ),
-      child: Text(
-        '${level.name} · ≈${level.rating}',
-        style: Typo.body(12, color: Palette.parchment, weight: FontWeight.w700),
+    final text = possible
+        ? 'Beat me without help or undo, and the ${level.name} trophy is yours.'
+        : 'You had help in this game, so the trophy waits for the next one.';
+    return Tooltip(
+      message: text,
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 4),
+      child: SizedBox(
+        width: size * 0.86,
+        height: size,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 500),
+          opacity: possible ? 1 : 0.35,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: possible ? 1 : 0),
+            duration: const Duration(milliseconds: 500),
+            builder: (context, color, child) => ColorFiltered(
+              colorFilter: ColorFilter.saturation(color),
+              child: child,
+            ),
+            child: ArtImage('ui/trophy_${level.index + 1}', height: size),
+          ),
+        ),
       ),
     );
   }
@@ -949,9 +1028,10 @@ String reasonText(GameEndReason? reason) => switch (reason) {
   GameEndReason.abandoned || null => '',
 };
 
-class _GameOverCard extends StatelessWidget {
-  const _GameOverCard({
+class _GameOver extends StatelessWidget {
+  const _GameOver({
     required this.game,
+    required this.level,
     required this.lesson,
     required this.canUndo,
     required this.busy,
@@ -963,6 +1043,7 @@ class _GameOverCard extends StatelessWidget {
   });
 
   final ChessGame game;
+  final ChessLevel? level;
   final GameLesson? lesson;
   final bool canUndo;
   final bool busy;
@@ -976,116 +1057,54 @@ class _GameOverCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final goal = game.endReason == GameEndReason.goalReached;
     final won = goal || game.status == GameStatus.playerWon;
-    final (title, accent) = switch (game.status) {
-      _ when goal => ('Lesson complete', Palette.win),
-      GameStatus.playerWon => ('Victory', Palette.gold),
-      GameStatus.computerWon => ('Defeat', Palette.loss),
-      _ => ('Draw', Palette.draw),
-    };
+    final trophy = game.trophyWon == true && level != null;
     final reason = reasonText(game.endReason);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 700),
-      curve: Curves.easeOutCubic,
-      builder: (context, t, child) => ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 7 * t, sigmaY: 7 * t),
-          child: ColoredBox(
-            color: Colors.black.withValues(alpha: 0.5 * t),
-            child: Center(
-              child: Opacity(
-                opacity: t,
-                child: Transform.scale(
-                  scale: 0.8 + 0.2 * Curves.easeOutBack.transform(t),
-                  child: child,
-                ),
+    return ResultCard(
+      title: switch (game.status) {
+        _ when goal => 'Well done',
+        GameStatus.playerWon => 'You won',
+        GameStatus.computerWon => 'I won',
+        _ => 'Draw',
+      },
+      reason: goal
+          ? lesson?.goal ?? ''
+          : reason.isEmpty
+          ? ''
+          : reason[0].toUpperCase() + reason.substring(1),
+      celebrate: won,
+      medal: trophy ? 'ui/trophy_${level!.index + 1}' : null,
+      medalLabel: trophy ? 'The ${level!.name} trophy is yours' : null,
+      onClose: onLook,
+      children: [
+        GameButton.play(
+          label: 'Review with me',
+          width: 270,
+          height: 66,
+          onPressed: onReview,
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: GameButton(
+                label: 'Play again',
+                height: 52,
+                busy: busy,
+                onPressed: onRematch,
               ),
             ),
-          ),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        // Scales down to fit small boards on phones.
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
-            child: Stack(
-              alignment: Alignment.topCenter,
-              clipBehavior: Clip.none,
-              children: [
-                if (won)
-                  Positioned(
-                    top: -150,
-                    child: SizedBox(
-                      width: 460,
-                      height: 460,
-                      child: LightRays(color: accent, opacity: 0.4, rays: 18),
-                    ),
-                  ),
-                Panel(
-                  highlight: true,
-                  padding: const EdgeInsets.fromLTRB(30, 24, 30, 18),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        lesson == null ? 'GAME OVER' : 'LESSON',
-                        style: Typo.label(color: accent),
-                      ),
-                      const SizedBox(height: 10),
-                      FittedBox(
-                        child: won
-                            ? Shine(
-                                child: GoldText(title, style: Typo.display(64)),
-                              )
-                            : Text(
-                                title,
-                                style: Typo.display(64, color: Palette.ivory),
-                              ),
-                      ),
-                      const SizedBox(height: 6),
-                      if (reason.isNotEmpty && !goal)
-                        Text(
-                          reason[0].toUpperCase() + reason.substring(1),
-                          style: Typo.body(14),
-                        ),
-                      if (goal && lesson != null)
-                        Text(lesson!.goal, style: Typo.body(14)),
-                      const SizedBox(height: 20),
-                      Shine(
-                        period: const Duration(milliseconds: 2800),
-                        child: GoldButton(
-                          label: 'Review with me',
-                          icon: FluentIcons.data_trending_24_regular,
-                          onPressed: onReview,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 2,
-                        children: [
-                          TextAction(
-                            label: busy ? 'Starting…' : 'Play again',
-                            onTap: busy ? null : onRematch,
-                          ),
-                          if (canUndo)
-                            TextAction(label: 'Take back', onTap: onUndo),
-                          TextAction(label: 'See board', onTap: onLook),
-                          TextAction(label: 'Menu', onTap: onLobby),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: GameButton(
+                label: canUndo && !won ? 'Take back' : 'Done',
+                color: ButtonColor.dark,
+                height: 52,
+                onPressed: canUndo && !won ? onUndo : onLobby,
+              ),
             ),
-          ),
+          ],
         ),
-      ),
+      ],
     );
   }
 }
@@ -1119,7 +1138,11 @@ class TopBar extends StatelessWidget {
     this.titleBadge,
     this.subtitle,
     this.trailing,
+    this.board = false,
   });
+
+  /// Whether the player can change between a board in 2D and in 3D.
+  final bool board;
 
   final VoidCallback onBack;
   final bool compact;
@@ -1199,6 +1222,11 @@ class TopBar extends StatelessWidget {
               ),
             ),
             ?trailing,
+            if (board)
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: BoardToggle(size: compact ? 42 : 48),
+              ),
           ],
         ),
       ),

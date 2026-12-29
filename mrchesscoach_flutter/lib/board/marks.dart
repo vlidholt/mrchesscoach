@@ -34,13 +34,13 @@ void paintMark(Canvas canvas, Mark mark) {
   const square = Rect.fromLTRB(-0.5, -0.5, 0.5, 0.5);
   switch (mark) {
     case Mark.from:
-      canvas.drawRect(square, Paint()..color = const Color(0x99E39A14));
+      canvas.drawRect(square, Paint()..color = const Color(0x94DDAE4A));
     case Mark.to:
       canvas
-        ..drawRect(square, Paint()..color = const Color(0xC7F0A41C))
+        ..drawRect(square, Paint()..color = const Color(0xC4E9B94E))
         ..drawRect(
           square.deflate(0.022),
-          _line(const Color(0xD9FFE9B0), 0.03),
+          _line(const Color(0xE6FFF0C4), 0.03),
         );
     case Mark.focus:
       canvas

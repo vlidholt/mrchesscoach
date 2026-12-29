@@ -69,6 +69,6 @@ Same names, scale and `slices.json` format as Blocks & Spells, so its panel code
 
 ## Logo (`images/ui/`)
 
-`logo.webp` (about 1430 px wide), `logo_glow.webp`, `logo_trace.webp/.json` as in Blocks & Spells, so the
-light-trail reveal works. "Mr. Chess Coach" in bold serif letters cut in facets: ivory letters, gold
-sides; one accent only.
+`logo.webp` and `logo_trace.webp/.json` (the light trails that draw it), both made from Viktor's drawing
+`art/logo/logo.svg` by `art/logo/build.sh`. The drawing is used exactly as it is: its letters are Eczar and
+Molle adjusted by hand (narrowed, tightened, thickened), so the name must never be set again in the fonts.

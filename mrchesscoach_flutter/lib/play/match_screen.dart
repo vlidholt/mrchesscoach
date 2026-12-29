@@ -10,13 +10,16 @@ import '../audio/sfx.dart';
 import '../game/chess_model.dart';
 import '../game/game_controller.dart' show MaterialBalance;
 import '../screens/game_screen.dart' show ConfirmDialog;
+import '../settings.dart';
 import '../theme.dart';
 import '../widgets/art.dart';
+import '../widgets/board_toggle.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/fx.dart';
 import '../widgets/game_panels.dart';
 import '../widgets/lettering.dart';
 import '../widgets/motion.dart';
+import '../widgets/result_card.dart';
 import 'invite_card.dart';
 import 'match_controller.dart';
 import 'match_talk.dart';
@@ -184,12 +187,15 @@ class _MatchScreenState extends State<MatchScreen> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  LayoutBuilder(
-                    builder: (context, c) =>
-                        c.maxWidth >= Breakpoints.desktop ||
-                            c.maxWidth > c.maxHeight * 1.1
-                        ? _wide(c.biggest)
-                        : _tall(c.biggest),
+                  ListenableBuilder(
+                    listenable: Settings.instance,
+                    builder: (context, _) => LayoutBuilder(
+                      builder: (context, c) =>
+                          c.maxWidth >= Breakpoints.desktop ||
+                              c.maxWidth > c.maxHeight * 1.1
+                          ? _wide(c.biggest)
+                          : _tall(c.biggest),
+                    ),
                   ),
                   if (_c.isWaiting)
                     ColoredBox(
@@ -255,7 +261,8 @@ class _MatchScreenState extends State<MatchScreen> {
             '${_c.match.rated ? 'Rated' : 'Friendly'}',
             style: Typo.body(13, color: Palette.muted),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 10),
+          BoardToggle(size: min(46, height * 0.84)),
         ],
       ),
     ),
@@ -279,7 +286,7 @@ class _MatchScreenState extends State<MatchScreen> {
     final strip = tablet ? 48.0 : 40.0;
     final actions = tablet ? 88.0 : (low ? 62.0 : 74.0);
     final width = tablet ? min(size.width - 48, 860.0) : size.width;
-    final board = min(
+    final board = boardFor(
       width,
       size.height - top - 2 * bar - strip - actions - 28,
     ).clamp(200.0, 860.0);
@@ -309,14 +316,14 @@ class _MatchScreenState extends State<MatchScreen> {
     final low = size.height < 520;
     final top = low ? 44.0 : 60.0;
     final side = (size.width * 0.33).clamp(290.0, 430.0);
-    final board = min(
-      size.height - (low ? 12 : top + 24),
+    final board = boardFor(
       size.width - side - 60,
-    ).clamp(220.0, 1000.0);
+      size.height - (low ? 12 : top + 24),
+    ).clamp(220.0, 1100.0);
     final bar = low ? 52.0 : 72.0;
     final panel = SizedBox(
       width: side,
-      height: low ? size.height - 12 : board,
+      height: low ? size.height - 12 : boardHeight(board),
       child: Column(
         children: [
           if (low) _top(height: top),
@@ -464,8 +471,8 @@ class _MatchScreenState extends State<MatchScreen> {
         : ply < 0
         ? ''
         : _c.sanMoves[ply];
-    return SizedBox.square(
-      dimension: size,
+    return BoardSlot(
+      size: size,
       child: ChessBoardView(
         key: ValueKey(_c.match.id),
         position: ply == null ? _c.position : _c.positionAt(ply),
@@ -721,123 +728,66 @@ class _Result extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final match = controller.match;
-    final won = controller.won;
     final change = match.ratingChange;
     final rating = match.me.rating;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onClose,
-      child: ColoredBox(
-        color: Palette.veil,
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
-              child: PopIn(
-                from: 0.7,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.topCenter,
-                  children: [
-                    if (won == true)
-                      const Positioned(
-                        top: -110,
-                        child: Rays(size: 360),
-                      ),
-                    Panel.dialog(
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              resultTitle(controller),
-                              style: Typo.title(40, color: Palette.ink),
-                            ),
-                            Text(
-                              resultReason(controller),
-                              textAlign: TextAlign.center,
-                              style: Typo.body(15, color: Palette.inkMuted),
-                            ),
-                            if (match.rated && change != null) ...[
-                              const SizedBox(height: 14),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  CountUp(
-                                    from: rating - change,
-                                    value: rating,
-                                    duration: const Duration(
-                                      milliseconds: 1400,
-                                    ),
-                                    builder: (context, v) => Text(
-                                      '$v',
-                                      style: Typo.plain(
-                                        36,
-                                        color: Palette.ink,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    change >= 0 ? '+$change' : '−${-change}',
-                                    style: Typo.plain(
-                                      22,
-                                      color: change >= 0
-                                          ? const Color(0xFF3F7A3A)
-                                          : const Color(0xFFB23A2C),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                            const SizedBox(height: 20),
-                            if (match.status != MatchStatus.aborted) ...[
-                              if (match.rematchOfferedToMe)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Text(
-                                    '${match.opponent?.name} wants to play '
-                                    'again',
-                                    textAlign: TextAlign.center,
-                                    style: Typo.body(15, color: Palette.ink),
-                                  ),
-                                ),
-                              GameButton.play(
-                                label: match.rematchOfferedByMe
-                                    ? 'Waiting'
-                                    : 'Play again',
-                                width: 240,
-                                height: 68,
-                                busy: match.rematchOfferedByMe,
-                                onPressed: controller.rematch,
-                              ),
-                              const SizedBox(height: 10),
-                            ],
-                            GameButton(
-                              label: 'Done',
-                              color: ButtonColor.dark,
-                              width: 160,
-                              height: 50,
-                              onPressed: () => Navigator.of(context).pop(),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: -8,
-                      right: -8,
-                      child: CloseStone(onPressed: onClose),
-                    ),
-                  ],
+    return ResultCard(
+      title: resultTitle(controller),
+      reason: resultReason(controller),
+      celebrate: controller.won == true,
+      onClose: onClose,
+      children: [
+        if (match.rated && change != null) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CountUp(
+                from: rating - change,
+                value: rating,
+                duration: const Duration(milliseconds: 1400),
+                builder: (context, v) =>
+                    Text(v, style: Typo.plain(36, color: Palette.ink)),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                change >= 0 ? '+$change' : '−${-change}',
+                style: Typo.plain(
+                  22,
+                  color: change >= 0
+                      ? const Color(0xFF3F7A3A)
+                      : const Color(0xFFB23A2C),
                 ),
               ),
-            ),
+            ],
           ),
+          const SizedBox(height: 18),
+        ],
+        if (match.status != MatchStatus.aborted) ...[
+          if (match.rematchOfferedToMe)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                '${match.opponent?.name} wants to play again',
+                textAlign: TextAlign.center,
+                style: Typo.body(15, color: Palette.ink),
+              ),
+            ),
+          GameButton.play(
+            label: match.rematchOfferedByMe ? 'Waiting' : 'Play again',
+            width: 240,
+            height: 68,
+            busy: match.rematchOfferedByMe,
+            onPressed: controller.rematch,
+          ),
+          const SizedBox(height: 10),
+        ],
+        GameButton(
+          label: 'Done',
+          color: ButtonColor.dark,
+          width: 160,
+          height: 50,
+          onPressed: () => Navigator.of(context).pop(),
         ),
-      ),
+      ],
     );
   }
 }

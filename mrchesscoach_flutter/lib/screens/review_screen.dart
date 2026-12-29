@@ -592,7 +592,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
               child: Focus(
                 focusNode: _focus,
                 autofocus: true,
-                child: LayoutBuilder(
+                child: BoardLayout(
                   builder: (context, c) {
                     final w = c.maxWidth;
                     final h = c.maxHeight;
@@ -676,7 +676,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final actionHeight = tablet ? 72.0 : 62.0;
     final chatMin = tablet ? 200.0 : 104.0;
     final fixed = topBar + chanceHeight + stripHeight + actionHeight;
-    final boardSize = min(
+    final boardSize = boardFor(
       width - (tablet ? 32 : 0),
       c.maxHeight - fixed - chatMin,
     ).clamp(160.0, 820.0);
@@ -746,8 +746,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                     10,
                                     2,
                                   ),
-                                  child: _coachChat(
-                                    avatarSize: tablet ? 72 : 54,
+                                  child: LayoutBuilder(
+                                    builder: (context, chat) => _coachChat(
+                                      avatarSize: (chat.maxHeight * 0.7).clamp(
+                                        58.0,
+                                        tablet ? 160.0 : 110.0,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -793,11 +798,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
     const graphHeight = 70.0;
     const graphBlock = 12 + _graphHeader + graphHeight;
     final showGraph = c.maxHeight >= 560;
-    final boardSize = min(
-      c.maxHeight - topBar - (showGraph ? graphBlock : 0) - 28,
+    final boardSize = boardFor(
       c.maxWidth - side - barWidth - 20 - 28 - 64,
+      c.maxHeight - topBar - (showGraph ? graphBlock : 0) - 28,
     ).clamp(160.0, 900.0);
-    final panelHeight = boardSize + (showGraph ? graphBlock : 0);
+    final panelHeight = boardHeight(boardSize) + (showGraph ? graphBlock : 0);
     return Column(
       children: [
         _topBar(compact: false),
@@ -810,7 +815,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 Entrance(
                   offset: const Offset(-24, 0),
                   child: SizedBox(
-                    height: boardSize,
+                    height: boardHeight(boardSize),
                     child: _winBar(barWidth),
                   ),
                 ),
@@ -937,22 +942,22 @@ class _ReviewScreenState extends State<ReviewScreen> {
               Text('MOVES', style: Typo.label()),
               const Spacer(),
               StepButton(
-                icon: FluentIcons.arrow_previous_24_regular,
+                icon: FluentIcons.arrow_previous_24_filled,
                 tooltip: 'Start (Home)',
                 onTap: i > -1 ? () => _select(-1) : null,
               ),
               StepButton(
-                icon: FluentIcons.chevron_left_24_regular,
+                icon: FluentIcons.chevron_left_24_filled,
                 tooltip: 'Previous move (←)',
                 onTap: i > -1 ? () => _step(-1) : null,
               ),
               StepButton(
-                icon: FluentIcons.chevron_right_24_regular,
+                icon: FluentIcons.chevron_right_24_filled,
                 tooltip: 'Next move (→)',
                 onTap: i < n - 1 ? () => _step(1) : null,
               ),
               StepButton(
-                icon: FluentIcons.arrow_next_24_regular,
+                icon: FluentIcons.arrow_next_24_filled,
                 tooltip: 'Last move (End)',
                 onTap: i < n - 1 ? () => _select(n - 1) : null,
               ),
@@ -981,6 +986,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final game = _game;
     final ready = review != null && game != null;
     return TopBar(
+      board: true,
       onBack: () => Navigator.of(context).pop(),
       compact: compact,
       title: 'Review',
@@ -1001,7 +1007,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   tooltip: 'Ask me about this position',
                   onPressed: _ask,
                   icon: const Icon(
-                    FluentIcons.chat_multiple_24_regular,
+                    FluentIcons.chat_multiple_24_filled,
                     color: Palette.parchment,
                   ),
                 ),
@@ -1009,7 +1015,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   tooltip: 'Flip the board',
                   onPressed: _flip,
                   icon: const Icon(
-                    FluentIcons.arrow_sort_24_regular,
+                    FluentIcons.arrow_sort_24_filled,
                     color: Palette.parchment,
                   ),
                 ),
@@ -1053,8 +1059,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
       ActionItem(
         label: _showBest ? 'My move' : 'Best',
         icon: _showBest
-            ? FluentIcons.arrow_undo_24_regular
-            : FluentIcons.sparkle_24_regular,
+            ? FluentIcons.arrow_undo_24_filled
+            : FluentIcons.sparkle_24_filled,
         tooltip: _showBest
             ? 'Back to the move that was played'
             : 'Show the best move on the board',
@@ -1064,7 +1070,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       ),
       ActionItem(
         label: 'Prev key',
-        icon: FluentIcons.rewind_24_regular,
+        icon: FluentIcons.rewind_24_filled,
         tooltip: 'Previous key moment (↑)',
         onTap: keys ? () => _jumpKey(-1) : null,
       ),
@@ -1072,8 +1078,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
         ActionItem(
           label: _summary ? 'Board' : 'Summary',
           icon: _summary
-              ? FluentIcons.grid_24_regular
-              : FluentIcons.data_trending_24_regular,
+              ? FluentIcons.grid_24_filled
+              : FluentIcons.data_trending_24_filled,
           tooltip: _summary
               ? 'Back to the board (S)'
               : 'Accuracy, graph and key moments (S)',
@@ -1082,14 +1088,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
         ),
       ActionItem(
         label: 'Next key',
-        icon: FluentIcons.fast_forward_24_regular,
+        icon: FluentIcons.fast_forward_24_filled,
         tooltip: 'Next key moment (↓)',
         highlight: keys && i < 0 && !_summary,
         onTap: keys ? () => _jumpKey(1) : null,
       ),
       ActionItem(
         label: 'Practice',
-        icon: FluentIcons.dumbbell_24_regular,
+        icon: FluentIcons.dumbbell_24_filled,
         tooltip: 'Practise positions from your mistakes',
         onTap: _practice,
       ),
@@ -1228,7 +1234,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   period: const Duration(milliseconds: 2800),
                   child: GoldButton(
                     label: 'Review with me',
-                    icon: FluentIcons.data_trending_24_regular,
+                    icon: FluentIcons.data_trending_24_filled,
                     onPressed: _startReview,
                   ),
                 ),
@@ -1455,15 +1461,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
             if (canBest)
               _InlineLink(
                 icon: _showBest
-                    ? FluentIcons.arrow_undo_24_regular
-                    : FluentIcons.eye_24_regular,
+                    ? FluentIcons.arrow_undo_24_filled
+                    : FluentIcons.eye_24_filled,
                 label: _showBest ? 'Back to the game' : 'Show me ${a.bestSan}',
                 color: _paperGreen,
                 onTap: _toggleBest,
               ),
             if (a.explanation == null && !loading)
               _InlineLink(
-                icon: FluentIcons.question_circle_24_regular,
+                icon: FluentIcons.question_circle_24_filled,
                 label: failed ? 'Ask again' : 'Why?',
                 onTap: () => _explain(i),
               ),
@@ -1555,9 +1561,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final check =
         !best && a != null && (a.san.contains('+') || a.san.contains('#'));
     final stamp = _stamp;
-    return SizedBox(
-      width: size,
-      height: size,
+    return BoardSlot(
+      size: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -1853,7 +1858,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           Row(
             children: [
               const Icon(
-                FluentIcons.book_open_24_regular,
+                FluentIcons.book_open_24_filled,
                 size: 15,
                 color: Palette.gold,
               ),
@@ -2243,7 +2248,7 @@ class _ErrorView extends StatelessWidget {
                   const SizedBox(height: 24),
                   GoldButton(
                     label: 'Try again',
-                    icon: FluentIcons.arrow_clockwise_24_regular,
+                    icon: FluentIcons.arrow_clockwise_24_filled,
                     onPressed: onRetry,
                   ),
                   const SizedBox(height: 6),
@@ -2541,7 +2546,7 @@ class _ChanceShift extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3),
           child: Icon(
-            FluentIcons.arrow_right_16_regular,
+            FluentIcons.arrow_right_16_filled,
             size: 16,
             color: color,
           ),

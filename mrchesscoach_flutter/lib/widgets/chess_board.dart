@@ -16,6 +16,7 @@ import '../board/geometry.dart';
 import '../board/marks.dart';
 import '../board/stage.dart';
 import '../game/chess_model.dart';
+import '../dev/remote.dart';
 import '../settings.dart';
 import '../theme.dart';
 import 'fx.dart';
@@ -46,6 +47,57 @@ bool isBoard3d(double size) =>
     Settings.instance.board3d &&
     size >= _smallest3d &&
     BoardModels.ready != null;
+
+final double _aspect3d = SpatialGeometry(100, Side.white).aspect + 0.012;
+
+/// The width of the largest board that fits into [width] and [height].
+double boardFor(double width, double height) {
+  final size = min(width, height / _aspect3d);
+  return isBoard3d(size) ? size : min(width, height);
+}
+
+/// How high a board [size] wide is. In 3D it is less high than wide.
+double boardHeight(double size) => isBoard3d(size) ? size * _aspect3d : size;
+
+/// A [LayoutBuilder] for screens with a board: lays out again when the player
+/// changes between 2D and 3D.
+class BoardLayout extends StatelessWidget {
+  const BoardLayout({super.key, required this.builder});
+
+  final LayoutWidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Settings.instance,
+    builder: (context, _) => LayoutBuilder(builder: builder),
+  );
+}
+
+/// Gives a board [size] wide just the height it fills. What floats above the
+/// pieces may reach out of it.
+class BoardSlot extends StatelessWidget {
+  const BoardSlot({super.key, required this.size, required this.child});
+
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Settings.instance,
+    builder: (context, child) => SizedBox(
+      width: size,
+      height: boardHeight(size),
+      child: OverflowBox(
+        minWidth: size,
+        maxWidth: size,
+        minHeight: size,
+        maxHeight: size,
+        child: child,
+      ),
+    ),
+    child: child,
+  );
+}
 
 BoardGeometry _geometryOf(double size, Side orientation) => isBoard3d(size)
     ? SpatialGeometry(size, orientation)
@@ -194,6 +246,28 @@ class _ChessBoardViewState extends State<ChessBoardView>
   @override
   void initState() {
     super.initState();
+    // Plays a move on the board that was opened last, by dragging.
+    DevRemote.on('move', (args) async {
+      final uci = args['uci']!;
+      final g = _geometry!;
+      final box = context.findRenderObject()! as RenderBox;
+      final frame = DevRemote.screen.currentContext!.findRenderObject();
+      final from = box.localToGlobal(
+        g.center(Square.parse(uci.substring(0, 2))!),
+        ancestor: frame,
+      );
+      final to = box.localToGlobal(
+        g.center(Square.parse(uci.substring(2, 4))!),
+        ancestor: frame,
+      );
+      return DevRemote.perform('drag', {
+        'x': '${from.dx}',
+        'y': '${from.dy}',
+        'x2': '${to.dx}',
+        'y2': '${to.dy}',
+        'ms': '200',
+      });
+    });
     Settings.instance.addListener(_onSettings);
     if (Settings.instance.board3d && BoardModels.ready == null) {
       BoardModels.load().then(
