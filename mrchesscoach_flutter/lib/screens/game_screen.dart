@@ -507,6 +507,11 @@ class _GameScreenState extends State<GameScreen> {
       c.maxWidth - side - evalWidth - (low ? 44 : 84),
       c.maxHeight - topBar - material - (low ? 12 : 32),
     ).clamp(240.0, 1100.0);
+    // As high as the board, but in a small window his words need more.
+    final panel = max(
+      boardSize + material,
+      min(560.0, c.maxHeight - topBar - 16),
+    );
     final board = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -542,8 +547,8 @@ class _GameScreenState extends State<GameScreen> {
         SizedBox(width: low ? 10 : 24),
         SizedBox(
           width: side,
-          height: low ? c.maxHeight - 8 : boardSize + material,
-          child: low ? _lowPanel() : _sidePanel(),
+          height: low ? c.maxHeight - 8 : panel,
+          child: low ? _lowPanel() : _sidePanel(tight: panel < 640),
         ),
       ],
     );
@@ -579,7 +584,8 @@ class _GameScreenState extends State<GameScreen> {
     ],
   );
 
-  Widget _sidePanel() {
+  /// Beside the board. When [tight], the moves are a strip instead of a list.
+  Widget _sidePanel({required bool tight}) {
     final c = _controller;
     return Panel(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
@@ -599,34 +605,45 @@ class _GameScreenState extends State<GameScreen> {
             color: Palette.goldDeep.withValues(alpha: 0.4),
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Text('Moves', style: Typo.plain(17, color: Palette.gold)),
-              const Spacer(),
-              StepButton(
-                icon: FluentIcons.chevron_left_24_filled,
-                tooltip: 'Previous move (←)',
-                onTap: c.game.moves.isNotEmpty && (_viewPly ?? 0) > -1
-                    ? () => _step(-1)
-                    : null,
-              ),
-              StepButton(
-                icon: FluentIcons.chevron_right_24_filled,
-                tooltip: 'Next move (→)',
-                onTap: _viewPly != null ? () => _step(1) : null,
-              ),
-            ],
-          ),
-          Expanded(
-            flex: 4,
-            child: MoveList(
+          if (tight)
+            MoveStrip(
               sanMoves: c.sanMoves,
-              verdicts: _verdicts,
               selectedPly: _viewPly,
+              onSelect: _view,
+              verdicts: _verdicts,
               plyOffset: _plyOffset,
-              onTap: _view,
+              height: 36,
+            )
+          else ...[
+            Row(
+              children: [
+                Text('Moves', style: Typo.plain(17, color: Palette.gold)),
+                const Spacer(),
+                StepButton(
+                  icon: FluentIcons.chevron_left_24_filled,
+                  tooltip: 'Previous move (←)',
+                  onTap: c.game.moves.isNotEmpty && (_viewPly ?? 0) > -1
+                      ? () => _step(-1)
+                      : null,
+                ),
+                StepButton(
+                  icon: FluentIcons.chevron_right_24_filled,
+                  tooltip: 'Next move (→)',
+                  onTap: _viewPly != null ? () => _step(1) : null,
+                ),
+              ],
             ),
-          ),
+            Expanded(
+              flex: 4,
+              child: MoveList(
+                sanMoves: c.sanMoves,
+                verdicts: _verdicts,
+                selectedPly: _viewPly,
+                plyOffset: _plyOffset,
+                onTap: _view,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           _bottomBar(66),
         ],

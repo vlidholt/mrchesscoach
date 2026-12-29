@@ -756,10 +756,15 @@ class _CoachChatState extends State<CoachChat> {
         final height = c.maxHeight.isFinite ? c.maxHeight : size;
         final face = height - size * 0.58 + widget.sink;
         final beside = (face / height * 2 - 1).clamp(-1.0, 1.0);
-        // In a tall panel he is larger, and speaks above his head.
+        // In a tall panel he is larger, and speaks above his head, as long as
+        // a whole explanation has room there.
+        const words = 250.0;
         final above =
-            c.maxHeight.isFinite && height > max(300, c.maxWidth * 0.95);
-        final bust = above ? min(c.maxWidth * 0.92, height * 0.58) : size;
+            c.maxHeight.isFinite &&
+            height > max(words + 200, c.maxWidth * 0.95);
+        final bust = above
+            ? min(c.maxWidth * 0.92, min(height * 0.58, height - words))
+            : size;
         return Stack(
           clipBehavior: Clip.none,
           children: [
