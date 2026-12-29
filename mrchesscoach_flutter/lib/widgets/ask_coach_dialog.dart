@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:mrchesscoach_client/mrchesscoach_client.dart';
+import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../client.dart';

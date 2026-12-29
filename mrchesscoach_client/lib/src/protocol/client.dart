@@ -1012,6 +1012,32 @@ class EndpointPlay extends _isc.EndpointRef {
       );
 }
 
+/// Lets a device play on without the server, and takes back what was done.
+/// {@category Endpoint}
+class EndpointSync extends _isc.EndpointRef {
+  EndpointSync(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'sync';
+
+  /// Everything a device needs to go on alone. The [games] are most of it, and
+  /// a device that follows them has them already.
+  _ida.Future<_ipxd6h6s.PlayerData> download(bool games) =>
+      caller.callServerEndpoint<_ipxd6h6s.PlayerData>(
+        'sync',
+        'download',
+        {'games': games},
+      );
+
+  /// Takes over what was done offline and returns everything as it is now.
+  _ida.Future<_ipxd6h6s.PlayerData> upload(_ipxd6h6s.PlayerData changes) =>
+      caller.callServerEndpoint<_ipxd6h6s.PlayerData>(
+        'sync',
+        'upload',
+        {'changes': changes},
+      );
+}
+
 class Modules {
   Modules(Client client) : _client = client;
 
@@ -1068,6 +1094,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointPlay play = EndpointPlay(this);
 
+  late final EndpointSync sync = EndpointSync(this);
+
   late final Modules modules = Modules(this);
 
   @override
@@ -1081,6 +1109,7 @@ class Client extends _isc.ServerpodClientShared {
     'learn': learn,
     'progress': progress,
     'play': play,
+    'sync': sync,
   };
 
   @override

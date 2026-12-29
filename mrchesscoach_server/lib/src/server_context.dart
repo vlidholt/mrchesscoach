@@ -6,9 +6,11 @@ import 'coach/coach_ai.dart';
 
 /// Lets the coach work for the signed-in user of a request.
 class ServerContext extends CoachContext {
-  ServerContext(this.session);
+  ServerContext(this.session, {Transaction? transaction})
+    : _transaction = transaction;
 
   final Session session;
+  final Transaction? _transaction;
 
   @override
   UuidValue get playerId => session.authenticated!.authUserId;
@@ -25,7 +27,7 @@ class ServerContext extends CoachContext {
   // The tests roll their changes back through it.
   @override
   // ignore: invalid_use_of_visible_for_testing_member
-  Transaction? get transaction => session.transaction;
+  Transaction? get transaction => _transaction ?? session.transaction;
 
   @override
   LogQueryFunction? get logQuery => session.logQuery;

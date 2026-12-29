@@ -23,3 +23,4 @@ export 'src/coach/progress.dart';
 export 'src/coach/puzzles.dart';
 export 'src/coach/stats_service.dart';
 export 'src/context.dart';
+export 'src/sync/sync.dart';

@@ -389,9 +389,98 @@ class CoachWriter {
       prompt: question,
       history: history,
     );
-    return text ??
-        'I can\'t reach my notes right now, but I like '
-            '${lines.firstOrNull?.san ?? 'this position'} here. Ask me again in a moment.';
+    return text ?? _plainAnswer(position, lines, studentSide ?? position.turn);
+  }
+
+  /// What can be said about [position] without a language model.
+  static String _plainAnswer(
+    Position position,
+    List<({String san, int? cp, int? mate, List<String> line})> lines,
+    Side student,
+  ) {
+    final best = lines.firstOrNull;
+    if (best == null) return 'This one is over: there is nothing left to play.';
+    final mover = position.turn;
+    final said = StringBuffer(
+      mover == student ? 'I would play ${best.san}' : 'I like ${best.san} here',
+    );
+    if (best.line.length > 1) {
+      final next = playLine(position, uciLineFromSan(position, [best.san]));
+      final rest = numberedLine(next, best.line.skip(1).take(2).toList());
+      said.write(', and then $rest');
+    }
+    said.write('. ');
+    final cp = best.cp ?? 0;
+    final ahead = sideName((best.mate ?? cp) >= 0 ? Side.white : Side.black);
+    said.write(switch (cp.abs()) {
+      _ when best.mate != null =>
+        '$ahead has a checkmate in ${best.mate!.abs()}!',
+      < 60 => 'The game is about even.',
+      < 150 => '$ahead stands a little better.',
+      < 400 => '$ahead is clearly better.',
+      _ => '$ahead is winning.',
+    });
+    final loose = loosePieces(position, student);
+    if (best.mate == null && loose.isNotEmpty) {
+      said.write(' Keep an eye on your ${loose.first}.');
+    }
+    return said.toString();
+  }
+
+  /// What can be said about a finished game without a language model.
+  static String plainSummary({
+    required List<MoveAnalysis> moves,
+    required GameStatus status,
+    required double playerAccuracy,
+    String? openingName,
+  }) {
+    final mine = moves.where((m) => m.byPlayer && !m.retracted).toList();
+    int count(Set<MoveClass> classes) =>
+        mine.where((m) => classes.contains(m.classification)).length;
+    String moveOf(MoveAnalysis m) => '${m.ply ~/ 2 + 1}. ${m.san}';
+    final slips = count(const {
+      MoveClass.mistake,
+      MoveClass.miss,
+      MoveClass.blunder,
+    });
+    final worst = mine
+        .where((m) => keyClasses.contains(m.classification))
+        .where((m) => m.winBefore > m.winAfter && m.bestSan != null)
+        .fold<MoveAnalysis?>(
+          null,
+          (a, b) =>
+              a == null || b.winBefore - b.winAfter > a.winBefore - a.winAfter
+              ? b
+              : a,
+        );
+    final finest = mine
+        .where(
+          (m) => const {
+            MoveClass.brilliant,
+            MoveClass.great,
+          }.contains(m.classification),
+        )
+        .firstOrNull;
+    return [
+      [
+        switch (status) {
+          GameStatus.playerWon => 'You beat me, well played!',
+          GameStatus.computerWon => 'This one is mine.',
+          _ => 'We share the point.',
+        },
+        if (openingName != null) 'We played the $openingName.',
+        'You found the right idea ${playerAccuracy.round()}% of the time'
+            '${slips == 0 ? ' and never slipped badly.' : '.'}',
+        if (worst != null && slips > 0) 'The game turned on ${moveOf(worst)}.',
+      ].join(' '),
+      if (worst != null)
+        '• Look at ${moveOf(worst)} again: ${worst.bestSan} was stronger.',
+      if (finest != null) '• Remember ${moveOf(finest)}: that was a fine move.',
+      if (slips > 0)
+        '• Before you move, check what I attack and what I leave open.'
+      else
+        '• Keep taking your time: it shows in your moves.',
+    ].join('\n');
   }
 
   /// A short written review of a finished game.

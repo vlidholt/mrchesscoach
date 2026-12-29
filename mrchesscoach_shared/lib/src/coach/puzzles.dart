@@ -305,6 +305,9 @@ class PuzzleCatalog {
   final Map<String, (int, int)> _levelById;
   final _random = Random();
 
+  /// The ladder of checkmates that a puzzle is on.
+  int? ladderOf(String id) => _levelById[id]?.$1;
+
   Puzzle? byId(String id) {
     if (_byId[id] case final puzzle?) return puzzle;
     final level = _levelById[id];

@@ -15,18 +15,21 @@ abstract final class StatsService {
     final stats = await PlayerStats.db.findFirstRow(
       context,
       where: (t) => t.userId.equals(userId),
+      transaction: context.transaction,
     );
     if (stats != null) return stats;
     try {
       return await PlayerStats.db.insertRow(
         context,
         PlayerStats(userId: userId),
+        transaction: context.transaction,
       );
     } catch (_) {
       // Created by a concurrent request.
       return (await PlayerStats.db.findFirstRow(
         context,
         where: (t) => t.userId.equals(userId),
+        transaction: context.transaction,
       ))!;
     }
   }
@@ -39,7 +42,11 @@ abstract final class StatsService {
     final stats = await load(context, userId);
     final updated = _touched(stats);
     if (identical(updated, stats)) return stats;
-    return PlayerStats.db.updateRow(context, updated);
+    return PlayerStats.db.updateRow(
+      context,
+      updated,
+      transaction: context.transaction,
+    );
   }
 
   static PlayerStats _touched(PlayerStats stats) {
@@ -73,6 +80,7 @@ abstract final class StatsService {
     required int puzzleRating,
     required String themes,
     required bool solved,
+    DateTime? at,
   }) async {
     final stats = _touched(await load(context, userId));
     final attempts = stats.puzzlesSolved + stats.puzzlesFailed;
@@ -93,6 +101,7 @@ abstract final class StatsService {
         puzzlesSolved: stats.puzzlesSolved + (solved ? 1 : 0),
         puzzlesFailed: stats.puzzlesFailed + (solved ? 0 : 1),
       ),
+      transaction: context.transaction,
     );
     await PuzzleAttempt.db.insertRow(
       context,
@@ -103,7 +112,9 @@ abstract final class StatsService {
         puzzleRating: puzzleRating,
         ratingAfter: rating,
         themes: themes,
+        createdAt: at,
       ),
+      transaction: context.transaction,
     );
     return updated;
   }
@@ -119,6 +130,7 @@ abstract final class StatsService {
     final existing = await LessonProgress.db.findFirstRow(
       context,
       where: (t) => t.userId.equals(userId) & t.lessonId.equals(lessonId),
+      transaction: context.transaction,
     );
     if (existing == null) {
       await LessonProgress.db.insertRow(
@@ -130,6 +142,7 @@ abstract final class StatsService {
           completed: completed,
           attempts: completed ? 0 : 1,
         ),
+        transaction: context.transaction,
       );
       return;
     }
@@ -140,6 +153,7 @@ abstract final class StatsService {
         attempts: existing.attempts + (completed ? 0 : 1),
         updatedAt: DateTime.now(),
       ),
+      transaction: context.transaction,
     );
   }
 
@@ -151,6 +165,7 @@ abstract final class StatsService {
     final rows = await LessonProgress.db.find(
       context,
       where: (t) => t.userId.equals(userId) & t.completed.equals(true),
+      transaction: context.transaction,
     );
     return {for (final r in rows) r.lessonId};
   }

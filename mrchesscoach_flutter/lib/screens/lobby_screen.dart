@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
+import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 
 import '../account.dart';
 import '../board/piece_film.dart';
@@ -86,6 +87,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
     _load();
     if (!Account.instance.isGuest) _watchMatches();
     Account.instance.addListener(_accountChanged);
+    client.offline.addListener(_placeChanged);
+    _lifecycle = AppLifecycleListener(onResume: _reconnect);
+    _placeChanged();
     Invites.instance.addListener(_takeInvite);
     WidgetsBinding.instance.addPostFrameCallback((_) => _takeInvite());
   }
@@ -103,11 +107,49 @@ class _LobbyScreenState extends State<LobbyScreen> {
     _load();
   }
 
+  AppLifecycleListener? _lifecycle;
+  Timer? _knock;
+
+  /// While the device plays alone, it tries every now and then to reach the
+  /// server.
+  void _placeChanged() {
+    _knock?.cancel();
+    if (client.offline.value) {
+      _knock = Timer.periodic(
+        const Duration(seconds: 20),
+        (_) => _reconnect(),
+      );
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// Nothing may be open: a game that runs here stays here until it is left.
+  bool get _free => mounted && (ModalRoute.of(context)?.isCurrent ?? false);
+
+  Future<bool> _reconnect() async {
+    if (!client.offline.value) return true;
+    if (!_free) return false;
+    final player = Account.instance.player;
+    final done = await Account.instance.reconnect(free: () => _free);
+    if (done && mounted) {
+      if (player == Account.instance.player) unawaited(_load(pickLevel: false));
+      if (!Account.instance.isGuest) _watchMatches();
+    }
+    return done;
+  }
+
+  /// Playing others needs the server.
+  Future<bool> _online() async {
+    if (await _reconnect()) return true;
+    _snack('You are offline, so nobody can join. I am still here, though!');
+    return false;
+  }
+
   /// Someone followed an invitation to this game.
   Future<void> _takeInvite() async {
     if (!mounted) return;
     final code = Invites.instance.take();
-    if (code == null) return;
+    if (code == null || !await _online() || !mounted) return;
     await takeInvite(context, code);
     _afterMeeting();
   }
@@ -116,6 +158,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
   void dispose() {
     _watch?.cancel();
     _again?.cancel();
+    _knock?.cancel();
+    _lifecycle?.dispose();
+    client.offline.removeListener(_placeChanged);
     Account.instance.removeListener(_accountChanged);
     Invites.instance.removeListener(_takeInvite);
     super.dispose();
@@ -138,7 +183,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
   void _rewatch() {
     _again?.cancel();
     _again = Timer(const Duration(seconds: 8), () {
-      if (mounted && !Account.instance.isGuest) _watchMatches();
+      if (!mounted || Account.instance.isGuest) return;
+      client.offline.value ? _rewatch() : _watchMatches();
     });
   }
 
@@ -323,7 +369,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
           ? TableRoute<void>(builder: screen)
           : FxPageRoute<void>(origin: origin, builder: screen),
     );
-    if (mounted) await _load(pickLevel: false);
+    if (!mounted) return;
+    unawaited(_reconnect());
+    await _load(pickLevel: false);
   }
 
   Future<void> _review(ChessGame game) async {
@@ -382,10 +430,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
   }
 
   Future<void> _friend() async {
+    if (!await _online() || !mounted) return;
     if (await playFriend(context)) _afterMeeting();
   }
 
   Future<void> _quickMatch() async {
+    if (!await _online() || !mounted) return;
     final result = await quickMatch(context);
     if (result == QuickMatchEnd.coach && mounted) return _newGame();
     if (result == QuickMatchEnd.friend && mounted) return _friend();
@@ -416,7 +466,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
         active: _active,
         activeLevel: _active == null ? null : _levelOf(_active!),
         starting: _starting,
-        matches: _matches,
+        matches: client.offline.value ? const [] : _matches,
         onContinue: (origin) => _open(_active!, origin: origin),
         onNewGame: _newGame,
         onFriend: _friend,
@@ -492,12 +542,36 @@ class _LobbyScreenState extends State<LobbyScreen> {
       picture: 'ui/flame',
       onPressed: () => _setPage(HomePage.puzzles),
     );
-    final settings = RoundButton(
-      label: 'Settings',
-      icon: FluentIcons.settings_24_filled,
-      size: 40,
-      onPressed: () => showSettings(context),
-    );
+    Widget settings({Axis axis = Axis.vertical}) {
+      final button = RoundButton(
+        label: 'Settings',
+        icon: FluentIcons.settings_24_filled,
+        size: 40,
+        onPressed: () => showSettings(context),
+      );
+      if (!client.offline.value) return button;
+      final sign = RoundButton(
+        label: 'Offline',
+        icon: FluentIcons.cloud_off_24_filled,
+        size: 40,
+        onPressed: () async {
+          final back = await _reconnect();
+          _snack(
+            back
+                ? 'We are online again, and everything is saved.'
+                : 'We are offline. I keep everything and save it once we are '
+                      'back.',
+          );
+        },
+      );
+      return Flex(
+        direction: axis,
+        mainAxisSize: MainAxisSize.min,
+        spacing: axis == Axis.vertical ? 4 : 8,
+        children: axis == Axis.vertical ? [button, sign] : [sign, button],
+      );
+    }
+
     final page = NotificationListener<Notification>(
       onNotification: _onScroll,
       child: AnimatedSwitcher(
@@ -536,12 +610,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
                         onChanged: go,
                         inset: insets.left,
                         footer: c.maxHeight < 440
-                            ? settings
+                            ? settings()
                             : Column(
                                 children: [
                                   _stacked(trophies, streak),
                                   const SizedBox(height: 10),
-                                  settings,
+                                  settings(),
                                   const SizedBox(height: 4),
                                 ],
                               ),
@@ -573,7 +647,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                     const SizedBox(width: 4),
                                     streak,
                                     const Spacer(),
-                                    settings,
+                                    settings(axis: Axis.horizontal),
                                   ],
                                 ),
                               ),
@@ -592,7 +666,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.end,
                                       children: [
-                                        settings,
+                                        settings(),
                                         const SizedBox(height: 2),
                                         _stacked(trophies, streak),
                                       ],

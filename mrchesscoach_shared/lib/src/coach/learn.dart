@@ -452,6 +452,53 @@ class CoachLessons {
     );
   }
 
+  /// Goes on with a puzzle that was begun elsewhere: [step] of its moves have
+  /// been played, with [slips] on the way. [rated] if it has counted already.
+  Future<void> resumePuzzle(
+    CoachContext context,
+    PuzzleInfo info, {
+    required int step,
+    required int slips,
+    required bool rated,
+  }) async {
+    final puzzle = PuzzleCatalog.instance.byId(info.id);
+    if (puzzle == null) return;
+    final player = _user(context);
+    final day = StatsService.day(DateTime.now().toUtc());
+    final solved = info.level != null
+        ? await MateLevelResult.db.count(
+            context,
+            where: (t) =>
+                t.userId.equals(player) &
+                t.mateIn.equals(PuzzleCatalog.instance.ladderOf(puzzle.id)) &
+                t.level.equals(info.level),
+          )
+        : info.daily
+        ? await DailyResult.db.count(
+            context,
+            where: (t) => t.userId.equals(player) & t.day.equals(day),
+          )
+        : 0;
+    _serve(
+      player,
+      puzzle,
+      playerRating: info.playerRating,
+      mateIn: info.level == null
+          ? null
+          : PuzzleCatalog.instance.ladderOf(puzzle.id),
+      level: info.level,
+      day: info.daily ? day : null,
+      rates: solved == 0,
+    );
+    final active = _active[player]!..slips = slips;
+    while (active.step < step) {
+      active.position = active.position.play(
+        Move.parse(puzzle.moves[active.step++])!,
+      );
+    }
+    active.rated = rated;
+  }
+
   /// Helps with the current puzzle: first the piece to move, then the move.
   Future<PuzzleHint> puzzleHint(
     CoachContext context,

@@ -33,12 +33,17 @@ dependencies:
   flutter_soloud: ^5.6.1
   mrchesscoach_client:
     path: ../mrchesscoach_client
+  mrchesscoach_shared:
+    path: ../mrchesscoach_shared
+  path_provider: ^2.1.5
   qr_flutter: ^4.1.0
   serverpod_auth_idp_client: 4.2.0
   serverpod_auth_idp_flutter: 4.2.0
+  serverpod_database: 4.2.0
   serverpod_flutter: 4.2.0
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
+  synchronized: ^3.5.0
 
 dev_dependencies:
   # Used for agents to drive the app through the Dart MCP

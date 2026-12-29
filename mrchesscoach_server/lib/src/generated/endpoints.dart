@@ -27,6 +27,7 @@ import '../coach/coach_endpoint.dart' as _i3gqcq2l;
 import '../coach/learn_endpoint.dart' as _inqw29ed;
 import '../coach/progress_endpoint.dart' as _if24kgls;
 import '../play/play_endpoint.dart' as _ii1g43bc;
+import '../sync/sync_endpoint.dart' as _imb49tzk;
 
 class Endpoints extends _is.EndpointDispatch {
   @override
@@ -93,6 +94,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'play',
+          null,
+        ),
+      'sync': _imb49tzk.SyncEndpoint()
+        ..initialize(
+          server,
+          'sync',
           null,
         ),
     };
@@ -1520,6 +1527,48 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, Stream> streamParams,
               ) => (endpoints['play'] as _ii1g43bc.PlayEndpoint).watchHome(
                 session,
+              ),
+        ),
+      },
+    );
+    connectors['sync'] = _is.EndpointConnector(
+      name: 'sync',
+      endpoint: endpoints['sync']!,
+      methodConnectors: {
+        'download': _is.MethodConnector(
+          name: 'download',
+          params: {
+            'games': _is.ParameterDescription(
+              name: 'games',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['sync'] as _imb49tzk.SyncEndpoint).download(
+                session,
+                params['games'],
+              ),
+        ),
+        'upload': _is.MethodConnector(
+          name: 'upload',
+          params: {
+            'changes': _is.ParameterDescription(
+              name: 'changes',
+              type: _is.getType<_ipxd6h6s.PlayerData>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['sync'] as _imb49tzk.SyncEndpoint).upload(
+                session,
+                params['changes'],
               ),
         ),
       },

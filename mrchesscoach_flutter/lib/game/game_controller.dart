@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:mrchesscoach_client/mrchesscoach_client.dart';
+import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 
 import '../audio/sfx.dart';
 import '../client.dart';

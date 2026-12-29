@@ -80,3 +80,6 @@ play:
   - home:
   - watch:
   - watchHome:
+sync:
+  - download:
+  - upload:

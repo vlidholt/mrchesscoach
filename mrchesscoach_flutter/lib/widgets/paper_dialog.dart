@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mrchesscoach_client/mrchesscoach_client.dart';
+import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 
 import '../theme.dart';
 import 'fx.dart';

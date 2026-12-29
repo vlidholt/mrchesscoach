@@ -285,6 +285,12 @@ class CoachTalk {
         opponentAccuracy: opponentAccuracy,
         openingName: openingName,
       );
+      summary ??= CoachWriter.plainSummary(
+        moves: moves,
+        status: game.status,
+        playerAccuracy: playerAccuracy,
+        openingName: openingName,
+      );
     }
 
     return GameReview(
