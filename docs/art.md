@@ -30,15 +30,17 @@ The font is Alegreya (as in Blocks & Spells); only the logo has letters of its o
 
 - `models/{pawn,knight,bishop,rook,queen,king}.glb`: 1 square = 1.0 unit, foot centred on the origin,
   +Y up, front towards +Z. Blocky and faceted (flat shading, 8-sided bodies), at most 1,500 triangles,
-  silhouettes that can never be confused. Material names `body` and `trim`; the app colours them, so
-  they are white. `COLOR_0` holds baked occlusion.
+  silhouettes that can never be confused. A piece is one material from foot to head: no gold, no
+  collars or bands. One material, `body`, in white; the app colours it (there is no `trim`). `COLOR_0`
+  holds baked occlusion. King and knight lean back a little to be read from above, so do not turn
+  the pieces of the far side round.
 - `models/board.glb`: 8x8 squares of 1.0 centred on the origin, top of the squares at y = 0, walnut frame
   with a thin gold inlay, room on the frame for the coordinates (drawn by the app). Materials `light`,
   `dark`, `frame`, `inlay`. Squares slightly bevelled.
 - `images/pieces/{w,b}{k,q,r,b,n,p}.webp`: the 2D set, 320x320, transparent. Rendered from the
   front and a little above, made for reading at 40 px: large heads, strong silhouettes, white
   clearly light and black clearly dark on both kinds of square, a light rim on the black ones. They may
-  be different models from the 3D set. Feet on the same line, sizes graded king to pawn.
+  be different models from the 3D set. All ivory or all ebony, no gold. Feet on the same line, sizes graded king to pawn.
 - `images/board.webp`: the 2D board from straight above, 2048x2048, same materials as `board.glb`.
   The squares reach from 5.5 % to 94.5 % of the picture on both axes, exactly.
 

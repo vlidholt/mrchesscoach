@@ -42,7 +42,6 @@ for r, row in enumerate(FEN.split("/")):
         o.hide_render = False
         white = ch.isupper()
         o.data.materials[0] = paint(o, "#FBF1DC" if white else "#38302B", .36, 0, .3)
-        o.data.materials[1] = paint(o, "#E8B95C", .24, 1, 0)
         o.location = (f - 3.5, 3.5 - r, 0)
         o.rotation_mode = "XYZ"
         o.rotation_euler = (0, 0, math.radians(20 if ch == "n" else 20 if ch == "N" else 0))

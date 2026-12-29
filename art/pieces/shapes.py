@@ -1,5 +1,6 @@
 """The six pieces, twice: SOLID stands on the 3D board, FLAT is drawn for the 2D
-board. The flat ones have larger heads and a wider stance, to read at 40 px."""
+board. A piece is one material from foot to head: no collars, no bands, no
+gold. The flat ones have larger heads and a wider stance, to read at 40 px."""
 from kit import *
 
 
@@ -19,12 +20,12 @@ def merlons(s, z, r, inner, h, faces=(0, 2, 4, 6), grow=1.0):
         s._faces(v, [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 0)
 
 
-def cross(s, z, h, w, t):
+def cross(s, z, h, w, t, slot=0):
     """One solid cross with a raised middle, so that its planes catch the light."""
     a, m, y = t / 2, z + h * .58, t * .52
     pts = [(-a, z), (a, z), (a * .86, m - a), (w / 2, m - a * 1.15), (w / 2, m + a * 1.15), (a * .86, m + a), (a * 1.15, z + h), (-a * 1.15, z + h),
            (-a * .86, m + a), (-w / 2, m + a * 1.15), (-w / 2, m - a * 1.15), (-a * .86, m - a)]
-    s.sculpt([(p[0], p[1], y * .55) for p in pts], [(0, z + .01, y), (0, m, y * 1.2), (0, z + h - a * .7, y), (w / 2 - a * .7, m, y), (-w / 2 + a * .7, m, y)], y, slot=1)
+    s.sculpt([(p[0], p[1], y * .55) for p in pts], [(0, z + .01, y), (0, m, y * 1.2), (0, z + h - a * .7, y), (w / 2 - a * .7, m, y), (-w / 2 + a * .7, m, y)], y, slot=slot)
 
 
 HORSE = [(-.20, .00), (.22, .00), (.265, .14), (.25, .30), (.20, .45), (.12, .57), (.035, .645), (.025, .735), (-.045, .675),
@@ -46,7 +47,7 @@ def horse(s, scale=1.0, z=0.0, edge=.055, dx=0.0, wide=1.0):
         w = (.052 + .012 * i) * scale * wide
         s.prism([P(*p) for p in reversed(l)], -w, w)
     for side in (-1, 1):
-        s.lathe([(.030, 0), (.017, .022), (0, .026)], n=6, slot=1, at=(P(-.125, .555)[0], side * .094 * scale * wide, P(-.125, .555)[1]),
+        s.lathe([(.030, 0), (.017, .022), (0, .026)], n=6, at=(P(-.125, .555)[0], side * .094 * scale * wide, P(-.125, .555)[1]),
                 tilt=Matrix.Rotation(-side * PI / 2, 4, "X") if side > 0 else Matrix.Rotation(PI / 2, 4, "X"))
     return s
 
@@ -57,9 +58,9 @@ def build(kind, mats, flat, bevel, angle=30):
     if kind in ("b", "bishop"):
         m = Solid()
         if flat:
-            m.lathe([(.14, .400), (.255, .53, True), (.24, .67, True), (.075, .865, True), (.05, .87)])
+            m.lathe([(.125, .399), (.255, .53, True), (.24, .67, True), (.075, .865, True), (.05, .87)])
         else:
-            m.lathe([(.13, .545), (.235, .67, True), (.215, .80, True), (.07, .965, True), (.05, .97)])
+            m.lathe([(.115, .539), (.235, .67, True), (.215, .80, True), (.07, .965, True), (.05, .97)])
         m = m.object(mats, "mitre", bevel=bevel, angle=angle)
         carve(m, tool((.30, .9, .045 if flat else .06), (.155, 0, .69 if flat else .85), Matrix.Rotation(-.98, 4, "Y")))
         bpy.ops.object.select_all(action="DESELECT")
@@ -74,26 +75,21 @@ def build(kind, mats, flat, bevel, angle=30):
 
 def pawn():
     s = foot(Solid(), .33)
-    s.lathe([(.255, .135), (.15, .27, True), (.125, .40, True)])
-    s.lathe([(.20, .39), (.215, .42), (.20, .45)], slot=1)
-    s.lathe([(.11, .45), (.205, .54, True), (.215, .64, True), (.135, .745, True), (0, .775)])
+    s.lathe([(.255, .135), (.155, .28, True), (.115, .43, True), (.205, .54, True), (.215, .64, True), (.135, .745, True), (0, .775)])
     return s
 
 
 def rook():
     s = foot(Solid(), .36)
-    s.lathe([(.285, .135), (.205, .33, True), (.195, .55, True)])
-    s.lathe([(.27, .54), (.29, .57), (.27, .60)], slot=1)
-    s.lathe([(.215, .60), (.33, .69), (.33, .79), (.215, .79), (.20, .72)])
+    s.lathe([(.285, .135), (.205, .33, True), (.195, .56, True), (.33, .69), (.33, .79), (.215, .79), (.20, .72)])
     merlons(s, .789, .33, .20, .125)
     return s
 
 
-def bishop():
+def bishop():                                   # the mitre is added by build()
     s = foot(Solid(), .34)
-    s.lathe([(.265, .135), (.15, .30, True), (.12, .50, True)])
-    s.lathe([(.21, .49), (.23, .52), (.21, .55)], slot=1)
-    s.lathe([(.045, .965), (.088, 1.02), (.045, 1.075), (0, 1.08)], n=6, slot=1)
+    s.lathe([(.265, .135), (.155, .32, True), (.115, .54, True)])
+    s.lathe([(.045, .965), (.088, 1.02), (.045, 1.075), (0, 1.08)], n=6)
     return s
 
 
@@ -108,37 +104,33 @@ def add(s, part, M):
 
 def knight():
     s = foot(Solid(), .35)
-    s.lathe([(.27, .135), (.285, .165), (.27, .195)], slot=1)
+    s.lathe([(.30, .134), (.21, .25)])
     # The head leans back a little, so that its profile is seen from above.
     h = Solid()
-    horse(h, 1.16, -.03, dx=.03, wide=1.10)
-    add(s, h, Matrix.Translation((0, .0, .19)) @ Matrix.Rotation(-.30, 4, "X"))
+    horse(h, 1.18, -.03, dx=.03, wide=1.10)
+    add(s, h, Matrix.Translation((0, .0, .17)) @ Matrix.Rotation(-.30, 4, "X"))
     return s
 
 
 def queen():
     s = foot(Solid(), .38)
-    s.lathe([(.29, .135), (.17, .33, True), (.135, .56, True)])
-    s.lathe([(.225, .55), (.25, .585), (.225, .62)], slot=1)
-    s.lathe([(.15, .62), (.26, .78, True), (.315, .86, True), (.20, .87)])
+    s.lathe([(.29, .135), (.175, .34, True), (.13, .58, True), (.25, .77, True), (.315, .86, True), (.20, .87)])
     for i in range(8):
         a = 2 * PI * i / 8
         d = Vector((math.cos(a), math.sin(a), 0))
         s.lathe([(.098, 0), (.072, .11), (0, .215)], n=4, at=d * .245 + Vector((0, 0, .835)), tilt=Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(.50, 4, "Y"))
     s.lathe([(.20, .85), (.13, .97, True), (.07, 1.01)])
-    s.lathe([(.06, 1.0), (.125, 1.08), (.06, 1.16), (0, 1.17)], n=6, slot=1)
+    s.lathe([(.06, 1.0), (.125, 1.08), (.06, 1.16), (0, 1.17)], n=6)
     return s
 
 
 def king():
     s = foot(Solid(), .40)
-    s.lathe([(.31, .135), (.185, .35, True), (.15, .60, True)])
-    s.lathe([(.245, .59), (.27, .625), (.245, .66)], slot=1)
-    s.lathe([(.16, .66), (.32, .88, True), (.325, .96), (.20, 1.04, True), (.13, 1.045)])
+    s.lathe([(.31, .135), (.19, .36, True), (.145, .62, True), (.315, .87, True), (.315, .95), (.17, 1.03, True), (.10, 1.035)])
     # The cross leans back a little, so that its face is seen from above.
     c = Solid()
-    cross(c, 0, .40, .37, .145)
-    M = Matrix.Translation((0, -.02, 1.02)) @ Matrix.Rotation(-.42, 4, "X")
+    cross(c, 0, .45, .43, .16, slot=1)          # slot 1: solid.py makes it a little lighter
+    M = Matrix.Translation((0, .0, 1.01)) @ Matrix.Rotation(-.58, 4, "X")
     add(s, c, M)
     return s
 
@@ -156,43 +148,37 @@ def base2(s, r=.40, w2=.30):
 
 def f_pawn():
     s = base2(Solid(), .33, .25)
-    s.lathe([(.235, .21), (.135, .40, True)])
-    s.lathe([(.205, .395), (.225, .42), (.205, .45)], slot=1)
-    s.lathe([(.11, .45), (.205, .53, True), (.215, .63, True), (.135, .74, True), (0, .765)])
+    s.lathe([(.235, .21), (.12, .425, True), (.205, .53, True), (.215, .63, True), (.135, .74, True), (0, .765)])
     return s
 
 
 def f_rook():
     s = base2(Solid(), .38, .30)
-    s.lathe([(.285, .21), (.215, .34, True), (.215, .475, True)])
-    s.lathe([(.29, .47), (.31, .495), (.29, .525)], slot=1)
-    s.lathe([(.24, .525), (.355, .60), (.355, .69), (.22, .69), (.21, .63)])
+    s.lathe([(.285, .21), (.215, .35, True), (.205, .485, True), (.355, .60), (.355, .69), (.22, .69), (.21, .63)])
     merlons(s, .689, .355, .22, .14)
     return s
 
 
-def f_bishop():
+def f_bishop():                                 # the mitre is added by build()
     s = base2(Solid(), .36, .27)
-    s.lathe([(.25, .21), (.15, .35, True)])
-    s.lathe([(.225, .345), (.245, .375), (.225, .405)], slot=1)
-    s.lathe([(.05, .86), (.078, .91), (.05, .96), (0, .965)], n=6, slot=1)
+    s.lathe([(.25, .21), (.165, .315, True), (.125, .40, True)])
+    s.lathe([(.05, .86), (.078, .91), (.05, .96), (0, .965)], n=6)
     return s
 
 
 def f_knight():
     s = base2(Solid(), .37, .30)
-    s.lathe([(.275, .205), (.29, .23), (.275, .255)], slot=1)
-    horse(s, 1.02, .24, dx=.035, wide=1.0)
+    horse(s, 1.06, .205, dx=.035, wide=1.0)
     return s
 
 
 def f_queen():
     s = base2(Solid(), .37, .28)
-    s.lathe([(.265, .205), (.285, .235), (.265, .265)], slot=1)
+    s.lathe([(.26, .209), (.205, .32)])
     # A fan of five tall points, a crown at any size.
     tips = [(-.44, .73), (-.235, .86), (0, .90), (.235, .86), (.44, .73)]
     lows = [(-.265, .52), (-.09, .53), (.09, .53), (.265, .52)]
-    out = [(-.25, .265, .16), (.25, .265, .16), (.34, .45, .14)]
+    out = [(-.195, .275, .15), (.195, .275, .15), (.34, .45, .14)]
     for i in range(4, -1, -1):
         out.append((*tips[i], .025))
         if i:
@@ -200,15 +186,15 @@ def f_queen():
     out.append((-.34, .45, .14))
     s.sculpt(out, [(0, .36, .26), (-.15, .37, .24), (.15, .37, .24), (0, .52, .19), (-.18, .50, .17), (.18, .50, .17)], .05)
     for x, z in tips:
-        s.lathe([(.03, -.05), (.062, 0), (.03, .05), (0, .052)], n=6, slot=1, at=(x * 1.02, 0, z + .025))
+        s.lathe([(.03, -.05), (.062, 0), (.03, .05), (0, .052)], n=6, at=(x * 1.02, 0, z + .025))
     return s
 
 
 def f_king():
     s = base2(Solid(), .37, .28)
-    s.lathe([(.265, .205), (.285, .235), (.265, .265)], slot=1)
+    s.lathe([(.26, .209), (.205, .32)])
     # Two broad wings rising from a narrow waist.
-    out = [(-.23, .265, .16), (.23, .265, .16), (.37, .43, .15), (.43, .56, .12), (.39, .68, .10), (.26, .735, .11), (.12, .70, .13), (.055, .755, .11),
+    out = [(-.195, .275, .15), (.195, .275, .15), (.37, .43, .15), (.43, .56, .12), (.39, .68, .10), (.26, .735, .11), (.12, .70, .13), (.055, .755, .11),
            (-.055, .755, .11), (-.12, .70, .13), (-.26, .735, .11), (-.39, .68, .10), (-.43, .56, .12), (-.37, .43, .15)]
     s.sculpt(out, [(0, .36, .26), (-.17, .40, .25), (.17, .40, .25), (0, .58, .24), (-.25, .58, .23), (.25, .58, .23)], .1)
     cross(s, .74, .285, .27, .10)

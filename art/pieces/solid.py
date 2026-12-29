@@ -1,5 +1,5 @@
 """The pieces for the 3D board: ./bl.sh solid.py
-Writes models/<piece>.glb: materials `body` and `trim` in white, light and
+Writes models/<piece>.glb: one material, `body`, in white, light and
 shade in COLOR_0 (baked occlusion, the edges a little lighter than the planes)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -51,12 +51,16 @@ for kind in SOLID:
             a = open_sky(p, f.normal) ** .8
             v = .50 + .50 * a
             v *= 1.0 if edge else .93
+            if kind == "king":                       # lifts the cross off the head behind it
+                v = max(v, .97) if f.material_index >= 2 else v * .87
+            elif f.material_index >= 2:              # the walls of the bishop's cut
+                v = .30
             l[col] = (v, v, v, 1)
-        f.material_index //= 2
+        f.material_index = 0
         f.smooth = False
     me2 = bpy.data.meshes.new(kind)
     bm.to_mesh(me2)
-    for n, rough, metal in (("body", .38, 0), ("trim", .25, 1)):
+    for n, rough, metal in (("body", .38, 0),):
         m = bpy.data.materials.new(n)
         m.use_nodes = True
         b = m.node_tree.nodes["Principled BSDF"]

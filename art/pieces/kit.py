@@ -155,8 +155,11 @@ def gold(name="gold"):
     return material(name, "#E2B45C", rough=.24, metal=1.0, coat=.2, emit=.05)
 
 
-def trim():
-    return [gold(), material("gold_edge", "#FFE7AE", rough=.2, metal=1, emit=.22)]
+def cut_shade(side):
+    """The walls of a cut in a piece: its own material, deeper."""
+    if side == "w":
+        return [material("ivory_shade", "#8E7650", rough=.5), material("ivory_shade_edge", "#F6EBD0", rough=.3)]
+    return [material("ebony_shade", "#0E0C0B", rough=.5), material("ebony_shade_edge", "#6E6154", rough=.3)]
 
 
 def ivory():
