@@ -5,8 +5,8 @@
     "display": "standalone",
     "background_color": "#0B0A09",
     "theme_color": "#0B0A09",
-    "description": "Play chess against a friendly coach who grades every move and trains you.",
-    "orientation": "portrait-primary",
+    "description": "Play chess with a friendly coach, solve checkmate puzzles and challenge your friends.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
