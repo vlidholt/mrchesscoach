@@ -1,0 +1,123 @@
+{
+  "fps": 24,
+  "cell": 320,
+  "columns": 8,
+  "neutral": {
+    "sheet": "neutral.webp",
+    "still": 0,
+    "loop": {
+      "start": 0,
+      "count": 72
+    },
+    "blink": {
+      "start": 72,
+      "count": 7,
+      "at": 34
+    }
+  },
+  "expressions": {
+    "happy": {
+      "sheet": "happy.webp",
+      "still": 12,
+      "in": {
+        "start": 0,
+        "count": 12
+      },
+      "loop": {
+        "start": 12,
+        "count": 48
+      },
+      "out": {
+        "start": 60,
+        "count": 12
+      }
+    },
+    "laughing": {
+      "sheet": "laughing.webp",
+      "still": 12,
+      "in": {
+        "start": 0,
+        "count": 12
+      },
+      "loop": {
+        "start": 12,
+        "count": 24
+      },
+      "out": {
+        "start": 36,
+        "count": 12
+      }
+    },
+    "thoughtful": {
+      "sheet": "thoughtful.webp",
+      "still": 16,
+      "in": {
+        "start": 0,
+        "count": 16
+      },
+      "loop": {
+        "start": 16,
+        "count": 64
+      },
+      "out": {
+        "start": 80,
+        "count": 15
+      }
+    },
+    "surprised": {
+      "sheet": "surprised.webp",
+      "still": 8,
+      "in": {
+        "start": 0,
+        "count": 8
+      },
+      "loop": {
+        "start": 8,
+        "count": 48
+      },
+      "out": {
+        "start": 56,
+        "count": 12
+      }
+    },
+    "proud": {
+      "sheet": "proud.webp",
+      "still": 14,
+      "in": {
+        "start": 0,
+        "count": 14
+      },
+      "loop": {
+        "start": 14,
+        "count": 56
+      },
+      "out": {
+        "start": 70,
+        "count": 12
+      }
+    },
+    "wince": {
+      "sheet": "wince.webp",
+      "still": 8,
+      "in": {
+        "start": 0,
+        "count": 8
+      },
+      "loop": {
+        "start": 8,
+        "count": 48
+      },
+      "out": {
+        "start": 56,
+        "count": 13
+      }
+    }
+  },
+  "talk": {
+    "sheet": "talk.webp",
+    "loop": {
+      "start": 0,
+      "count": 56
+    }
+  }
+}
