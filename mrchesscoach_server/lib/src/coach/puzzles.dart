@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'content/mate_levels.dart';
 import 'content/puzzle_data.dart';
 
 /// A puzzle from the Lichess puzzle database (CC0).
@@ -227,16 +228,26 @@ const puzzleSetCatalog = [
 
 /// The puzzles compiled into the server (`content/puzzle_data.dart`).
 class PuzzleCatalog {
-  PuzzleCatalog._(this.puzzles) : _byId = {for (final p in puzzles) p.id: p};
+  PuzzleCatalog._(this.puzzles, this.mateLevels)
+    : _byId = {
+        for (final levels in mateLevels.values)
+          for (final p in levels) p.id: p,
+        for (final p in puzzles) p.id: p,
+      };
 
   static PuzzleCatalog? _instance;
 
   /// Parses the catalog once.
   static PuzzleCatalog get instance => _instance ??= _load();
 
-  static PuzzleCatalog _load() {
+  static PuzzleCatalog _load() => PuzzleCatalog._(_parse(puzzlesCsv), {
+    for (final MapEntry(:key, :value) in mateLevelsCsv.entries)
+      key: _parse(value),
+  });
+
+  static List<Puzzle> _parse(String csv) {
     final puzzles = <Puzzle>[];
-    for (final line in const LineSplitter().convert(puzzlesCsv)) {
+    for (final line in const LineSplitter().convert(csv)) {
       if (line.isEmpty || line.startsWith('#')) continue;
       final f = line.split(',');
       if (f.length < 6) continue;
@@ -251,10 +262,15 @@ class PuzzleCatalog {
         ),
       );
     }
-    return PuzzleCatalog._(puzzles);
+    return puzzles;
   }
 
   final List<Puzzle> puzzles;
+
+  /// The levels of the checkmate puzzles, by the number of moves (4 stands
+  /// for four and more). Level 1 comes first.
+  final Map<int, List<Puzzle>> mateLevels;
+
   final Map<String, Puzzle> _byId;
   final _random = Random();
 
@@ -271,6 +287,28 @@ class PuzzleCatalog {
     }
     return puzzles.where((p) => p.themes.contains(key));
   }
+
+  /// The puzzle everyone gets on [day] (yyyy-mm-dd): a checkmate in two or
+  /// three of medium strength, so that most players can solve it.
+  Puzzle daily(String day) {
+    // Steps through all of them before one comes again.
+    final number = DateTime.parse(
+      '${day}T00:00:00Z',
+    ).difference(DateTime.utc(2027)).inDays;
+    var step = 67;
+    while (step.gcd(_dailies.length) != 1) {
+      step++;
+    }
+    return _dailies[(number * step) % _dailies.length];
+  }
+
+  late final List<Puzzle> _dailies = [
+    for (final p in puzzles)
+      if (p.rating >= 800 &&
+          p.rating <= 1800 &&
+          (p.themes.contains('mateIn2') || p.themes.contains('mateIn3')))
+        p,
+  ];
 
   int countFor(String key) => inSet(key).length;
 

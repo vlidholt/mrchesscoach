@@ -36,9 +36,9 @@ abstract final class StatsService {
   }
 
   static PlayerStats _touched(PlayerStats stats) {
-    final today = _day(DateTime.now().toUtc());
+    final today = day(DateTime.now().toUtc());
     if (stats.lastActiveDay == today) return stats;
-    final yesterday = _day(
+    final yesterday = day(
       DateTime.now().toUtc().subtract(const Duration(days: 1)),
     );
     return stats.copyWith(
@@ -51,8 +51,8 @@ abstract final class StatsService {
   /// yesterday.
   static int currentDayStreak(PlayerStats stats) {
     final now = DateTime.now().toUtc();
-    final today = _day(now);
-    final yesterday = _day(now.subtract(const Duration(days: 1)));
+    final today = day(now);
+    final yesterday = day(now.subtract(const Duration(days: 1)));
     return stats.lastActiveDay == today || stats.lastActiveDay == yesterday
         ? stats.dayStreak
         : 0;
@@ -148,6 +148,7 @@ abstract final class StatsService {
     return {for (final r in rows) r.lessonId};
   }
 
-  static String _day(DateTime d) =>
+  /// The day as yyyy-mm-dd.
+  static String day(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 }

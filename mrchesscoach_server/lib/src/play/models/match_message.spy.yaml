@@ -1,0 +1,15 @@
+### Something said in a game: a reaction, or text between friends.
+class: MatchMessage
+table: match_message
+fields:
+  matchId: int
+  senderId: UuidValue?, scope=serverOnly
+  ### The key of a reaction, or null for text.
+  reaction: String?
+  text: String?
+  ### Whether the player who asks wrote it. Filled in by the server.
+  mine: bool?, !persist
+  createdAt: DateTime, default=now
+indexes:
+  match_message_idx:
+    fields: matchId, id

@@ -1,0 +1,12 @@
+### How much time the players have. Each has a rating of its own.
+enum: Tempo
+serialized: byName
+values:
+  ### 3 minutes each.
+  - blitz
+  ### 10 minutes each.
+  - rapid
+  ### 30 minutes each.
+  - classical
+  ### 3 days for every move.
+  - relaxed

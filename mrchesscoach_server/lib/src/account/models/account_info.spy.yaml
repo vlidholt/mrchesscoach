@@ -1,0 +1,8 @@
+### Who is playing on this device.
+class: AccountInfo
+fields:
+  ### A guest has not signed in. Everything but playing others works.
+  guest: bool
+  email: String?
+  ### The name other players see. Null until the player has chosen one.
+  name: String?

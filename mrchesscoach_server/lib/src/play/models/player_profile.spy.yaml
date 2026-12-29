@@ -1,0 +1,12 @@
+### The name a player shows to others.
+class: PlayerProfile
+table: player_profile
+serverOnly: true
+fields:
+  userId: UuidValue
+  name: String
+  seenAt: DateTime, default=now
+indexes:
+  player_profile_user_idx:
+    fields: userId
+    unique: true

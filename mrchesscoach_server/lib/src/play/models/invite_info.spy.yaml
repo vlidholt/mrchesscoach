@@ -1,0 +1,9 @@
+### What an invitation says before it is accepted. Needs no sign-in.
+class: InviteInfo
+fields:
+  code: String
+  hostName: String
+  tempo: Tempo
+  rated: bool
+  ### Someone has accepted it, or it was withdrawn.
+  taken: bool

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dartchess/dartchess.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -18,9 +20,30 @@ import 'stats_service.dart';
 
 /// The puzzle a user is solving right now.
 class _ActivePuzzle {
-  _ActivePuzzle(this.puzzle, this.position);
+  _ActivePuzzle(
+    this.puzzle,
+    this.position, {
+    this.mateIn,
+    this.level,
+    this.day,
+    this.rates = true,
+  });
 
   final Puzzle puzzle;
+
+  /// The level this is, on the ladder of checkmates in [mateIn].
+  final int? mateIn;
+  final int? level;
+
+  /// The day this is the daily puzzle of.
+  final String? day;
+
+  /// Whether the result changes the rating: not when a solved level is
+  /// played again.
+  final bool rates;
+
+  /// Wrong moves and hints, each of which costs a star.
+  int slips = 0;
 
   /// The position the solver has to move in.
   Position position;
@@ -28,8 +51,7 @@ class _ActivePuzzle {
   /// Index in [Puzzle.moves] of the solver's next move.
   int step = 1;
 
-  /// The first wrong move was made (the attempt is rated as a failure).
-  bool failed = false;
+  /// The result has been counted: at the first wrong move or at the end.
   bool rated = false;
 
   /// The last wrong move and the position it was played in.
@@ -124,7 +146,7 @@ class LearnEndpoint extends Endpoint {
   }
 
   /// Starts a lesson: a game from the lesson's position against
-  /// full-strength Stockfish.
+  /// the coach at full strength.
   Future<ChessGame> startLesson(Session session, String id) async {
     final lesson = lessonById(id);
     if (lesson == null) {
@@ -212,15 +234,41 @@ class LearnEndpoint extends Endpoint {
     if (puzzle == null) {
       throw ChessGameException(message: 'No puzzles in this set.');
     }
-    final start = positionFromFen(puzzle.fen);
-    final afterSetup = start.play(Move.parse(puzzle.moves.first)!);
-    _active[userId] = _ActivePuzzle(puzzle, afterSetup);
     final set = puzzleSetCatalog.where((s) => s.key == setKey).firstOrNull;
     final course = setKey.startsWith('opening:')
         ? openingCourses
               .where((c) => c.lichessFamily == setKey.substring(8))
               .firstOrNull
         : null;
+    return _serve(
+      userId,
+      puzzle,
+      playerRating: stats.puzzleRating,
+      setName: set?.name ?? (course == null ? null : '${course.name} traps'),
+    );
+  }
+
+  /// Makes [puzzle] the one the player is solving.
+  static PuzzleInfo _serve(
+    UuidValue userId,
+    Puzzle puzzle, {
+    required int playerRating,
+    String? setName,
+    int? mateIn,
+    int? level,
+    String? day,
+    bool rates = true,
+  }) {
+    final start = positionFromFen(puzzle.fen);
+    final afterSetup = start.play(Move.parse(puzzle.moves.first)!);
+    _active[userId] = _ActivePuzzle(
+      puzzle,
+      afterSetup,
+      mateIn: mateIn,
+      level: level,
+      day: day,
+      rates: rates,
+    );
     return PuzzleInfo(
       id: puzzle.id,
       fen: puzzle.fen,
@@ -229,9 +277,199 @@ class LearnEndpoint extends Endpoint {
       themes: puzzle.themes,
       solutionMoves: puzzle.solverMoves,
       legalMoves: legalMovesOf(afterSetup),
-      playerRating: stats.puzzleRating,
-      setName: set?.name ?? (course == null ? null : '${course.name} traps'),
+      playerRating: playerRating,
+      setName: setName,
+      mateIn: puzzle.themes.contains('mate') ? puzzle.solverMoves : null,
+      level: level,
+      daily: day != null,
     );
+  }
+
+  /// What the puzzle menu shows.
+  Future<PuzzleHome> puzzleHome(Session session) async {
+    final userId = _user(session);
+    final stats = await StatsService.load(session, userId);
+    final results = await MateLevelResult.db.find(
+      session,
+      where: (t) => t.userId.equals(userId),
+      orderBy: (t) => t.level,
+    );
+    MateLevelResult? last;
+    for (final r in results) {
+      if (last == null || r.updatedAt.isAfter(last.updatedAt)) last = r;
+    }
+    final days = await DailyResult.db.find(
+      session,
+      where: (t) => t.userId.equals(userId),
+      orderBy: (t) => t.day.desc(),
+      limit: 400,
+    );
+    final now = DateTime.now().toUtc();
+    final today = StatsService.day(now);
+    final solvedDays = {for (final d in days) d.day};
+    var streak = 0;
+    // Today still counts as open: the streak lives until the day is over.
+    var day = solvedDays.contains(today)
+        ? now
+        : now.subtract(const Duration(days: 1));
+    while (solvedDays.contains(StatsService.day(day))) {
+      streak++;
+      day = day.subtract(const Duration(days: 1));
+    }
+    return PuzzleHome(
+      ladders: [
+        for (final MapEntry(key: mateIn, value: levels)
+            in PuzzleCatalog.instance.mateLevels.entries)
+          _ladder(mateIn, levels.length, [
+            for (final r in results)
+              if (r.mateIn == mateIn) r,
+          ]),
+      ],
+      currentMateIn: last?.mateIn ?? 1,
+      dailyStars: days.where((d) => d.day == today).firstOrNull?.stars,
+      dailyStreak: streak,
+      puzzleRating: stats.puzzleRating,
+      mistakesToReview: await MoveAnalysis.db.count(
+        session,
+        where: (t) => _openMistakes(t, userId),
+      ),
+    );
+  }
+
+  static MateLadder _ladder(
+    int mateIn,
+    int levels,
+    List<MateLevelResult> results,
+  ) {
+    final stars = <int>[];
+    for (final r in results) {
+      // Levels are played in order, so there are no gaps.
+      while (stars.length < r.level) {
+        stars.add(0);
+      }
+      stars[r.level - 1] = r.stars;
+    }
+    return MateLadder(
+      mateIn: mateIn,
+      levels: levels,
+      nextLevel: stars.length + 1,
+      stars: stars,
+      totalStars: stars.fold(0, (a, b) => a + b),
+    );
+  }
+
+  /// A level on the ladder of checkmates in [mateIn]. Solved levels can be
+  /// played again, and the first one after them.
+  Future<PuzzleInfo> mateLevel(Session session, int mateIn, int level) async {
+    final userId = _user(session);
+    final levels = PuzzleCatalog.instance.mateLevels[mateIn];
+    if (levels == null || level < 1 || level > levels.length) {
+      throw ChessGameException(message: 'There is no such level.');
+    }
+    final solved = await MateLevelResult.db.count(
+      session,
+      where: (t) => t.userId.equals(userId) & t.mateIn.equals(mateIn),
+    );
+    if (level > solved + 1) {
+      throw ChessGameException(message: 'Solve the levels before it first.');
+    }
+    final stats = await StatsService.load(session, userId);
+    return _serve(
+      userId,
+      levels[level - 1],
+      playerRating: stats.puzzleRating,
+      mateIn: mateIn,
+      level: level,
+      rates: level == solved + 1,
+    );
+  }
+
+  /// The puzzle of the day, the same for everyone.
+  Future<PuzzleInfo> dailyPuzzle(Session session) async {
+    final userId = _user(session);
+    final day = StatsService.day(DateTime.now().toUtc());
+    final done = await DailyResult.db.count(
+      session,
+      where: (t) => t.userId.equals(userId) & t.day.equals(day),
+    );
+    final stats = await StatsService.load(session, userId);
+    return _serve(
+      userId,
+      PuzzleCatalog.instance.daily(day),
+      playerRating: stats.puzzleRating,
+      day: day,
+      rates: done == 0,
+    );
+  }
+
+  /// Helps with the current puzzle: first the piece to move, then the move.
+  Future<PuzzleHint> puzzleHint(
+    Session session,
+    String puzzleId,
+    bool wholeMove,
+  ) async {
+    final active = _active[_user(session)];
+    if (active == null || active.puzzle.id != puzzleId) {
+      throw ChessGameException(message: 'This puzzle has expired.');
+    }
+    active.slips += wholeMove ? 2 : 1;
+    final uci = active.puzzle.moves[active.step];
+    return PuzzleHint(
+      from: uci.substring(0, 2),
+      uci: wholeMove ? uci : null,
+    );
+  }
+
+  /// Stores the stars for a solved level or daily puzzle. The best result
+  /// stays.
+  static Future<int> _award(
+    Session session,
+    UuidValue userId,
+    _ActivePuzzle active,
+  ) async {
+    final stars = (3 - active.slips).clamp(1, 3);
+    if (active.level case final level?) {
+      final mateIn = active.mateIn!;
+      final before = await MateLevelResult.db.findFirstRow(
+        session,
+        where: (t) =>
+            t.userId.equals(userId) &
+            t.mateIn.equals(mateIn) &
+            t.level.equals(level),
+      );
+      if (before == null) {
+        await MateLevelResult.db.insertRow(
+          session,
+          MateLevelResult(
+            userId: userId,
+            mateIn: mateIn,
+            level: level,
+            stars: stars,
+          ),
+        );
+      } else {
+        await MateLevelResult.db.updateRow(
+          session,
+          before.copyWith(
+            stars: max(before.stars, stars),
+            updatedAt: DateTime.now(),
+          ),
+        );
+      }
+    }
+    if (active.day case final day?) {
+      final before = await DailyResult.db.findFirstRow(
+        session,
+        where: (t) => t.userId.equals(userId) & t.day.equals(day),
+      );
+      if (before == null) {
+        await DailyResult.db.insertRow(
+          session,
+          DailyResult(userId: userId, day: day, stars: stars),
+        );
+      }
+    }
+    return stars;
   }
 
   /// Checks the solver's move in the current puzzle.
@@ -258,8 +496,8 @@ class LearnEndpoint extends Endpoint {
 
     if (!correct) {
       active.lastWrong = (position: active.position, uci: move.uci);
-      if (!active.failed) {
-        active.failed = true;
+      active.slips++;
+      if (active.rates && !active.rated) {
         active.rated = true;
         stats = await StatsService.ratePuzzle(
           session,
@@ -283,7 +521,7 @@ class LearnEndpoint extends Endpoint {
 
     final replyIndex = active.step + 1;
     if (replyIndex >= puzzle.moves.length || after.isCheckmate) {
-      if (!active.rated) {
+      if (active.rates && !active.rated) {
         active.rated = true;
         stats = await StatsService.ratePuzzle(
           session,
@@ -291,9 +529,11 @@ class LearnEndpoint extends Endpoint {
           puzzleId: puzzle.id,
           puzzleRating: puzzle.rating,
           themes: puzzle.themes.join(' '),
-          solved: true,
+          // Being shown the way is no proof of having found it.
+          solved: active.slips < 2,
         );
       }
+      final stars = await _award(session, userId, active);
       active.position = after;
       return PuzzleMoveResult(
         correct: true,
@@ -301,6 +541,7 @@ class LearnEndpoint extends Endpoint {
         ratingBefore: ratingBefore,
         ratingAfter: stats.puzzleRating,
         streak: stats.puzzleStreak,
+        stars: stars,
       );
     }
     final reply = puzzle.moves[replyIndex];
@@ -358,11 +599,7 @@ class LearnEndpoint extends Endpoint {
   /// The next position from the player's games where they went wrong.
   Future<MistakeDrill?> nextMistake(Session session) async {
     final userId = _user(session);
-    Expression where(MoveAnalysisTable t) =>
-        t.userId.equals(userId) &
-        t.byPlayer.equals(true) &
-        t.classification.inSet(pausingClasses) &
-        t.drillSuccesses.equals(0);
+    Expression where(MoveAnalysisTable t) => _openMistakes(t, userId);
     final remaining = await MoveAnalysis.db.count(session, where: where);
     final rows = await MoveAnalysis.db.find(
       session,
@@ -447,6 +684,13 @@ class LearnEndpoint extends Endpoint {
       ].join('\n\n'),
     );
   }
+
+  /// The player's mistakes that they have not put right yet.
+  static Expression _openMistakes(MoveAnalysisTable t, UuidValue userId) =>
+      t.userId.equals(userId) &
+      t.byPlayer.equals(true) &
+      t.classification.inSet(pausingClasses) &
+      t.drillSuccesses.equals(0);
 
   static UuidValue _user(Session session) => session.authenticated!.authUserId;
 }

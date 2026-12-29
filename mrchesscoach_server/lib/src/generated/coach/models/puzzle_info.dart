@@ -26,7 +26,10 @@ abstract class PuzzleInfo
     required this.legalMoves,
     required this.playerRating,
     this.setName,
-  });
+    this.mateIn,
+    this.level,
+    bool? daily,
+  }) : daily = daily ?? false;
 
   factory PuzzleInfo({
     required String id,
@@ -38,6 +41,9 @@ abstract class PuzzleInfo
     required Map<String, String> legalMoves,
     required int playerRating,
     String? setName,
+    int? mateIn,
+    int? level,
+    bool? daily,
   }) = _PuzzleInfoImpl;
 
   factory PuzzleInfo.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -55,6 +61,11 @@ abstract class PuzzleInfo
       ),
       playerRating: jsonSerialization['playerRating'] as int,
       setName: jsonSerialization['setName'] as String?,
+      mateIn: jsonSerialization['mateIn'] as int?,
+      level: jsonSerialization['level'] as int?,
+      daily: jsonSerialization['daily'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['daily']),
     );
   }
 
@@ -82,6 +93,15 @@ abstract class PuzzleInfo
   /// A friendly name for the set the puzzle came from, e.g. "Forks".
   String? setName;
 
+  /// Moves to checkmate if that is the goal, null for other tactics.
+  int? mateIn;
+
+  /// The level on the ladder of [mateIn], if it was played from there.
+  int? level;
+
+  /// The puzzle of the day.
+  bool daily;
+
   /// Returns a shallow copy of this [PuzzleInfo]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
@@ -95,6 +115,9 @@ abstract class PuzzleInfo
     Map<String, String>? legalMoves,
     int? playerRating,
     String? setName,
+    int? mateIn,
+    int? level,
+    bool? daily,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -109,6 +132,9 @@ abstract class PuzzleInfo
       'legalMoves': legalMoves.toJson(),
       'playerRating': playerRating,
       if (setName != null) 'setName': setName,
+      if (mateIn != null) 'mateIn': mateIn,
+      if (level != null) 'level': level,
+      'daily': daily,
     };
   }
 
@@ -125,6 +151,9 @@ abstract class PuzzleInfo
       'legalMoves': legalMoves.toJson(),
       'playerRating': playerRating,
       if (setName != null) 'setName': setName,
+      if (mateIn != null) 'mateIn': mateIn,
+      if (level != null) 'level': level,
+      'daily': daily,
     };
   }
 
@@ -147,6 +176,9 @@ class _PuzzleInfoImpl extends PuzzleInfo {
     required Map<String, String> legalMoves,
     required int playerRating,
     String? setName,
+    int? mateIn,
+    int? level,
+    bool? daily,
   }) : super._(
          id: id,
          fen: fen,
@@ -157,6 +189,9 @@ class _PuzzleInfoImpl extends PuzzleInfo {
          legalMoves: legalMoves,
          playerRating: playerRating,
          setName: setName,
+         mateIn: mateIn,
+         level: level,
+         daily: daily,
        );
 
   /// Returns a shallow copy of this [PuzzleInfo]
@@ -173,6 +208,9 @@ class _PuzzleInfoImpl extends PuzzleInfo {
     Map<String, String>? legalMoves,
     int? playerRating,
     Object? setName = _Undefined,
+    Object? mateIn = _Undefined,
+    Object? level = _Undefined,
+    bool? daily,
   }) {
     return PuzzleInfo(
       id: id ?? this.id,
@@ -194,6 +232,9 @@ class _PuzzleInfoImpl extends PuzzleInfo {
           ),
       playerRating: playerRating ?? this.playerRating,
       setName: setName is String? ? setName : this.setName,
+      mateIn: mateIn is int? ? mateIn : this.mateIn,
+      level: level is int? ? level : this.level,
+      daily: daily ?? this.daily,
     );
   }
 }

@@ -16,3 +16,9 @@ fields:
   playerRating: int
   ### A friendly name for the set the puzzle came from, e.g. "Forks".
   setName: String?
+  ### Moves to checkmate if that is the goal, null for other tactics.
+  mateIn: int?
+  ### The level on the ladder of [mateIn], if it was played from there.
+  level: int?
+  ### The puzzle of the day.
+  daily: bool, default=false

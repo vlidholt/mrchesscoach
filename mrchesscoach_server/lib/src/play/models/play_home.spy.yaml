@@ -1,0 +1,9 @@
+### What the screen for playing others shows.
+class: PlayHome
+fields:
+  name: String?
+  ratings: List<TempoRating>
+  ### Running games and open invitations, the player's turn first.
+  running: List<MatchView>
+  ### The latest finished games.
+  finished: List<MatchView>

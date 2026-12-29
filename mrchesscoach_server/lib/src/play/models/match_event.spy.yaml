@@ -1,0 +1,5 @@
+### News from a running game: its new state, or something said.
+class: MatchEvent
+fields:
+  match: MatchView?
+  message: MatchMessage?

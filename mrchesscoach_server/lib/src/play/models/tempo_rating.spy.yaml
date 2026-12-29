@@ -1,0 +1,9 @@
+### The player's rating and results for one tempo.
+class: TempoRating
+fields:
+  tempo: Tempo
+  rating: int
+  provisional: bool
+  wins: int
+  draws: int
+  losses: int

@@ -1,0 +1,10 @@
+### The levels of "Checkmate in 1", 2, 3 or 4+, and how far the player is.
+class: MateLadder
+fields:
+  mateIn: int
+  levels: int
+  ### The first level that is not solved yet, or one past the last.
+  nextLevel: int
+  ### Stars of the solved levels, from level 1.
+  stars: List<int>
+  totalStars: int

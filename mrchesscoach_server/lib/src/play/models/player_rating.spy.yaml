@@ -1,0 +1,18 @@
+### A Glicko-2 rating for one tempo.
+class: PlayerRating
+table: player_rating
+serverOnly: true
+fields:
+  userId: UuidValue
+  tempo: Tempo
+  rating: double, default=1200.0
+  deviation: double, default=350.0
+  volatility: double, default=0.06
+  wins: int, default=0
+  draws: int, default=0
+  losses: int, default=0
+  updatedAt: DateTime, default=now
+indexes:
+  player_rating_idx:
+    fields: userId, tempo
+    unique: true

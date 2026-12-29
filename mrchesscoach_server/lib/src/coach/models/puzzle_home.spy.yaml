@@ -1,0 +1,11 @@
+### What the puzzle menu shows.
+class: PuzzleHome
+fields:
+  ladders: List<MateLadder>
+  ### The ladder played last, which the big button continues.
+  currentMateIn: int
+  ### Stars on today's puzzle, or null when it is still waiting.
+  dailyStars: int?
+  dailyStreak: int
+  puzzleRating: int
+  mistakesToReview: int

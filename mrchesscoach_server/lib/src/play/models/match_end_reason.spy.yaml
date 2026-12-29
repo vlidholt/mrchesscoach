@@ -1,0 +1,14 @@
+### Why a game between two players ended.
+enum: MatchEndReason
+serialized: byName
+values:
+  - checkmate
+  - resignation
+  - timeout
+  - stalemate
+  - insufficientMaterial
+  - threefoldRepetition
+  - fiftyMoveRule
+  - agreement
+  ### Nobody made the first move, or the invitation was withdrawn.
+  - notStarted

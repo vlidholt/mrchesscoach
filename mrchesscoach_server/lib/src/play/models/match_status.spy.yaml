@@ -1,0 +1,12 @@
+### The state of a game between two players.
+enum: MatchStatus
+serialized: byName
+values:
+  ### The invitation waits for the other player.
+  - waiting
+  - active
+  - whiteWon
+  - blackWon
+  - draw
+  ### Ended before it really began. Does not count.
+  - aborted

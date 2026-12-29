@@ -39,6 +39,9 @@ abstract class ChessGame
     this.lessonId,
     bool? awaitingDecision,
     int? retries,
+    bool? helpUsed,
+    this.trophyPossible,
+    this.trophyWon,
     this.lastFeedback,
     this.opponentFeedback,
     DateTime? createdAt,
@@ -48,6 +51,7 @@ abstract class ChessGame
        coachEnabled = coachEnabled ?? true,
        awaitingDecision = awaitingDecision ?? false,
        retries = retries ?? 0,
+       helpUsed = helpUsed ?? false,
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 
@@ -70,6 +74,9 @@ abstract class ChessGame
     String? lessonId,
     bool? awaitingDecision,
     int? retries,
+    bool? helpUsed,
+    bool? trophyPossible,
+    bool? trophyWon,
     _ix39qary.MoveAnalysis? lastFeedback,
     _ix39qary.MoveAnalysis? opponentFeedback,
     DateTime? createdAt,
@@ -118,6 +125,17 @@ abstract class ChessGame
               jsonSerialization['awaitingDecision'],
             ),
       retries: jsonSerialization['retries'] as int?,
+      helpUsed: jsonSerialization['helpUsed'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['helpUsed']),
+      trophyPossible: jsonSerialization['trophyPossible'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(
+              jsonSerialization['trophyPossible'],
+            ),
+      trophyWon: jsonSerialization['trophyWon'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['trophyWon']),
       lastFeedback: jsonSerialization['lastFeedback'] == null
           ? null
           : _iqtjiupe.Protocol().deserialize<_ix39qary.MoveAnalysis>(
@@ -197,6 +215,18 @@ abstract class ChessGame
   /// How often the player retried a move after a coach warning.
   int retries;
 
+  /// The player got help in another way than a hint: the threats, an answer
+  /// about the position, or the best move after a mistake.
+  bool helpUsed;
+
+  /// Whether winning this game still brings the trophy of its level: a full
+  /// game without help or undo. Filled in by the server.
+  bool? trophyPossible;
+
+  /// This game has just brought the trophy of its level. Filled in by the
+  /// server when the game ends.
+  bool? trophyWon;
+
   /// The coach's verdict on the player's last move. Filled in by the
   /// server after a move.
   _ix39qary.MoveAnalysis? lastFeedback;
@@ -231,6 +261,9 @@ abstract class ChessGame
     String? lessonId,
     bool? awaitingDecision,
     int? retries,
+    bool? helpUsed,
+    bool? trophyPossible,
+    bool? trophyWon,
     _ix39qary.MoveAnalysis? lastFeedback =
         const _UndefinedChessGame$lastFeedback(),
     _ix39qary.MoveAnalysis? opponentFeedback =
@@ -260,6 +293,9 @@ abstract class ChessGame
       if (lessonId != null) 'lessonId': lessonId,
       'awaitingDecision': awaitingDecision,
       'retries': retries,
+      'helpUsed': helpUsed,
+      if (trophyPossible != null) 'trophyPossible': trophyPossible,
+      if (trophyWon != null) 'trophyWon': trophyWon,
       if (lastFeedback != null) 'lastFeedback': lastFeedback?.toJson(),
       if (opponentFeedback != null)
         'opponentFeedback': opponentFeedback?.toJson(),
@@ -290,6 +326,9 @@ abstract class ChessGame
       if (lessonId != null) 'lessonId': lessonId,
       'awaitingDecision': awaitingDecision,
       'retries': retries,
+      'helpUsed': helpUsed,
+      if (trophyPossible != null) 'trophyPossible': trophyPossible,
+      if (trophyWon != null) 'trophyWon': trophyWon,
       if (lastFeedback != null)
         'lastFeedback': lastFeedback?.toJsonForProtocol(),
       if (opponentFeedback != null)
@@ -332,6 +371,9 @@ class _ChessGameImpl extends ChessGame {
     String? lessonId,
     bool? awaitingDecision,
     int? retries,
+    bool? helpUsed,
+    bool? trophyPossible,
+    bool? trophyWon,
     _ix39qary.MoveAnalysis? lastFeedback,
     _ix39qary.MoveAnalysis? opponentFeedback,
     DateTime? createdAt,
@@ -355,6 +397,9 @@ class _ChessGameImpl extends ChessGame {
          lessonId: lessonId,
          awaitingDecision: awaitingDecision,
          retries: retries,
+         helpUsed: helpUsed,
+         trophyPossible: trophyPossible,
+         trophyWon: trophyWon,
          lastFeedback: lastFeedback,
          opponentFeedback: opponentFeedback,
          createdAt: createdAt,
@@ -385,6 +430,9 @@ class _ChessGameImpl extends ChessGame {
     Object? lessonId = _Undefined,
     bool? awaitingDecision,
     int? retries,
+    bool? helpUsed,
+    Object? trophyPossible = _Undefined,
+    Object? trophyWon = _Undefined,
     _ix39qary.MoveAnalysis? lastFeedback =
         const _UndefinedChessGame$lastFeedback(),
     _ix39qary.MoveAnalysis? opponentFeedback =
@@ -423,6 +471,11 @@ class _ChessGameImpl extends ChessGame {
       lessonId: lessonId is String? ? lessonId : this.lessonId,
       awaitingDecision: awaitingDecision ?? this.awaitingDecision,
       retries: retries ?? this.retries,
+      helpUsed: helpUsed ?? this.helpUsed,
+      trophyPossible: trophyPossible is bool?
+          ? trophyPossible
+          : this.trophyPossible,
+      trophyWon: trophyWon is bool? ? trophyWon : this.trophyWon,
       lastFeedback: lastFeedback is _isc.UndefinedSentinel
           ? this.lastFeedback?.copyWith()
           : lastFeedback,

@@ -15,6 +15,8 @@ import 'package:mrchesscoach_client/src/protocol/chess/models/chess_game.dart'
     as _i0ghl5l0;
 import 'package:mrchesscoach_client/src/protocol/chess/models/chess_level.dart'
     as _iy8melaj;
+import 'package:mrchesscoach_client/src/protocol/chess/models/coach_trophy.dart'
+    as _iu01xabs;
 import 'package:mrchesscoach_client/src/protocol/coach/models/coach_chat_turn.dart'
     as _iblxx7xb;
 import 'package:mrchesscoach_client/src/protocol/coach/models/lesson_info.dart'
@@ -30,9 +32,12 @@ import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'account/models/account_info.dart' as _i49wz26t;
+import 'account/models/sign_in_required_exception.dart' as _i5veipme;
 import 'chess/models/chess_game.dart' as _i12dxgql;
 import 'chess/models/chess_game_exception.dart' as _iyb3pwfo;
 import 'chess/models/chess_level.dart' as _iv62pu31;
+import 'chess/models/coach_trophy.dart' as _iwfh3mco;
 import 'chess/models/game_end_reason.dart' as _iiyw6cwk;
 import 'chess/models/game_status.dart' as _iu58arqx;
 import 'chess/models/player_color.dart' as _i43bi8bp;
@@ -41,6 +46,7 @@ import 'coach/models/coach_hint.dart' as _i62wcpvj;
 import 'coach/models/coach_recommendation.dart' as _i07e05jx;
 import 'coach/models/game_review.dart' as _iq7ezsqy;
 import 'coach/models/lesson_info.dart' as _i9cvgeji;
+import 'coach/models/mate_ladder.dart' as _ieoopjt8;
 import 'coach/models/mistake_drill.dart' as _ivloy9zq;
 import 'coach/models/mistake_drill_result.dart' as _itry22ja;
 import 'coach/models/move_analysis.dart' as _i54knsp5;
@@ -49,14 +55,29 @@ import 'coach/models/opening_course_info.dart' as _iwec8a2i;
 import 'coach/models/opening_step.dart' as _ini0nuhb;
 import 'coach/models/opening_summary.dart' as _icil087y;
 import 'coach/models/player_progress.dart' as _i2ix780o;
+import 'coach/models/puzzle_hint.dart' as _ism7wbwz;
+import 'coach/models/puzzle_home.dart' as _ip9tnwjn;
 import 'coach/models/puzzle_info.dart' as _iomh00t2;
 import 'coach/models/puzzle_move_result.dart' as _i6m2zlnv;
 import 'coach/models/puzzle_theme.dart' as _ioaslfri;
 import 'coach/models/theme_stat.dart' as _ialbwhzf;
 import 'coach/models/threat_insight.dart' as _iomnox31;
+import 'play/models/invite_info.dart' as _i9gwolfg;
+import 'play/models/match_end_reason.dart' as _isl3nmmw;
+import 'play/models/match_event.dart' as _i9g0czx0;
+import 'play/models/match_message.dart' as _ik7o30vo;
+import 'play/models/match_status.dart' as _imbndp4i;
+import 'play/models/match_view.dart' as _izglttt6;
+import 'play/models/play_home.dart' as _igqmjg2z;
+import 'play/models/player_card.dart' as _iykt25zs;
+import 'play/models/tempo.dart' as _ioypg19z;
+import 'play/models/tempo_rating.dart' as _il1iitsv;
+export 'account/models/account_info.dart';
+export 'account/models/sign_in_required_exception.dart';
 export 'chess/models/chess_game.dart';
 export 'chess/models/chess_game_exception.dart';
 export 'chess/models/chess_level.dart';
+export 'chess/models/coach_trophy.dart';
 export 'chess/models/game_end_reason.dart';
 export 'chess/models/game_status.dart';
 export 'chess/models/player_color.dart';
@@ -65,6 +86,7 @@ export 'coach/models/coach_hint.dart';
 export 'coach/models/coach_recommendation.dart';
 export 'coach/models/game_review.dart';
 export 'coach/models/lesson_info.dart';
+export 'coach/models/mate_ladder.dart';
 export 'coach/models/mistake_drill.dart';
 export 'coach/models/mistake_drill_result.dart';
 export 'coach/models/move_analysis.dart';
@@ -73,11 +95,23 @@ export 'coach/models/opening_course_info.dart';
 export 'coach/models/opening_step.dart';
 export 'coach/models/opening_summary.dart';
 export 'coach/models/player_progress.dart';
+export 'coach/models/puzzle_hint.dart';
+export 'coach/models/puzzle_home.dart';
 export 'coach/models/puzzle_info.dart';
 export 'coach/models/puzzle_move_result.dart';
 export 'coach/models/puzzle_theme.dart';
 export 'coach/models/theme_stat.dart';
 export 'coach/models/threat_insight.dart';
+export 'play/models/invite_info.dart';
+export 'play/models/match_end_reason.dart';
+export 'play/models/match_event.dart';
+export 'play/models/match_message.dart';
+export 'play/models/match_status.dart';
+export 'play/models/match_view.dart';
+export 'play/models/play_home.dart';
+export 'play/models/player_card.dart';
+export 'play/models/tempo.dart';
+export 'play/models/tempo_rating.dart';
 export 'client.dart';
 
 class Protocol extends _isc.SerializationManager
@@ -93,9 +127,12 @@ class Protocol extends _isc.SerializationManager
       _isc.ProtocolDeserialization.cached(
         this,
         types: const [
+          _isc.getType<_i49wz26t.AccountInfo>,
+          _isc.getType<_i5veipme.SignInRequiredException>,
           _isc.getType<_i12dxgql.ChessGame>,
           _isc.getType<_iyb3pwfo.ChessGameException>,
           _isc.getType<_iv62pu31.ChessLevel>,
+          _isc.getType<_iwfh3mco.CoachTrophy>,
           _isc.getType<_iiyw6cwk.GameEndReason>,
           _isc.getType<_iu58arqx.GameStatus>,
           _isc.getType<_i43bi8bp.PlayerColor>,
@@ -104,6 +141,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i07e05jx.CoachRecommendation>,
           _isc.getType<_iq7ezsqy.GameReview>,
           _isc.getType<_i9cvgeji.LessonInfo>,
+          _isc.getType<_ieoopjt8.MateLadder>,
           _isc.getType<_ivloy9zq.MistakeDrill>,
           _isc.getType<_itry22ja.MistakeDrillResult>,
           _isc.getType<_i54knsp5.MoveAnalysis>,
@@ -112,14 +150,29 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ini0nuhb.OpeningStep>,
           _isc.getType<_icil087y.OpeningSummary>,
           _isc.getType<_i2ix780o.PlayerProgress>,
+          _isc.getType<_ism7wbwz.PuzzleHint>,
+          _isc.getType<_ip9tnwjn.PuzzleHome>,
           _isc.getType<_iomh00t2.PuzzleInfo>,
           _isc.getType<_i6m2zlnv.PuzzleMoveResult>,
           _isc.getType<_ioaslfri.PuzzleTheme>,
           _isc.getType<_ialbwhzf.ThemeStat>,
           _isc.getType<_iomnox31.ThreatInsight>,
+          _isc.getType<_i9gwolfg.InviteInfo>,
+          _isc.getType<_isl3nmmw.MatchEndReason>,
+          _isc.getType<_i9g0czx0.MatchEvent>,
+          _isc.getType<_ik7o30vo.MatchMessage>,
+          _isc.getType<_imbndp4i.MatchStatus>,
+          _isc.getType<_izglttt6.MatchView>,
+          _isc.getType<_igqmjg2z.PlayHome>,
+          _isc.getType<_iykt25zs.PlayerCard>,
+          _isc.getType<_ioypg19z.Tempo>,
+          _isc.getType<_il1iitsv.TempoRating>,
+          _isc.getType<_i49wz26t.AccountInfo?>,
+          _isc.getType<_i5veipme.SignInRequiredException?>,
           _isc.getType<_i12dxgql.ChessGame?>,
           _isc.getType<_iyb3pwfo.ChessGameException?>,
           _isc.getType<_iv62pu31.ChessLevel?>,
+          _isc.getType<_iwfh3mco.CoachTrophy?>,
           _isc.getType<_iiyw6cwk.GameEndReason?>,
           _isc.getType<_iu58arqx.GameStatus?>,
           _isc.getType<_i43bi8bp.PlayerColor?>,
@@ -128,6 +181,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i07e05jx.CoachRecommendation?>,
           _isc.getType<_iq7ezsqy.GameReview?>,
           _isc.getType<_i9cvgeji.LessonInfo?>,
+          _isc.getType<_ieoopjt8.MateLadder?>,
           _isc.getType<_ivloy9zq.MistakeDrill?>,
           _isc.getType<_itry22ja.MistakeDrillResult?>,
           _isc.getType<_i54knsp5.MoveAnalysis?>,
@@ -136,11 +190,23 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ini0nuhb.OpeningStep?>,
           _isc.getType<_icil087y.OpeningSummary?>,
           _isc.getType<_i2ix780o.PlayerProgress?>,
+          _isc.getType<_ism7wbwz.PuzzleHint?>,
+          _isc.getType<_ip9tnwjn.PuzzleHome?>,
           _isc.getType<_iomh00t2.PuzzleInfo?>,
           _isc.getType<_i6m2zlnv.PuzzleMoveResult?>,
           _isc.getType<_ioaslfri.PuzzleTheme?>,
           _isc.getType<_ialbwhzf.ThemeStat?>,
           _isc.getType<_iomnox31.ThreatInsight?>,
+          _isc.getType<_i9gwolfg.InviteInfo?>,
+          _isc.getType<_isl3nmmw.MatchEndReason?>,
+          _isc.getType<_i9g0czx0.MatchEvent?>,
+          _isc.getType<_ik7o30vo.MatchMessage?>,
+          _isc.getType<_imbndp4i.MatchStatus?>,
+          _isc.getType<_izglttt6.MatchView?>,
+          _isc.getType<_igqmjg2z.PlayHome?>,
+          _isc.getType<_iykt25zs.PlayerCard?>,
+          _isc.getType<_ioypg19z.Tempo?>,
+          _isc.getType<_il1iitsv.TempoRating?>,
           _isc.getType<List<String>>,
           _isc.getType<Map<String, String>>,
           _isc.getType<Map<String, String>?>,
@@ -151,9 +217,13 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<_ini0nuhb.OpeningStep>>,
           _isc.getType<List<_ialbwhzf.ThemeStat>>,
           _isc.getType<List<_i07e05jx.CoachRecommendation>>,
+          _isc.getType<List<_ieoopjt8.MateLadder>>,
           _isc.getType<List<String>?>,
+          _isc.getType<List<_il1iitsv.TempoRating>>,
+          _isc.getType<List<_izglttt6.MatchView>>,
           _isc.getType<List<_iy8melaj.ChessLevel>>,
           _isc.getType<List<_i0ghl5l0.ChessGame>>,
+          _isc.getType<List<_iu01xabs.CoachTrophy>>,
           _isc.getType<List<_ipaj7svr.MoveAnalysis>>,
           _isc.getType<List<String>>,
           _isc.getType<List<_iblxx7xb.CoachChatTurn>>,
@@ -167,9 +237,12 @@ class Protocol extends _isc.SerializationManager
           _iacc.Protocol.new,
         ],
         classNames: const [
+          'AccountInfo',
+          'SignInRequiredException',
           'ChessGame',
           'ChessGameException',
           'ChessLevel',
+          'CoachTrophy',
           'GameEndReason',
           'GameStatus',
           'PlayerColor',
@@ -178,6 +251,7 @@ class Protocol extends _isc.SerializationManager
           'CoachRecommendation',
           'GameReview',
           'LessonInfo',
+          'MateLadder',
           'MistakeDrill',
           'MistakeDrillResult',
           'MoveAnalysis',
@@ -186,11 +260,23 @@ class Protocol extends _isc.SerializationManager
           'OpeningStep',
           'OpeningSummary',
           'PlayerProgress',
+          'PuzzleHint',
+          'PuzzleHome',
           'PuzzleInfo',
           'PuzzleMoveResult',
           'PuzzleTheme',
           'ThemeStat',
           'ThreatInsight',
+          'InviteInfo',
+          'MatchEndReason',
+          'MatchEvent',
+          'MatchMessage',
+          'MatchStatus',
+          'MatchView',
+          'PlayHome',
+          'PlayerCard',
+          'Tempo',
+          'TempoRating',
         ],
       );
 
@@ -218,6 +304,12 @@ class Protocol extends _isc.SerializationManager
       }
     }
 
+    if (t == _i49wz26t.AccountInfo) {
+      return _i49wz26t.AccountInfo.fromJson(data) as T;
+    }
+    if (t == _i5veipme.SignInRequiredException) {
+      return _i5veipme.SignInRequiredException.fromJson(data) as T;
+    }
     if (t == _i12dxgql.ChessGame) {
       return _i12dxgql.ChessGame.fromJson(data) as T;
     }
@@ -226,6 +318,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _iv62pu31.ChessLevel) {
       return _iv62pu31.ChessLevel.fromJson(data) as T;
+    }
+    if (t == _iwfh3mco.CoachTrophy) {
+      return _iwfh3mco.CoachTrophy.fromJson(data) as T;
     }
     if (t == _iiyw6cwk.GameEndReason) {
       return _iiyw6cwk.GameEndReason.fromJson(data) as T;
@@ -251,6 +346,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _i9cvgeji.LessonInfo) {
       return _i9cvgeji.LessonInfo.fromJson(data) as T;
     }
+    if (t == _ieoopjt8.MateLadder) {
+      return _ieoopjt8.MateLadder.fromJson(data) as T;
+    }
     if (t == _ivloy9zq.MistakeDrill) {
       return _ivloy9zq.MistakeDrill.fromJson(data) as T;
     }
@@ -275,6 +373,12 @@ class Protocol extends _isc.SerializationManager
     if (t == _i2ix780o.PlayerProgress) {
       return _i2ix780o.PlayerProgress.fromJson(data) as T;
     }
+    if (t == _ism7wbwz.PuzzleHint) {
+      return _ism7wbwz.PuzzleHint.fromJson(data) as T;
+    }
+    if (t == _ip9tnwjn.PuzzleHome) {
+      return _ip9tnwjn.PuzzleHome.fromJson(data) as T;
+    }
     if (t == _iomh00t2.PuzzleInfo) {
       return _iomh00t2.PuzzleInfo.fromJson(data) as T;
     }
@@ -290,6 +394,45 @@ class Protocol extends _isc.SerializationManager
     if (t == _iomnox31.ThreatInsight) {
       return _iomnox31.ThreatInsight.fromJson(data) as T;
     }
+    if (t == _i9gwolfg.InviteInfo) {
+      return _i9gwolfg.InviteInfo.fromJson(data) as T;
+    }
+    if (t == _isl3nmmw.MatchEndReason) {
+      return _isl3nmmw.MatchEndReason.fromJson(data) as T;
+    }
+    if (t == _i9g0czx0.MatchEvent) {
+      return _i9g0czx0.MatchEvent.fromJson(data) as T;
+    }
+    if (t == _ik7o30vo.MatchMessage) {
+      return _ik7o30vo.MatchMessage.fromJson(data) as T;
+    }
+    if (t == _imbndp4i.MatchStatus) {
+      return _imbndp4i.MatchStatus.fromJson(data) as T;
+    }
+    if (t == _izglttt6.MatchView) {
+      return _izglttt6.MatchView.fromJson(data) as T;
+    }
+    if (t == _igqmjg2z.PlayHome) {
+      return _igqmjg2z.PlayHome.fromJson(data) as T;
+    }
+    if (t == _iykt25zs.PlayerCard) {
+      return _iykt25zs.PlayerCard.fromJson(data) as T;
+    }
+    if (t == _ioypg19z.Tempo) {
+      return _ioypg19z.Tempo.fromJson(data) as T;
+    }
+    if (t == _il1iitsv.TempoRating) {
+      return _il1iitsv.TempoRating.fromJson(data) as T;
+    }
+    if (t == _isc.getType<_i49wz26t.AccountInfo?>()) {
+      return (data != null ? _i49wz26t.AccountInfo.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_i5veipme.SignInRequiredException?>()) {
+      return (data != null
+              ? _i5veipme.SignInRequiredException.fromJson(data)
+              : null)
+          as T;
+    }
     if (t == _isc.getType<_i12dxgql.ChessGame?>()) {
       return (data != null ? _i12dxgql.ChessGame.fromJson(data) : null) as T;
     }
@@ -299,6 +442,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_iv62pu31.ChessLevel?>()) {
       return (data != null ? _iv62pu31.ChessLevel.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_iwfh3mco.CoachTrophy?>()) {
+      return (data != null ? _iwfh3mco.CoachTrophy.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_iiyw6cwk.GameEndReason?>()) {
       return (data != null ? _iiyw6cwk.GameEndReason.fromJson(data) : null)
@@ -329,6 +475,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_i9cvgeji.LessonInfo?>()) {
       return (data != null ? _i9cvgeji.LessonInfo.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_ieoopjt8.MateLadder?>()) {
+      return (data != null ? _ieoopjt8.MateLadder.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_ivloy9zq.MistakeDrill?>()) {
       return (data != null ? _ivloy9zq.MistakeDrill.fromJson(data) : null) as T;
     }
@@ -357,6 +506,12 @@ class Protocol extends _isc.SerializationManager
       return (data != null ? _i2ix780o.PlayerProgress.fromJson(data) : null)
           as T;
     }
+    if (t == _isc.getType<_ism7wbwz.PuzzleHint?>()) {
+      return (data != null ? _ism7wbwz.PuzzleHint.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ip9tnwjn.PuzzleHome?>()) {
+      return (data != null ? _ip9tnwjn.PuzzleHome.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_iomh00t2.PuzzleInfo?>()) {
       return (data != null ? _iomh00t2.PuzzleInfo.fromJson(data) : null) as T;
     }
@@ -373,6 +528,37 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_iomnox31.ThreatInsight?>()) {
       return (data != null ? _iomnox31.ThreatInsight.fromJson(data) : null)
           as T;
+    }
+    if (t == _isc.getType<_i9gwolfg.InviteInfo?>()) {
+      return (data != null ? _i9gwolfg.InviteInfo.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_isl3nmmw.MatchEndReason?>()) {
+      return (data != null ? _isl3nmmw.MatchEndReason.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_i9g0czx0.MatchEvent?>()) {
+      return (data != null ? _i9g0czx0.MatchEvent.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ik7o30vo.MatchMessage?>()) {
+      return (data != null ? _ik7o30vo.MatchMessage.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_imbndp4i.MatchStatus?>()) {
+      return (data != null ? _imbndp4i.MatchStatus.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_izglttt6.MatchView?>()) {
+      return (data != null ? _izglttt6.MatchView.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_igqmjg2z.PlayHome?>()) {
+      return (data != null ? _igqmjg2z.PlayHome.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_iykt25zs.PlayerCard?>()) {
+      return (data != null ? _iykt25zs.PlayerCard.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ioypg19z.Tempo?>()) {
+      return (data != null ? _ioypg19z.Tempo.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_il1iitsv.TempoRating?>()) {
+      return (data != null ? _il1iitsv.TempoRating.fromJson(data) : null) as T;
     }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
@@ -428,10 +614,28 @@ class Protocol extends _isc.SerializationManager
               .toList()
           as T;
     }
+    if (t == List<_ieoopjt8.MateLadder>) {
+      return (data as List)
+              .map((e) => deserialize<_ieoopjt8.MateLadder>(e))
+              .toList()
+          as T;
+    }
     if (t == _isc.getType<List<String>?>()) {
       return (data != null
               ? (data as List).map((e) => deserialize<String>(e)).toList()
               : null)
+          as T;
+    }
+    if (t == List<_il1iitsv.TempoRating>) {
+      return (data as List)
+              .map((e) => deserialize<_il1iitsv.TempoRating>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_izglttt6.MatchView>) {
+      return (data as List)
+              .map((e) => deserialize<_izglttt6.MatchView>(e))
+              .toList()
           as T;
     }
     if (t == List<_iy8melaj.ChessLevel>) {
@@ -443,6 +647,12 @@ class Protocol extends _isc.SerializationManager
     if (t == List<_i0ghl5l0.ChessGame>) {
       return (data as List)
               .map((e) => deserialize<_i0ghl5l0.ChessGame>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iu01xabs.CoachTrophy>) {
+      return (data as List)
+              .map((e) => deserialize<_iu01xabs.CoachTrophy>(e))
               .toList()
           as T;
     }
@@ -500,9 +710,12 @@ class Protocol extends _isc.SerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _i49wz26t.AccountInfo => 'AccountInfo',
+      _i5veipme.SignInRequiredException => 'SignInRequiredException',
       _i12dxgql.ChessGame => 'ChessGame',
       _iyb3pwfo.ChessGameException => 'ChessGameException',
       _iv62pu31.ChessLevel => 'ChessLevel',
+      _iwfh3mco.CoachTrophy => 'CoachTrophy',
       _iiyw6cwk.GameEndReason => 'GameEndReason',
       _iu58arqx.GameStatus => 'GameStatus',
       _i43bi8bp.PlayerColor => 'PlayerColor',
@@ -511,6 +724,7 @@ class Protocol extends _isc.SerializationManager
       _i07e05jx.CoachRecommendation => 'CoachRecommendation',
       _iq7ezsqy.GameReview => 'GameReview',
       _i9cvgeji.LessonInfo => 'LessonInfo',
+      _ieoopjt8.MateLadder => 'MateLadder',
       _ivloy9zq.MistakeDrill => 'MistakeDrill',
       _itry22ja.MistakeDrillResult => 'MistakeDrillResult',
       _i54knsp5.MoveAnalysis => 'MoveAnalysis',
@@ -519,11 +733,23 @@ class Protocol extends _isc.SerializationManager
       _ini0nuhb.OpeningStep => 'OpeningStep',
       _icil087y.OpeningSummary => 'OpeningSummary',
       _i2ix780o.PlayerProgress => 'PlayerProgress',
+      _ism7wbwz.PuzzleHint => 'PuzzleHint',
+      _ip9tnwjn.PuzzleHome => 'PuzzleHome',
       _iomh00t2.PuzzleInfo => 'PuzzleInfo',
       _i6m2zlnv.PuzzleMoveResult => 'PuzzleMoveResult',
       _ioaslfri.PuzzleTheme => 'PuzzleTheme',
       _ialbwhzf.ThemeStat => 'ThemeStat',
       _iomnox31.ThreatInsight => 'ThreatInsight',
+      _i9gwolfg.InviteInfo => 'InviteInfo',
+      _isl3nmmw.MatchEndReason => 'MatchEndReason',
+      _i9g0czx0.MatchEvent => 'MatchEvent',
+      _ik7o30vo.MatchMessage => 'MatchMessage',
+      _imbndp4i.MatchStatus => 'MatchStatus',
+      _izglttt6.MatchView => 'MatchView',
+      _igqmjg2z.PlayHome => 'PlayHome',
+      _iykt25zs.PlayerCard => 'PlayerCard',
+      _ioypg19z.Tempo => 'Tempo',
+      _il1iitsv.TempoRating => 'TempoRating',
       _ => null,
     };
   }
@@ -541,12 +767,18 @@ class Protocol extends _isc.SerializationManager
     }
 
     switch (data) {
+      case _i49wz26t.AccountInfo():
+        return 'AccountInfo';
+      case _i5veipme.SignInRequiredException():
+        return 'SignInRequiredException';
       case _i12dxgql.ChessGame():
         return 'ChessGame';
       case _iyb3pwfo.ChessGameException():
         return 'ChessGameException';
       case _iv62pu31.ChessLevel():
         return 'ChessLevel';
+      case _iwfh3mco.CoachTrophy():
+        return 'CoachTrophy';
       case _iiyw6cwk.GameEndReason():
         return 'GameEndReason';
       case _iu58arqx.GameStatus():
@@ -563,6 +795,8 @@ class Protocol extends _isc.SerializationManager
         return 'GameReview';
       case _i9cvgeji.LessonInfo():
         return 'LessonInfo';
+      case _ieoopjt8.MateLadder():
+        return 'MateLadder';
       case _ivloy9zq.MistakeDrill():
         return 'MistakeDrill';
       case _itry22ja.MistakeDrillResult():
@@ -579,6 +813,10 @@ class Protocol extends _isc.SerializationManager
         return 'OpeningSummary';
       case _i2ix780o.PlayerProgress():
         return 'PlayerProgress';
+      case _ism7wbwz.PuzzleHint():
+        return 'PuzzleHint';
+      case _ip9tnwjn.PuzzleHome():
+        return 'PuzzleHome';
       case _iomh00t2.PuzzleInfo():
         return 'PuzzleInfo';
       case _i6m2zlnv.PuzzleMoveResult():
@@ -589,6 +827,26 @@ class Protocol extends _isc.SerializationManager
         return 'ThemeStat';
       case _iomnox31.ThreatInsight():
         return 'ThreatInsight';
+      case _i9gwolfg.InviteInfo():
+        return 'InviteInfo';
+      case _isl3nmmw.MatchEndReason():
+        return 'MatchEndReason';
+      case _i9g0czx0.MatchEvent():
+        return 'MatchEvent';
+      case _ik7o30vo.MatchMessage():
+        return 'MatchMessage';
+      case _imbndp4i.MatchStatus():
+        return 'MatchStatus';
+      case _izglttt6.MatchView():
+        return 'MatchView';
+      case _igqmjg2z.PlayHome():
+        return 'PlayHome';
+      case _iykt25zs.PlayerCard():
+        return 'PlayerCard';
+      case _ioypg19z.Tempo():
+        return 'Tempo';
+      case _il1iitsv.TempoRating():
+        return 'TempoRating';
     }
     className = _iaic.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -611,6 +869,12 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
     }
+    if (dataClassName == 'AccountInfo') {
+      return deserialize<_i49wz26t.AccountInfo>(data['data']);
+    }
+    if (dataClassName == 'SignInRequiredException') {
+      return deserialize<_i5veipme.SignInRequiredException>(data['data']);
+    }
     if (dataClassName == 'ChessGame') {
       return deserialize<_i12dxgql.ChessGame>(data['data']);
     }
@@ -619,6 +883,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'ChessLevel') {
       return deserialize<_iv62pu31.ChessLevel>(data['data']);
+    }
+    if (dataClassName == 'CoachTrophy') {
+      return deserialize<_iwfh3mco.CoachTrophy>(data['data']);
     }
     if (dataClassName == 'GameEndReason') {
       return deserialize<_iiyw6cwk.GameEndReason>(data['data']);
@@ -644,6 +911,9 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName == 'LessonInfo') {
       return deserialize<_i9cvgeji.LessonInfo>(data['data']);
     }
+    if (dataClassName == 'MateLadder') {
+      return deserialize<_ieoopjt8.MateLadder>(data['data']);
+    }
     if (dataClassName == 'MistakeDrill') {
       return deserialize<_ivloy9zq.MistakeDrill>(data['data']);
     }
@@ -668,6 +938,12 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName == 'PlayerProgress') {
       return deserialize<_i2ix780o.PlayerProgress>(data['data']);
     }
+    if (dataClassName == 'PuzzleHint') {
+      return deserialize<_ism7wbwz.PuzzleHint>(data['data']);
+    }
+    if (dataClassName == 'PuzzleHome') {
+      return deserialize<_ip9tnwjn.PuzzleHome>(data['data']);
+    }
     if (dataClassName == 'PuzzleInfo') {
       return deserialize<_iomh00t2.PuzzleInfo>(data['data']);
     }
@@ -682,6 +958,36 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'ThreatInsight') {
       return deserialize<_iomnox31.ThreatInsight>(data['data']);
+    }
+    if (dataClassName == 'InviteInfo') {
+      return deserialize<_i9gwolfg.InviteInfo>(data['data']);
+    }
+    if (dataClassName == 'MatchEndReason') {
+      return deserialize<_isl3nmmw.MatchEndReason>(data['data']);
+    }
+    if (dataClassName == 'MatchEvent') {
+      return deserialize<_i9g0czx0.MatchEvent>(data['data']);
+    }
+    if (dataClassName == 'MatchMessage') {
+      return deserialize<_ik7o30vo.MatchMessage>(data['data']);
+    }
+    if (dataClassName == 'MatchStatus') {
+      return deserialize<_imbndp4i.MatchStatus>(data['data']);
+    }
+    if (dataClassName == 'MatchView') {
+      return deserialize<_izglttt6.MatchView>(data['data']);
+    }
+    if (dataClassName == 'PlayHome') {
+      return deserialize<_igqmjg2z.PlayHome>(data['data']);
+    }
+    if (dataClassName == 'PlayerCard') {
+      return deserialize<_iykt25zs.PlayerCard>(data['data']);
+    }
+    if (dataClassName == 'Tempo') {
+      return deserialize<_ioypg19z.Tempo>(data['data']);
+    }
+    if (dataClassName == 'TempoRating') {
+      return deserialize<_il1iitsv.TempoRating>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iaic.Protocol().deserializeByClassName({

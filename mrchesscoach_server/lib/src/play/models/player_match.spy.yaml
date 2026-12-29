@@ -1,0 +1,40 @@
+### A game between two players. The server keeps the rules and the clocks.
+class: PlayerMatch
+table: player_match
+serverOnly: true
+fields:
+  whiteId: UuidValue?
+  blackId: UuidValue?
+  ### Who sent the invitation; null for a quick match.
+  hostId: UuidValue?
+  ### What the invitation link ends with; null for a quick match.
+  inviteCode: String?
+  tempo: Tempo
+  rated: bool
+  status: MatchStatus
+  endReason: MatchEndReason?
+  moves: List<String>
+  sanMoves: List<String>
+  fen: String
+  ### What was left on the clocks when the running turn began.
+  whiteMs: int
+  blackMs: int
+  ### When the running turn began.
+  turnStartedAt: DateTime
+  drawOfferBy: UuidValue?
+  rematchOfferBy: UuidValue?
+  rematchId: int?
+  whiteRatingBefore: int?
+  blackRatingBefore: int?
+  whiteRatingAfter: int?
+  blackRatingAfter: int?
+  createdAt: DateTime, default=now
+  updatedAt: DateTime, default=now
+indexes:
+  player_match_white_idx:
+    fields: whiteId, status
+  player_match_black_idx:
+    fields: blackId, status
+  player_match_invite_idx:
+    fields: inviteCode
+    unique: true

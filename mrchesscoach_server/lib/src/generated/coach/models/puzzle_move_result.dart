@@ -25,6 +25,7 @@ abstract class PuzzleMoveResult
     required this.ratingBefore,
     required this.ratingAfter,
     required this.streak,
+    this.stars,
   });
 
   factory PuzzleMoveResult({
@@ -36,6 +37,7 @@ abstract class PuzzleMoveResult
     required int ratingBefore,
     required int ratingAfter,
     required int streak,
+    int? stars,
   }) = _PuzzleMoveResultImpl;
 
   factory PuzzleMoveResult.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -56,6 +58,7 @@ abstract class PuzzleMoveResult
       ratingBefore: jsonSerialization['ratingBefore'] as int,
       ratingAfter: jsonSerialization['ratingAfter'] as int,
       streak: jsonSerialization['streak'] as int,
+      stars: jsonSerialization['stars'] as int?,
     );
   }
 
@@ -79,6 +82,9 @@ abstract class PuzzleMoveResult
 
   int streak;
 
+  /// Stars earned, when solved: 3 at the first try without a hint.
+  int? stars;
+
   /// Returns a shallow copy of this [PuzzleMoveResult]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
@@ -91,6 +97,7 @@ abstract class PuzzleMoveResult
     int? ratingBefore,
     int? ratingAfter,
     int? streak,
+    int? stars,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -104,6 +111,7 @@ abstract class PuzzleMoveResult
       'ratingBefore': ratingBefore,
       'ratingAfter': ratingAfter,
       'streak': streak,
+      if (stars != null) 'stars': stars,
     };
   }
 
@@ -119,6 +127,7 @@ abstract class PuzzleMoveResult
       'ratingBefore': ratingBefore,
       'ratingAfter': ratingAfter,
       'streak': streak,
+      if (stars != null) 'stars': stars,
     };
   }
 
@@ -140,6 +149,7 @@ class _PuzzleMoveResultImpl extends PuzzleMoveResult {
     required int ratingBefore,
     required int ratingAfter,
     required int streak,
+    int? stars,
   }) : super._(
          correct: correct,
          solved: solved,
@@ -149,6 +159,7 @@ class _PuzzleMoveResultImpl extends PuzzleMoveResult {
          ratingBefore: ratingBefore,
          ratingAfter: ratingAfter,
          streak: streak,
+         stars: stars,
        );
 
   /// Returns a shallow copy of this [PuzzleMoveResult]
@@ -164,6 +175,7 @@ class _PuzzleMoveResultImpl extends PuzzleMoveResult {
     int? ratingBefore,
     int? ratingAfter,
     int? streak,
+    Object? stars = _Undefined,
   }) {
     return PuzzleMoveResult(
       correct: correct ?? this.correct,
@@ -186,6 +198,7 @@ class _PuzzleMoveResultImpl extends PuzzleMoveResult {
       ratingBefore: ratingBefore ?? this.ratingBefore,
       ratingAfter: ratingAfter ?? this.ratingAfter,
       streak: streak ?? this.streak,
+      stars: stars is int? ? stars : this.stars,
     );
   }
 }

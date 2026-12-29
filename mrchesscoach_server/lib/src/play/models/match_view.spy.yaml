@@ -1,0 +1,38 @@
+### A game between two players, as one of them sees it.
+class: MatchView
+fields:
+  id: int
+  tempo: Tempo
+  rated: bool
+  status: MatchStatus
+  endReason: MatchEndReason?
+  ### The side of the player who asks. Null while an invitation leaves the
+  ### colour open.
+  myColor: PlayerColor?
+  me: PlayerCard
+  ### Null while the invitation is waiting.
+  opponent: PlayerCard?
+  moves: List<String>
+  sanMoves: List<String>
+  fen: String
+  ### Legal moves when it is the player's turn, UCI to SAN.
+  legalMoves: Map<String, String>
+  ### Milliseconds left right now.
+  whiteMs: int
+  blackMs: int
+  ### Whether the clock of the side to move is running. It starts after the
+  ### first move of each side.
+  clockRunning: bool
+  ### A draw was offered, by the player or by the opponent.
+  drawOfferedByMe: bool
+  drawOfferedToMe: bool
+  rematchOfferedByMe: bool
+  rematchOfferedToMe: bool
+  rematchId: int?
+  ### How much the player's rating changed, once the game is over.
+  ratingChange: int?
+  ### Free text is for friends; everyone else has reactions.
+  chatAllowed: bool
+  inviteCode: String?
+  inviteUrl: String?
+  updatedAt: DateTime

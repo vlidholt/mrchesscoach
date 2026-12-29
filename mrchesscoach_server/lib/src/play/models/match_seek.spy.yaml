@@ -1,0 +1,19 @@
+### Someone waiting for a quick match.
+class: MatchSeek
+table: match_seek
+serverOnly: true
+fields:
+  userId: UuidValue
+  tempo: Tempo
+  rating: int
+  since: DateTime, default=now
+  ### Renewed while the player waits; an old one is ignored.
+  seenAt: DateTime, default=now
+  ### The game that was found.
+  matchId: int?
+indexes:
+  match_seek_user_idx:
+    fields: userId
+    unique: true
+  match_seek_tempo_idx:
+    fields: tempo, matchId

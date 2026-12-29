@@ -8,6 +8,7 @@ import '../chess/chess_rules.dart';
 import '../chess/game_endpoint.dart';
 import '../chess/levels.dart';
 import '../generated/protocol.dart';
+import '../play/match_service.dart';
 import 'coach_writer.dart';
 import 'game_coach.dart';
 import 'move_classifier.dart';
@@ -96,6 +97,7 @@ class CoachEndpoint extends Endpoint {
   Future<ThreatInsight> threat(Session session, int gameId) async {
     final game = await GameEndpoint.load(session, gameId);
     final replay = _playersTurn(game);
+    await GameEndpoint.markHelp(session, gameId);
     final position = replay.position;
     final opponent = position.turn.opposite;
     if (position.isCheck) {
@@ -172,6 +174,7 @@ class CoachEndpoint extends Endpoint {
     if (trimmed.isEmpty) {
       throw ChessGameException(message: 'Ask me something about the game!');
     }
+    await _countAsHelp(session, fen);
     final analysis = position.isGameOver
         ? const PositionAnalysis([])
         : await ChessEngine.instance.analyse([], startFen: fen, multiPv: 3);
@@ -196,6 +199,32 @@ class CoachEndpoint extends Endpoint {
           ? null
           : (studentColor == PlayerColor.white ? Side.white : Side.black),
     );
+  }
+
+  /// A question about a running game is help, wherever it was asked from.
+  /// About a game against another player, the coach says nothing.
+  static Future<void> _countAsHelp(Session session, String fen) async {
+    final userId = session.authenticated!.authUserId;
+    if (await MatchService.isPlaying(session, userId, fen)) {
+      throw ChessGameException(
+        message: 'You are on your own in this one. Ask me when it is over.',
+      );
+    }
+    final game = await ChessGame.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.userId.equals(userId) & t.status.equals(GameStatus.active),
+      orderBy: (t) => t.updatedAt.desc(),
+    );
+    if (game == null || game.moves.isEmpty || game.helpUsed) return;
+    // Questions about other positions, such as a puzzle, are fine.
+    final replay = ReplayedGame.fromMoves(game.moves, startFen: game.startFen);
+    final board = fen.split(' ').first;
+    for (var ply = 1; ply <= game.moves.length; ply++) {
+      if (replay.positionAt(ply).fen.split(' ').first == board) {
+        return GameEndpoint.markHelp(session, game.id!);
+      }
+    }
   }
 
   /// A full review of a game. Missing verdicts are filled in first, so this

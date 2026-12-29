@@ -1,0 +1,4 @@
+### Thrown when a guest does something that needs an account.
+exception: SignInRequiredException
+fields:
+  message: String

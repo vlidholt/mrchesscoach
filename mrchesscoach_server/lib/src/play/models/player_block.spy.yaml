@@ -1,0 +1,11 @@
+### One player does not want to meet or hear another.
+class: PlayerBlock
+table: player_block
+serverOnly: true
+fields:
+  userId: UuidValue
+  blockedId: UuidValue
+indexes:
+  player_block_idx:
+    fields: userId, blockedId
+    unique: true

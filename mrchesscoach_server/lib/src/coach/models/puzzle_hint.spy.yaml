@@ -1,0 +1,7 @@
+### Help with the puzzle at hand.
+class: PuzzleHint
+fields:
+  ### The square of the piece to move, e.g. `g1`.
+  from: String
+  ### The whole move (UCI), at the second hint.
+  uci: String?

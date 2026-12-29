@@ -1,0 +1,8 @@
+### What players see of each other.
+class: PlayerCard
+fields:
+  name: String
+  rating: int
+  ### The rating still moves a lot, after few games.
+  provisional: bool
+  online: bool

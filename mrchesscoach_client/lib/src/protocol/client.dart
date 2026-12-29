@@ -12,10 +12,14 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
+import 'package:mrchesscoach_client/src/protocol/account/models/account_info.dart'
+    as _ibhv09bx;
 import 'package:mrchesscoach_client/src/protocol/chess/models/chess_game.dart'
     as _i0ghl5l0;
 import 'package:mrchesscoach_client/src/protocol/chess/models/chess_level.dart'
     as _iy8melaj;
+import 'package:mrchesscoach_client/src/protocol/chess/models/coach_trophy.dart'
+    as _iu01xabs;
 import 'package:mrchesscoach_client/src/protocol/chess/models/player_color.dart'
     as _itisbljg;
 import 'package:mrchesscoach_client/src/protocol/coach/models/coach_chat_turn.dart'
@@ -38,6 +42,10 @@ import 'package:mrchesscoach_client/src/protocol/coach/models/opening_summary.da
     as _igop3rv4;
 import 'package:mrchesscoach_client/src/protocol/coach/models/player_progress.dart'
     as _ipli8hx5;
+import 'package:mrchesscoach_client/src/protocol/coach/models/puzzle_hint.dart'
+    as _ipcg2257;
+import 'package:mrchesscoach_client/src/protocol/coach/models/puzzle_home.dart'
+    as _icvk2k4g;
 import 'package:mrchesscoach_client/src/protocol/coach/models/puzzle_info.dart'
     as _iud34qwb;
 import 'package:mrchesscoach_client/src/protocol/coach/models/puzzle_move_result.dart'
@@ -46,12 +54,91 @@ import 'package:mrchesscoach_client/src/protocol/coach/models/puzzle_theme.dart'
     as _ifkuowcx;
 import 'package:mrchesscoach_client/src/protocol/coach/models/threat_insight.dart'
     as _ih497wwc;
+import 'package:mrchesscoach_client/src/protocol/play/models/invite_info.dart'
+    as _i8a3bh0o;
+import 'package:mrchesscoach_client/src/protocol/play/models/match_event.dart'
+    as _inv5xmea;
+import 'package:mrchesscoach_client/src/protocol/play/models/match_message.dart'
+    as _i5sa0svk;
+import 'package:mrchesscoach_client/src/protocol/play/models/match_view.dart'
+    as _ioxd5980;
+import 'package:mrchesscoach_client/src/protocol/play/models/play_home.dart'
+    as _ik8vnlll;
+import 'package:mrchesscoach_client/src/protocol/play/models/tempo.dart'
+    as _iy0hhawo;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'protocol.dart' as _il2as5qe;
+
+/// Who is playing, and what happens to a guest's progress at the sign-in.
+/// {@category Endpoint}
+class EndpointAccount extends _isc.EndpointRef {
+  EndpointAccount(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'account';
+
+  _ida.Future<_ibhv09bx.AccountInfo> me() =>
+      caller.callServerEndpoint<_ibhv09bx.AccountInfo>(
+        'account',
+        'me',
+        {},
+      );
+
+  /// A one-time secret that a guest asks for before signing in. After the
+  /// sign-in, [claimGuest] moves the guest's progress to the account.
+  _ida.Future<String?> guestTicket() => caller.callServerEndpoint<String?>(
+    'account',
+    'guestTicket',
+    {},
+  );
+
+  _ida.Future<bool> claimGuest(String ticket) =>
+      caller.callServerEndpoint<bool>(
+        'account',
+        'claimGuest',
+        {'ticket': ticket},
+      );
+
+  /// Sets the name that other players see.
+  _ida.Future<_ibhv09bx.AccountInfo> setName(String name) =>
+      caller.callServerEndpoint<_ibhv09bx.AccountInfo>(
+        'account',
+        'setName',
+        {'name': name},
+      );
+
+  /// Deletes the account with everything in it.
+  _ida.Future<void> delete() => caller.callServerEndpoint<void>(
+    'account',
+    'delete',
+    {},
+  );
+}
+
+/// Lets the app start without a sign-in: a guest gets a user of their own.
+/// {@category Endpoint}
+class EndpointAnonymousIdp extends _iaic.EndpointAnonymousIdpBase {
+  EndpointAnonymousIdp(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'anonymousIdp';
+
+  /// Creates a new anonymous account and returns its session.
+  ///
+  /// Invokes the [AnonymousIdp.beforeAnonymousAccount] callback if configured,
+  /// which may prevent account creation if the endpoint is protected.
+  @override
+  _ida.Future<_iacc.AuthSuccess> login({String? token}) =>
+      caller.callServerEndpoint<_iacc.AuthSuccess>(
+        'anonymousIdp',
+        'login',
+        {'token': token},
+      );
+}
 
 /// By extending [EmailOtpIdpBaseEndpoint], the email identity provider
 /// endpoints, including the passwordless sign-in with one-time passwords, are
@@ -438,6 +525,21 @@ class EndpointGame extends _isc.EndpointRef {
         {},
       );
 
+  /// The strengths of the coach the player has beaten without help or undo.
+  _ida.Future<List<_iu01xabs.CoachTrophy>> trophies() =>
+      caller.callServerEndpoint<List<_iu01xabs.CoachTrophy>>(
+        'game',
+        'trophies',
+        {},
+      );
+
+  /// The player looks at the best move after a mistake.
+  _ida.Future<void> showBest(int gameId) => caller.callServerEndpoint<void>(
+    'game',
+    'showBest',
+    {'gameId': gameId},
+  );
+
   /// One of the user's games.
   _ida.Future<_i0ghl5l0.ChessGame> getGame(int gameId) =>
       caller.callServerEndpoint<_i0ghl5l0.ChessGame>(
@@ -636,7 +738,7 @@ class EndpointLearn extends _isc.EndpointRef {
       );
 
   /// Starts a lesson: a game from the lesson's position against
-  /// full-strength Stockfish.
+  /// the coach at full strength.
   _ida.Future<_i0ghl5l0.ChessGame> startLesson(String id) =>
       caller.callServerEndpoint<_i0ghl5l0.ChessGame>(
         'learn',
@@ -659,6 +761,49 @@ class EndpointLearn extends _isc.EndpointRef {
         'nextPuzzle',
         {'setKey': setKey},
       );
+
+  /// What the puzzle menu shows.
+  _ida.Future<_icvk2k4g.PuzzleHome> puzzleHome() =>
+      caller.callServerEndpoint<_icvk2k4g.PuzzleHome>(
+        'learn',
+        'puzzleHome',
+        {},
+      );
+
+  /// A level on the ladder of checkmates in [mateIn]. Solved levels can be
+  /// played again, and the first one after them.
+  _ida.Future<_iud34qwb.PuzzleInfo> mateLevel(
+    int mateIn,
+    int level,
+  ) => caller.callServerEndpoint<_iud34qwb.PuzzleInfo>(
+    'learn',
+    'mateLevel',
+    {
+      'mateIn': mateIn,
+      'level': level,
+    },
+  );
+
+  /// The puzzle of the day, the same for everyone.
+  _ida.Future<_iud34qwb.PuzzleInfo> dailyPuzzle() =>
+      caller.callServerEndpoint<_iud34qwb.PuzzleInfo>(
+        'learn',
+        'dailyPuzzle',
+        {},
+      );
+
+  /// Helps with the current puzzle: first the piece to move, then the move.
+  _ida.Future<_ipcg2257.PuzzleHint> puzzleHint(
+    String puzzleId,
+    bool wholeMove,
+  ) => caller.callServerEndpoint<_ipcg2257.PuzzleHint>(
+    'learn',
+    'puzzleHint',
+    {
+      'puzzleId': puzzleId,
+      'wholeMove': wholeMove,
+    },
+  );
 
   /// Checks the solver's move in the current puzzle.
   _ida.Future<_iq7es88f.PuzzleMoveResult> puzzleMove(
@@ -720,6 +865,174 @@ class EndpointProgress extends _isc.EndpointRef {
       );
 }
 
+/// Games against other players. Needs an account; only [inviteInfo] also
+/// answers guests, so that a friend sees who is asking before signing in.
+/// {@category Endpoint}
+class EndpointPlay extends _isc.EndpointRef {
+  EndpointPlay(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'play';
+
+  _ida.Future<_i8a3bh0o.InviteInfo?> inviteInfo(String code) =>
+      caller.callServerEndpoint<_i8a3bh0o.InviteInfo?>(
+        'play',
+        'inviteInfo',
+        {'code': code},
+      );
+
+  /// Creates an invitation. Without a [color] it is drawn.
+  _ida.Future<_ioxd5980.MatchView> invite(
+    _iy0hhawo.Tempo tempo,
+    bool rated,
+    _itisbljg.PlayerColor? color,
+  ) => caller.callServerEndpoint<_ioxd5980.MatchView>(
+    'play',
+    'invite',
+    {
+      'tempo': tempo,
+      'rated': rated,
+      'color': color,
+    },
+  );
+
+  _ida.Future<_ioxd5980.MatchView> acceptInvite(String code) =>
+      caller.callServerEndpoint<_ioxd5980.MatchView>(
+        'play',
+        'acceptInvite',
+        {'code': code},
+      );
+
+  /// Looks for an opponent of similar strength. Call it every two seconds
+  /// until it returns the id of a game.
+  _ida.Future<int?> seek(_iy0hhawo.Tempo tempo) =>
+      caller.callServerEndpoint<int?>(
+        'play',
+        'seek',
+        {'tempo': tempo},
+      );
+
+  _ida.Future<void> cancelSeek() => caller.callServerEndpoint<void>(
+    'play',
+    'cancelSeek',
+    {},
+  );
+
+  _ida.Future<_ioxd5980.MatchView> move(
+    int matchId,
+    String uci,
+  ) => caller.callServerEndpoint<_ioxd5980.MatchView>(
+    'play',
+    'move',
+    {
+      'matchId': matchId,
+      'uci': uci,
+    },
+  );
+
+  /// Resigns, or withdraws an invitation nobody has accepted.
+  _ida.Future<_ioxd5980.MatchView> resign(int matchId) =>
+      caller.callServerEndpoint<_ioxd5980.MatchView>(
+        'play',
+        'resign',
+        {'matchId': matchId},
+      );
+
+  /// Offers a draw or accepts one; with [accept] false, declines it.
+  _ida.Future<_ioxd5980.MatchView> draw(
+    int matchId,
+    bool accept,
+  ) => caller.callServerEndpoint<_ioxd5980.MatchView>(
+    'play',
+    'draw',
+    {
+      'matchId': matchId,
+      'accept': accept,
+    },
+  );
+
+  _ida.Future<_ioxd5980.MatchView> rematch(int matchId) =>
+      caller.callServerEndpoint<_ioxd5980.MatchView>(
+        'play',
+        'rematch',
+        {'matchId': matchId},
+      );
+
+  _ida.Future<_i5sa0svk.MatchMessage> react(
+    int matchId,
+    String reaction,
+  ) => caller.callServerEndpoint<_i5sa0svk.MatchMessage>(
+    'play',
+    'react',
+    {
+      'matchId': matchId,
+      'reaction': reaction,
+    },
+  );
+
+  _ida.Future<_i5sa0svk.MatchMessage> chat(
+    int matchId,
+    String text,
+  ) => caller.callServerEndpoint<_i5sa0svk.MatchMessage>(
+    'play',
+    'chat',
+    {
+      'matchId': matchId,
+      'text': text,
+    },
+  );
+
+  /// Reports the opponent, and blocks them.
+  _ida.Future<void> report(
+    int matchId,
+    String reason,
+  ) => caller.callServerEndpoint<void>(
+    'play',
+    'report',
+    {
+      'matchId': matchId,
+      'reason': reason,
+    },
+  );
+
+  _ida.Future<void> block(int matchId) => caller.callServerEndpoint<void>(
+    'play',
+    'block',
+    {'matchId': matchId},
+  );
+
+  _ida.Future<_ik8vnlll.PlayHome> home() =>
+      caller.callServerEndpoint<_ik8vnlll.PlayHome>(
+        'play',
+        'home',
+        {},
+      );
+
+  /// The game as it is now, and everything that happens in it.
+  _ida.Stream<_inv5xmea.MatchEvent> watch(int matchId) =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_inv5xmea.MatchEvent>,
+        _inv5xmea.MatchEvent
+      >(
+        'play',
+        'watch',
+        {'matchId': matchId},
+        {},
+      );
+
+  /// The player's games, again whenever one of them changes.
+  _ida.Stream<_ik8vnlll.PlayHome> watchHome() =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_ik8vnlll.PlayHome>,
+        _ik8vnlll.PlayHome
+      >(
+        'play',
+        'watchHome',
+        {},
+        {},
+      );
+}
+
 class Modules {
   Modules(Client client) : _client = client;
 
@@ -758,6 +1071,10 @@ class Client extends _isc.ServerpodClientShared {
          httpClientOverride: httpClientOverride,
        );
 
+  late final EndpointAccount account = EndpointAccount(this);
+
+  late final EndpointAnonymousIdp anonymousIdp = EndpointAnonymousIdp(this);
+
   late final EndpointEmailIdp emailIdp = EndpointEmailIdp(this);
 
   late final EndpointJwtRefresh jwtRefresh = EndpointJwtRefresh(this);
@@ -770,16 +1087,21 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointProgress progress = EndpointProgress(this);
 
+  late final EndpointPlay play = EndpointPlay(this);
+
   late final Modules modules = Modules(this);
 
   @override
   Map<String, _isc.EndpointRef> get endpointRefLookup => {
+    'account': account,
+    'anonymousIdp': anonymousIdp,
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
     'game': game,
     'coach': coach,
     'learn': learn,
     'progress': progress,
+    'play': play,
   };
 
   @override

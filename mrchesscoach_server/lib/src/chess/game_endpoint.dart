@@ -80,6 +80,17 @@ class GameEndpoint extends Endpoint {
     );
   }
 
+  /// The strengths of the coach the player has beaten without help or undo.
+  Future<List<CoachTrophy>> trophies(Session session) => CoachTrophy.db.find(
+    session,
+    where: (t) => t.userId.equals(session.authenticated!.authUserId),
+    orderBy: (t) => t.level,
+  );
+
+  /// The player looks at the best move after a mistake.
+  Future<void> showBest(Session session, int gameId) =>
+      markHelp(session, gameId);
+
   /// One of the user's games.
   Future<ChessGame> getGame(Session session, int gameId) async =>
       present(await load(session, gameId));
@@ -325,8 +336,29 @@ class GameEndpoint extends Endpoint {
     return game;
   }
 
+  /// Remembers that the player got help, which costs the trophy.
+  static Future<void> markHelp(Session session, int gameId) => locked(
+    gameId,
+    () async {
+      final game = await load(session, gameId);
+      if (game.helpUsed || game.status != GameStatus.active) return;
+      await ChessGame.db.updateRow(session, game.copyWith(helpUsed: true));
+    },
+  );
+
+  /// Whether winning [game] is worth a trophy: a whole game, played without
+  /// help and without taking anything back.
+  static bool countsForTrophy(ChessGame game) =>
+      game.startFen == null &&
+      game.lessonId == null &&
+      game.hintsUsed == 0 &&
+      game.takebacks == 0 &&
+      game.retries == 0 &&
+      !game.helpUsed;
+
   /// Adds the player's legal moves when it is their turn.
-  static ChessGame present(ChessGame game) {
+  static ChessGame present(ChessGame stored) {
+    final game = stored.copyWith(trophyPossible: countsForTrophy(stored));
     if (game.status != GameStatus.active || game.awaitingDecision) return game;
     final replay = ReplayedGame.fromMoves(game.moves, startFen: game.startFen);
     if (replay.turn != _side(game.playerColor)) return game;
@@ -374,10 +406,12 @@ class GameEndpoint extends Endpoint {
       session,
       updated.copyWith(analysisCache: coach.encodeCache(plies)),
     );
+    var trophyWon = false;
     if (saved.status != GameStatus.active) {
-      await _recordFinish(session, saved);
+      trophyWon = await _recordFinish(session, saved);
     }
     return saved.copyWith(
+      trophyWon: trophyWon,
       lastFeedback: playerFeedback,
       opponentFeedback: opponentFeedback,
     );
@@ -413,23 +447,43 @@ class GameEndpoint extends Endpoint {
     };
   }
 
-  static Future<void> _recordFinish(Session session, ChessGame game) async {
+  /// Counts the result. Returns whether it brought a new trophy.
+  static Future<bool> _recordFinish(Session session, ChessGame game) async {
     await StatsService.touch(session, game.userId!);
     final lessonId = game.lessonId;
     final lesson = lessonById(lessonId);
-    if (lessonId == null || lesson == null) return;
-    final success =
-        game.status == GameStatus.playerWon ||
-        (lesson.goal == LessonGoal.draw && game.status == GameStatus.draw);
-    if (success) {
-      await StatsService.lessonProgress(
-        session,
-        game.userId!,
-        lessonId: lessonId,
-        kind: 'lesson',
-        completed: true,
-      );
+    if (lessonId != null && lesson != null) {
+      final success =
+          game.status == GameStatus.playerWon ||
+          (lesson.goal == LessonGoal.draw && game.status == GameStatus.draw);
+      if (success) {
+        await StatsService.lessonProgress(
+          session,
+          game.userId!,
+          lessonId: lessonId,
+          kind: 'lesson',
+          completed: true,
+        );
+      }
     }
+    if (game.status != GameStatus.playerWon || !countsForTrophy(game)) {
+      return false;
+    }
+    final before = await CoachTrophy.db.findFirstRow(
+      session,
+      where: (t) => t.userId.equals(game.userId) & t.level.equals(game.level),
+    );
+    if (before != null) return false;
+    await CoachTrophy.db.insertRow(
+      session,
+      CoachTrophy(
+        userId: game.userId,
+        level: game.level,
+        gameId: game.id!,
+        moves: (game.moves.length + 1) ~/ 2,
+      ),
+    );
+    return true;
   }
 
   static Future<ChessGame> _save(Session session, ChessGame game) async =>

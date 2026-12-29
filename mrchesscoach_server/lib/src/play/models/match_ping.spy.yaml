@@ -1,0 +1,6 @@
+### Tells the servers that a game or someone's list of games changed.
+class: MatchPing
+serverOnly: true
+fields:
+  matchId: int
+  messageId: int?

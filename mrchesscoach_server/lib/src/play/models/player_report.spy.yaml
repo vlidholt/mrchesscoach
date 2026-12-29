@@ -1,0 +1,15 @@
+### A report about what a player wrote or how they behaved, with the last
+### messages of the game, so that it can be judged later.
+class: PlayerReport
+table: player_report
+serverOnly: true
+fields:
+  reporterId: UuidValue
+  reportedId: UuidValue
+  matchId: int
+  reason: String
+  messages: List<String>
+  createdAt: DateTime, default=now
+indexes:
+  player_report_idx:
+    fields: reportedId

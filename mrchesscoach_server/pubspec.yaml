@@ -9,6 +9,10 @@ environment:
 resolution: workspace
 
 dependencies:
+  # Serverpod 4.2.0 cannot read the arrays of postgres 3.9 ("Failed to parse
+  # index definition"). Remove this line when it can.
+  postgres: '>=3.8.0 <3.9.0'
+  crypto: ^3.0.8
   dartantic_ai: ^3.4.2
   dartchess: ^0.15.1
   serverpod: 4.2.0
@@ -65,4 +69,5 @@ serverpod:
       path: ../mrchesscoach_flutter
       displayName: "Mrchesscoach app"
       auto_launch: true
+      device: macos
       target: lib/driver.dart

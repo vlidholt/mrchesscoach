@@ -1,9 +1,11 @@
 import 'dart:io';
 
 import 'package:serverpod_auth_idp_server/core.dart';
+import 'package:serverpod_auth_idp_server/providers/anonymous.dart';
 import 'package:serverpod_auth_idp_server/providers/email.dart';
 import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 
+import 'src/account/account_service.dart';
 import 'src/cache_busting.dart';
 import 'src/generated/serverpod.dart';
 import 'src/web/routes/app_config_route.dart';
@@ -30,9 +32,15 @@ void run(List<String> args) async {
       // service. If you want to use a custom provider for sending emails, use
       // `EmailIdpConfigFromPasswords`.
       ServerpodCloudEmailIdpConfig(
-        appDisplayName: 'mrchesscoach',
+        appDisplayName: 'Mr. Chess Coach',
       ),
+      // Nobody has to sign in to play the coach: guests get a user of their
+      // own, and their progress moves along when they sign in later.
+      const AnonymousIdpConfig(),
     ],
+    accountMergeConfig: const AccountMergeConfig(
+      applicationMergeHandler: AccountService.mergeData,
+    ),
   );
 
   // Serve all files in the web/static relative directory under /web.

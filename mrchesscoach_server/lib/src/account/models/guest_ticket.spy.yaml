@@ -1,0 +1,17 @@
+### Lets someone who signs in bring along what they did as a guest. Only the
+### guest gets the secret, and it works once.
+class: GuestTicket
+table: guest_ticket
+serverOnly: true
+fields:
+  ### SHA-256 of the secret.
+  secretHash: String
+  guestId: UuidValue
+  createdAt: DateTime, default=now
+indexes:
+  guest_ticket_secret_idx:
+    fields: secretHash
+    unique: true
+  guest_ticket_guest_idx:
+    fields: guestId
+    unique: true

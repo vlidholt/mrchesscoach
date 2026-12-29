@@ -13,3 +13,5 @@ fields:
   ratingBefore: int
   ratingAfter: int
   streak: int
+  ### Stars earned, when solved: 3 at the first try without a hint.
+  stars: int?
