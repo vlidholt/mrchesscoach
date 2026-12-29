@@ -17,7 +17,7 @@ export 'coach_avatar.dart';
 CoachMood gameMood(GameController c) {
   if (c.isOver) {
     return switch (c.game.status) {
-      GameStatus.playerWon => CoachMood.happy,
+      GameStatus.playerWon => CoachMood.laughing,
       GameStatus.computerWon => CoachMood.happy,
       _ => CoachMood.neutral,
     };
@@ -28,7 +28,8 @@ CoachMood gameMood(GameController c) {
   }
   if (c.awaitingDecision && feedback != null) {
     return switch (feedback.classification) {
-      MoveClass.blunder || MoveClass.miss => CoachMood.surprised,
+      MoveClass.blunder => CoachMood.wince,
+      MoveClass.miss => CoachMood.surprised,
       _ => CoachMood.thoughtful,
     };
   }
@@ -41,7 +42,8 @@ CoachMood gameMood(GameController c) {
   if (feedback == null) return CoachMood.happy;
   return switch (feedback.classification) {
     MoveClass.brilliant => CoachMood.surprised,
-    MoveClass.great || MoveClass.best || MoveClass.excellent => CoachMood.happy,
+    MoveClass.great => CoachMood.proud,
+    MoveClass.best || MoveClass.excellent => CoachMood.happy,
     MoveClass.good || MoveClass.book => CoachMood.neutral,
     _ => CoachMood.thoughtful,
   };
@@ -66,12 +68,14 @@ class GameCoachChat extends StatelessWidget {
     super.key,
     required this.controller,
     this.lessonTips = const [],
-    this.avatarSize = 56,
+    this.sink = 0,
   });
 
   final GameController controller;
   final List<String> lessonTips;
-  final double avatarSize;
+
+  /// See [CoachChat.sink].
+  final double sink;
 
   @override
   Widget build(BuildContext context) {
@@ -80,8 +84,7 @@ class GameCoachChat extends StatelessWidget {
       lines: _lines(c),
       mood: gameMood(c),
       accent: gameAccent(c),
-      avatarSize: avatarSize,
-      lively: true,
+      sink: sink,
       speaking:
           c.awaitingDecision ||
           c.hint != null ||

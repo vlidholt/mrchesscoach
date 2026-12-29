@@ -128,7 +128,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    for (final asset in [...allBoardAssets, ...coachAssets]) {
+    for (final asset in allBoardAssets) {
       precacheImage(AssetImage(asset), context);
     }
   }
@@ -170,7 +170,6 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
   Future<void> _newGame() async {
     if (_levels.isEmpty) return;
-    final wide = MediaQuery.sizeOf(context).width >= Breakpoints.tablet;
     final sheet = NewGameSheet(
       levels: _levels,
       level: _level,
@@ -182,23 +181,30 @@ class _LobbyScreenState extends State<LobbyScreen> {
     final choice = await showDialog<NewGameChoice>(
       context: context,
       barrierColor: Palette.veil,
-      builder: (_) => Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        alignment: wide ? Alignment.center : Alignment.bottomCenter,
-        insetPadding: EdgeInsets.all(wide ? 24 : 8),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: SingleChildScrollView(
-            child: Stack(
-              children: [
-                sheet,
-                const Positioned(top: 4, right: 4, child: CloseStone()),
-              ],
+      builder: (context) {
+        final size = MediaQuery.sizeOf(context);
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          alignment: size.width >= Breakpoints.tablet
+              ? Alignment.center
+              : Alignment.bottomCenter,
+          insetPadding: const EdgeInsets.all(8),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: size.height < 480 ? 760 : 480,
+            ),
+            child: SingleChildScrollView(
+              child: Stack(
+                children: [
+                  sheet,
+                  const Positioned(top: 4, right: 4, child: CloseStone()),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
     if (choice == null || !mounted) return;
     setState(() {

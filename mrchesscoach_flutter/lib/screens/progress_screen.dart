@@ -1316,8 +1316,7 @@ class _CountUp extends StatelessWidget {
       tween: Tween(begin: 0, end: value),
       duration: const Duration(milliseconds: 1100),
       curve: Curves.easeOutCubic,
-      builder: (context, v, _) =>
-          Text(v.toStringAsFixed(0), style: style),
+      builder: (context, v, _) => Text(v.toStringAsFixed(0), style: style),
     );
   }
 }

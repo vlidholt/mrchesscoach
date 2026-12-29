@@ -746,14 +746,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                     10,
                                     2,
                                   ),
-                                  child: LayoutBuilder(
-                                    builder: (context, chat) => _coachChat(
-                                      avatarSize: (chat.maxHeight * 0.7).clamp(
-                                        58.0,
-                                        tablet ? 160.0 : 110.0,
-                                      ),
-                                    ),
-                                  ),
+                                  child: _coachChat(),
                                 ),
                               ),
                             ),
@@ -924,7 +917,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       children: [
         Expanded(
           flex: 6,
-          child: _coachChat(avatarSize: roomy ? 76 : 56),
+          child: _coachChat(),
         ),
         if (roomy) ...[
           if (_keyIndexes.isNotEmpty) ...[
@@ -939,7 +932,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           const SizedBox(height: 4),
           Row(
             children: [
-              Text('MOVES', style: Typo.label()),
+              Text('Moves', style: Typo.plain(17, color: Palette.gold)),
               const Spacer(),
               StepButton(
                 icon: FluentIcons.arrow_previous_24_filled,
@@ -1336,14 +1329,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
   // ---------------------------------------------------------------------------
   // Coach
 
-  Widget _coachChat({required double avatarSize}) {
+  Widget _coachChat() {
     final i = _selected;
     final a = i >= 0 ? _analysis(i) : null;
     return CoachChat(
       lines: _lines(),
       mood: _mood(),
       accent: a?.classification.color ?? Palette.gold,
-      avatarSize: avatarSize,
       speaking: _explaining.contains(i) || _fresh.contains(i),
     );
   }

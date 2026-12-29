@@ -406,7 +406,6 @@ class _GameScreenState extends State<GameScreen> {
       width - (tablet ? 24 : 0),
       c.maxHeight - fixed - chatMin,
     ).clamp(200.0, 860.0);
-    final talk = c.maxHeight - fixed - boardHeight(boardSize);
     return Center(
       child: SizedBox(
         width: width,
@@ -423,11 +422,11 @@ class _GameScreenState extends State<GameScreen> {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: GameCoachChat(
                   controller: _controller,
                   lessonTips: widget.lesson?.tips ?? const [],
-                  avatarSize: (talk * 0.62).clamp(64.0, tablet ? 170.0 : 112.0),
+                  sink: boardSize * 0.025,
                 ),
               ),
             ),
@@ -462,7 +461,7 @@ class _GameScreenState extends State<GameScreen> {
     final low = c.maxHeight < 520;
     final side = low
         ? (c.maxWidth * 0.42).clamp(280.0, 400.0)
-        : (c.maxWidth * 0.32).clamp(340.0, 480.0);
+        : (c.maxWidth * 0.34).clamp(350.0, 540.0);
     const evalWidth = 18.0;
     final topBar = low ? 0.0 : 64.0;
     final material = low ? 0.0 : 30.0;
@@ -526,7 +525,6 @@ class _GameScreenState extends State<GameScreen> {
         child: GameCoachChat(
           controller: _controller,
           lessonTips: widget.lesson?.tips ?? const [],
-          avatarSize: 72,
         ),
       ),
       MoveStrip(
@@ -549,11 +547,10 @@ class _GameScreenState extends State<GameScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            flex: 6,
+            flex: 9,
             child: GameCoachChat(
               controller: c,
               lessonTips: widget.lesson?.tips ?? const [],
-              avatarSize: 132,
             ),
           ),
           const SizedBox(height: 10),
@@ -564,7 +561,7 @@ class _GameScreenState extends State<GameScreen> {
           const SizedBox(height: 8),
           Row(
             children: [
-              Text('MOVES', style: Typo.label()),
+              Text('Moves', style: Typo.plain(17, color: Palette.gold)),
               const Spacer(),
               StepButton(
                 icon: FluentIcons.chevron_left_24_filled,

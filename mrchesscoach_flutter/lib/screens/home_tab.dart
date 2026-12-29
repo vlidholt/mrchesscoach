@@ -246,6 +246,12 @@ class _MatchBar extends StatelessWidget {
 class CoachHero extends StatelessWidget {
   const CoachHero({super.key});
 
+  static const _still = Image(
+    image: AssetImage('assets/images/coach/armchair.webp'),
+    fit: BoxFit.contain,
+    filterQuality: FilterQuality.medium,
+  );
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
@@ -282,12 +288,19 @@ class CoachHero extends StatelessWidget {
             duration: const Duration(milliseconds: 900),
             offset: const Offset(0, 30),
             scale: 0.94,
-            child: Image.asset(
-              'assets/images/coach/armchair.webp',
-              width: side,
-              height: side,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
+            child: SizedBox.square(
+              dimension: side,
+              child: MediaQuery.disableAnimationsOf(context)
+                  ? _still
+                  // The film begins in the pose of the still.
+                  : Image.asset(
+                      'assets/images/coach/armchair_idle.webp',
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                      gaplessPlayback: true,
+                      frameBuilder: (context, film, frame, _) =>
+                          frame == null ? _still : film,
+                    ),
             ),
           ),
         ],

@@ -980,15 +980,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                 delay: const Duration(milliseconds: 90),
                 offset: const Offset(-24, 0),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 10, 2),
-                  child: LayoutBuilder(
-                    builder: (context, chat) => _coachChat(
-                      avatarSize: (chat.maxHeight * 0.62).clamp(
-                        54.0,
-                        tablet ? 130.0 : 96.0,
-                      ),
-                    ),
-                  ),
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+                  child: _coachChat(),
                 ),
               ),
             ),
@@ -1075,7 +1068,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             _infoStrip(height: 40, flame: true),
             const SizedBox(height: 8),
           ],
-          Expanded(child: _coachChat(avatarSize: tall ? 76 : 56)),
+          Expanded(child: _coachChat()),
           const SizedBox(height: 6),
           _bottomBar(tall ? 78 : 62),
         ],
@@ -1170,7 +1163,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     );
   }
 
-  Widget _coachChat({required double avatarSize}) {
+  Widget _coachChat() {
     final thinking = switch (_phase) {
       _Phase.loading =>
         _mistakes ? 'Finding a moment from your games' : 'Picking one for you',
@@ -1178,7 +1171,6 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       _ => _explaining ? 'Let me explain' : null,
     };
     return CoachChat(
-      avatarSize: avatarSize,
       mood: _mood,
       accent: _accent,
       speaking:

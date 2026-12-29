@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
@@ -59,9 +57,8 @@ class _NewGameSheetState extends State<NewGameSheet> {
   PageController get _pages => _controller!;
 
   /// One card per page, sized so the neighbours peek in at any width.
-  PageController _pagesFor(double width) {
-    final fraction = ((_LevelCard.height / _LevelCard.aspect + 16) / width)
-        .clamp(0.2, 1.0);
+  PageController _pagesFor(double width, double card) {
+    final fraction = ((card * _LevelCard.shape + 10) / width).clamp(0.2, 1.0);
     final old = _controller;
     if (old != null && (old.viewportFraction - fraction).abs() < 0.01) {
       return old;
@@ -94,156 +91,187 @@ class _NewGameSheetState extends State<NewGameSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final levels = widget.levels;
+    final size = MediaQuery.sizeOf(context);
+    final low = size.height < 480;
+    final card = low
+        ? 170.0
+        : ((size.height - 420) * 0.9).clamp(176.0, 236.0).toDouble();
     return Panel(
-      padding: const EdgeInsets.fromLTRB(4, 18, 4, 20),
+      padding: const EdgeInsets.fromLTRB(6, 18, 6, 18),
       child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 44),
-              child: TitleText('How strong should I play?', size: 27),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              height: _LevelCard.height + 8,
-              child: Row(
-                children: [
-                  StepArrow(
-                    icon: FluentIcons.chevron_left_24_filled,
-                    onTap: _level > 0 ? () => _go(_level - 1) : null,
-                  ),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        final pages = _pagesFor(box.maxWidth);
-                        return PageView.builder(
-                          controller: pages,
-                          itemCount: levels.length,
-                          onPageChanged: (i) => setState(() => _level = i),
-                          itemBuilder: (context, i) => AnimatedBuilder(
-                            animation: pages,
-                            builder: (context, child) {
-                              final page =
-                                  pages.hasClients &&
-                                      pages.position.haveDimensions
-                                  ? pages.page ?? _level.toDouble()
-                                  : _level.toDouble();
-                              final d = (page - i).abs().clamp(0.0, 1.0);
-                              return Opacity(
-                                opacity: 1 - d * 0.45,
-                                child: Transform.scale(
-                                  scale: 1 - d * 0.12,
-                                  child: child,
-                                ),
-                              );
-                            },
-                            child: GestureDetector(
-                              onTap: () => _go(i),
-                              child: Center(
-                                child: _LevelCard(
-                                  level: levels[i],
-                                  count: levels.length,
-                                  selected: i == _level,
-                                  beaten: widget.trophies.contains(
-                                    levels[i].index,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  StepArrow(
-                    icon: FluentIcons.chevron_right_24_filled,
-                    onTap: _level < levels.length - 1
-                        ? () => _go(_level + 1)
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                child: Text(
-                  levels[_level].description,
-                  key: ValueKey(_level),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: Typo.body(13, color: Palette.parchment),
-                ),
+              padding: EdgeInsets.symmetric(horizontal: 48),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: TitleText('How strong should I be?', size: 26),
               ),
             ),
             const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
+            if (low)
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      for (final choice in ColorChoice.values) ...[
-                        Expanded(
-                          child: _ColorTile(
-                            choice: choice,
-                            selected: _color == choice,
-                            onTap: () => setState(() => _color = choice),
-                          ),
-                        ),
-                        if (choice != ColorChoice.values.last)
-                          const SizedBox(width: 10),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _CoachToggle(
-                    value: _coach,
-                    onChanged: (v) => setState(() => _coach = v),
-                  ),
-                  const SizedBox(height: 16),
-                  Builder(
-                    builder: (context) => SizedBox(
-                      width: double.infinity,
-                      child: Center(
-                        child: GameButton.play(
-                          onPressed: () {
-                            final box =
-                                context.findRenderObject() as RenderBox?;
-                            Navigator.of(context).pop<NewGameChoice>((
-                              level: levels[_level].index,
-                              color: _color,
-                              coach: _coach,
-                              origin: box?.localToGlobal(
-                                box.size.center(Offset.zero),
-                              ),
-                            ));
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (widget.abandons) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'Your unfinished game will be abandoned.',
-                      style: Typo.body(12, color: Palette.muted),
-                    ),
-                  ],
+                  Expanded(child: _strengths(card)),
+                  Expanded(child: _choices(tile: 78)),
                 ],
-              ),
-            ),
+              )
+            else ...[
+              _strengths(card),
+              const SizedBox(height: 14),
+              _choices(tile: 88),
+            ],
           ],
         ),
       ),
     );
   }
+
+  Widget _strengths(double card) {
+    final levels = widget.levels;
+    final level = levels[_level];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: card + 12,
+          child: Row(
+            children: [
+              StepArrow(
+                icon: FluentIcons.chevron_left_24_filled,
+                onTap: _level > 0 ? () => _go(_level - 1) : null,
+              ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final pages = _pagesFor(box.maxWidth, card);
+                    return ShaderMask(
+                      // The neighbours fade out at the edges.
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (rect) => const LinearGradient(
+                        colors: [
+                          Color(0x00000000),
+                          Color(0xFF000000),
+                          Color(0xFF000000),
+                          Color(0x00000000),
+                        ],
+                        stops: [0, 0.14, 0.86, 1],
+                      ).createShader(rect),
+                      child: PageView.builder(
+                        controller: pages,
+                        itemCount: levels.length,
+                        onPageChanged: (i) => setState(() => _level = i),
+                        itemBuilder: (context, i) => AnimatedBuilder(
+                          animation: pages,
+                          builder: (context, child) {
+                            final page =
+                                pages.hasClients &&
+                                    pages.position.haveDimensions
+                                ? pages.page ?? _level.toDouble()
+                                : _level.toDouble();
+                            final d = (page - i).abs().clamp(0.0, 1.0);
+                            return Opacity(
+                              opacity: 1 - d * 0.4,
+                              child: Transform.scale(
+                                scale: 1 - d * 0.12,
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: GestureDetector(
+                            onTap: () => _go(i),
+                            child: Center(
+                              child: _LevelCard(
+                                level: levels[i],
+                                height: card,
+                                selected: i == _level,
+                                beaten: widget.trophies.contains(
+                                  levels[i].index,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              StepArrow(
+                icon: FluentIcons.chevron_right_24_filled,
+                onTap: _level < levels.length - 1
+                    ? () => _go(_level + 1)
+                    : null,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text(
+            level.description,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: Typo.body(15, color: Palette.parchment),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _choices({required double tile}) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            for (final choice in ColorChoice.values) ...[
+              if (choice != ColorChoice.values.first) const SizedBox(width: 8),
+              Expanded(
+                child: _ColorTile(
+                  choice: choice,
+                  selected: _color == choice,
+                  height: tile,
+                  onTap: () => setState(() => _color = choice),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 8),
+        _CoachToggle(
+          value: _coach,
+          onChanged: (v) => setState(() => _coach = v),
+        ),
+        const SizedBox(height: 14),
+        Builder(
+          builder: (context) => GameButton.play(
+            onPressed: () {
+              final box = context.findRenderObject() as RenderBox?;
+              Navigator.of(context).pop<NewGameChoice>((
+                level: widget.levels[_level].index,
+                color: _color,
+                coach: _coach,
+                origin: box?.localToGlobal(box.size.center(Offset.zero)),
+              ));
+            },
+          ),
+        ),
+        if (widget.abandons) ...[
+          const SizedBox(height: 6),
+          Text(
+            'This ends your unfinished game.',
+            style: Typo.body(14, color: Palette.parchment),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 /// A ‹ or › arrow beside a carousel.
@@ -273,49 +301,22 @@ class StepArrow extends StatelessWidget {
   }
 }
 
-/// A level as a playing card: tinted in the level's colour, with a piece
-/// from a pawn (Novice) up to the black king (Grandmaster).
+/// A strength of the coach and the trophy for beating it.
 class _LevelCard extends StatelessWidget {
   const _LevelCard({
     required this.level,
-    required this.count,
     required this.selected,
     required this.beaten,
+    required this.height,
   });
 
-  static const height = 190.0;
-
-  /// Height over width.
-  static const aspect = 1.42;
+  /// Width over height.
+  static const shape = 0.7;
 
   final ChessLevel level;
-  final int count;
   final bool selected;
   final bool beaten;
-
-  static const _accents = [
-    Color(0xFF7FD08A), // Novice: green
-    Color(0xFF4FC7B5), // Beginner: teal
-    Color(0xFF5AA9E6), // Casual: blue
-    Color(0xFF8C8CF0), // Club player: indigo
-    Color(0xFFC07CE8), // Advanced: violet
-    Color(0xFFF08A5D), // Expert: orange
-    Color(0xFFE5524B), // Master: red
-    Color(0xFFFFC94A), // Grandmaster: gold
-  ];
-
-  static const _pieces = [
-    (Side.white, Role.pawn),
-    (Side.white, Role.knight),
-    (Side.white, Role.bishop),
-    (Side.white, Role.rook),
-    (Side.white, Role.queen),
-    (Side.white, Role.king),
-    (Side.black, Role.queen),
-    (Side.black, Role.king),
-  ];
-
-  static const _base = Color(0xFF14110D);
+  final double height;
 
   static String _thousands(int n) => n.toString().replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
@@ -323,161 +324,68 @@ class _LevelCard extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
-    final i = level.index.clamp(0, _accents.length - 1);
-    final accent = _accents[i];
-    final light = Color.lerp(accent, Palette.ivory, 0.35)!;
-    final (side, role) = _pieces[i];
-    const w = height / aspect;
-    final radius = BorderRadius.circular(w * 0.08);
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      width: w,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(_base, accent, 0.42)!,
-            Color.lerp(_base, accent, 0.12)!,
-            const Color(0xFF100D0A),
-          ],
-          stops: const [0, 0.5, 1],
-        ),
-        border: Border.all(
-          color: selected ? accent : accent.withValues(alpha: 0.6),
-          width: selected ? 2.2 : 1.4,
-        ),
-        boxShadow: [
-          const BoxShadow(
-            color: Color(0x88000000),
-            blurRadius: 14,
-            offset: Offset(0, 8),
-          ),
-          if (selected)
-            BoxShadow(
-              color: accent.withValues(alpha: 0.45),
-              blurRadius: 24,
-              spreadRadius: -2,
-            ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          children: [
-            // Light pooling behind the piece.
-            Align(
-              alignment: const Alignment(0, -0.32),
-              child: Container(
-                width: w * 1.24,
-                height: w * 1.24,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      accent.withValues(alpha: selected ? 0.6 : 0.4),
-                      accent.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Align(
-              alignment: const Alignment(0, -0.38),
-              child: Image.asset(
-                pieceAsset(side, role),
-                width: w * 0.6,
-                height: w * 0.6,
-              ),
-            ),
-            if (beaten)
-              Positioned(
-                right: w * 0.05,
-                top: w * 0.05,
-                child: ArtImage(
-                  'ui/trophy_${level.index + 1}',
-                  height: w * 0.3,
-                ),
-              ),
-            // Corner index, like a playing card.
-            Positioned(
-              left: w * 0.09,
-              top: w * 0.05,
-              child: Text(
-                '${level.index + 1}',
-                style: Typo.title(w * 0.24, color: light).copyWith(
-                  height: 1,
-                  shadows: const [
-                    Shadow(color: Color(0xAA000000), blurRadius: 8),
+  Widget build(BuildContext context) => SizedBox(
+    width: height * shape,
+    height: height,
+    child: Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.expand,
+      children: [
+        Plate(
+          'ui/slot_square${selected ? '_on' : ''}',
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (selected)
+                      ArtImage('ui/glow_soft', height: height * 0.62),
+                    ArtImage(
+                      'ui/trophy_${level.index + 1}',
+                      height: height * 0.54,
+                    ),
                   ],
                 ),
               ),
-            ),
-            Align(
-              alignment: const Alignment(0, 0.4),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: w * 0.07),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: GoldText(
-                    level.name,
-                    style: Typo.title(w * 0.19).copyWith(height: 1),
-                  ),
-                ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Label(level.name, size: height * 0.115),
               ),
-            ),
-            // Strength pips: one lit per level.
-            Align(
-              alignment: const Alignment(0, 0.64),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var k = 0; k < count; k++)
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: w * 0.017),
-                      child: Transform.rotate(
-                        angle: pi / 4,
-                        child: Container(
-                          width: w * 0.058,
-                          height: w * 0.058,
-                          color: k <= level.index
-                              ? light
-                              : Colors.white.withValues(alpha: 0.2),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Align(
-              alignment: const Alignment(0, 0.86),
-              child: Text(
+              SizedBox(height: height * 0.04),
+              Label(
                 _thousands(level.rating),
-                style: Typo.mono(
-                  w * 0.1,
-                  color: Palette.ivory,
-                ).copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.7),
+                size: height * 0.092,
+                color: Palette.gold,
               ),
-            ),
-          ],
+              SizedBox(height: height * 0.035),
+            ],
+          ),
         ),
-      ),
-    );
-  }
+        if (beaten)
+          Positioned(
+            top: -4,
+            right: -4,
+            child: ArtImage('ui/check', width: height * 0.2),
+          ),
+      ],
+    ),
+  );
 }
 
 class _ColorTile extends StatelessWidget {
   const _ColorTile({
     required this.choice,
     required this.selected,
+    required this.height,
     required this.onTap,
   });
 
   final ColorChoice choice;
   final bool selected;
+  final double height;
   final VoidCallback onTap;
 
   @override
@@ -487,79 +395,66 @@ class _ColorTile extends StatelessWidget {
       ColorChoice.random => 'Random',
       ColorChoice.black => 'Black',
     };
-    return Pressable(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: selected
-              ? const Color(0xFF2E2617)
-              : Colors.white.withValues(alpha: 0.025),
-          border: Border.all(
-            color: selected
-                ? Palette.gold
-                : Palette.goldDeep.withValues(alpha: 0.3),
-            width: selected ? 1.3 : 0.8,
+    Widget king(Side side, {double turn = 0, Offset shift = Offset.zero}) =>
+        Transform.translate(
+          offset: shift,
+          child: Transform.rotate(
+            angle: turn,
+            child: Image.asset(
+              pieceAsset(side, Role.king),
+              height: height * 0.52,
+            ),
           ),
-          boxShadow: [
-            if (selected)
-              BoxShadow(
-                color: Palette.goldGlow,
-                blurRadius: 18,
-                spreadRadius: -4,
-              ),
-          ],
-        ),
-        child: Column(
-          children: [
-            SizedBox(
-              height: 46,
-              child: switch (choice) {
-                ColorChoice.white => Image.asset(
-                  pieceAsset(Side.white, Role.king),
-                ),
-                ColorChoice.black => Image.asset(
-                  pieceAsset(Side.black, Role.king),
-                ),
-                ColorChoice.random => Stack(
-                  alignment: Alignment.center,
-                  children: [
+        );
+    return PressButton(
+      label: label,
+      selected: selected,
+      onPressed: onTap,
+      builder: (context, pressed) => SizedBox(
+        height: height,
+        child: Plate(
+          'ui/slot_square${selected ? '_on' : ''}',
+          margin: 2,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Black has light behind him, or he would be lost.
+                  if (choice != ColorChoice.white)
                     Transform.translate(
-                      offset: const Offset(-10, 0),
-                      child: Transform.rotate(
-                        angle: -0.15,
-                        child: Image.asset(
-                          pieceAsset(Side.white, Role.king),
-                          height: 42,
-                        ),
-                      ),
+                      offset: choice == ColorChoice.random
+                          ? Offset(height * 0.13, 0)
+                          : Offset.zero,
+                      child: ArtImage('ui/glow_soft', height: height * 0.55),
                     ),
-                    Transform.translate(
-                      offset: const Offset(10, 3),
-                      child: Transform.rotate(
-                        angle: 0.15,
-                        child: Image.asset(
-                          pieceAsset(Side.black, Role.king),
-                          height: 42,
-                        ),
+                  ...switch (choice) {
+                    ColorChoice.white => [king(Side.white)],
+                    ColorChoice.black => [king(Side.black)],
+                    ColorChoice.random => [
+                      king(
+                        Side.white,
+                        turn: -0.14,
+                        shift: Offset(-height * 0.13, 0),
                       ),
-                    ),
-                  ],
-                ),
-              },
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: Typo.body(
-                13,
-                color: selected ? Palette.ivory : Palette.muted,
-                weight: FontWeight.w700,
+                      king(
+                        Side.black,
+                        turn: 0.14,
+                        shift: Offset(height * 0.13, height * 0.03),
+                      ),
+                    ],
+                  },
+                ],
               ),
-            ),
-          ],
+              SizedBox(height: height * 0.05),
+              Label(
+                label,
+                size: 15,
+                color: selected ? Palette.goldLight : Palette.parchment,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -573,64 +468,55 @@ class _CoachToggle extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: () => onChanged(!value),
-      scale: 0.98,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: value
-              ? Palette.gold.withValues(alpha: 0.08)
-              : Colors.white.withValues(alpha: 0.02),
-          border: Border.all(
-            color: value
-                ? Palette.gold.withValues(alpha: 0.6)
-                : Palette.goldDeep.withValues(alpha: 0.3),
-          ),
-        ),
+  Widget build(BuildContext context) => PressButton(
+    label: 'Coach me while we play',
+    selected: value,
+    onPressed: () => onChanged(!value),
+    builder: (context, pressed) => SizedBox(
+      height: 74,
+      child: Plate(
+        'ui/slot_square',
+        margin: 2,
         child: Row(
           children: [
-            Opacity(
-              opacity: value ? 1 : 0.5,
+            const SizedBox(width: 4),
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 200),
+              opacity: value ? 1 : 0.55,
               child: CoachAvatar(
-                size: 38,
+                size: 50,
+                lively: true,
                 mood: value ? CoachMood.happy : CoachMood.neutral,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    value ? 'Coach me while we play' : 'No help this time',
-                    style: Typo.body(
-                      14,
-                      color: Palette.ivory,
-                      weight: FontWeight.w800,
-                    ),
+                    value ? 'Coach me' : 'No coaching',
+                    style: Typo.plain(17, color: Palette.paper),
                   ),
                   Text(
-                    value
-                        ? 'I grade your moves and stop you before a blunder.'
-                        : 'A real game. We review it together afterwards.',
-                    style: Typo.body(12, color: Palette.muted),
+                    value ? 'I stop you at mistakes.' : 'Just you and me.',
+                    style: Typo.body(13.5, color: Palette.parchment),
                   ),
                 ],
               ),
             ),
-            Switch(
-              value: value,
-              onChanged: onChanged,
-              activeThumbColor: Palette.onyx,
-              activeTrackColor: Palette.gold,
+            IgnorePointer(
+              child: OnOff(
+                label: 'Coach me',
+                value: value,
+                onChanged: onChanged,
+              ),
             ),
+            const SizedBox(width: 4),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }

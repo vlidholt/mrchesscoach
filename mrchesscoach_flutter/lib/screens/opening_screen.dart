@@ -798,15 +798,8 @@ class _OpeningScreenState extends State<OpeningScreen> {
                 delay: const Duration(milliseconds: 220),
                 offset: const Offset(-18, 0),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 10, 2),
-                  child: LayoutBuilder(
-                    builder: (context, chat) => _chat(
-                      avatarSize: (chat.maxHeight * 0.7).clamp(
-                        58.0,
-                        tablet ? 160.0 : 110.0,
-                      ),
-                    ),
-                  ),
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+                  child: _chat(),
                 ),
               ),
             ),
@@ -917,7 +910,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
           ],
           Expanded(
             flex: 6,
-            child: _chat(avatarSize: compact ? 56 : 76),
+            child: _chat(),
           ),
           const SizedBox(height: 8),
           Container(
@@ -1023,13 +1016,12 @@ class _OpeningScreenState extends State<OpeningScreen> {
   // ---------------------------------------------------------------------------
   // The coach
 
-  Widget _chat({required double avatarSize}) {
+  Widget _chat() {
     final learn = _mode == _Mode.learn;
     return CoachChat(
       lines: learn ? _learnLines(_course!) : List.of(_lines),
       mood: learn ? _learnMood : _mood,
       accent: learn ? _learnAccent : _accent,
-      avatarSize: avatarSize,
       speaking: learn ? _playing : _mode == _Mode.done,
     );
   }

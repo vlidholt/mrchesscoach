@@ -5,23 +5,10 @@ import 'package:flutter/rendering.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../theme.dart';
+import 'coach_clips.dart';
 import 'fx.dart';
 
-/// The coach's facial expression.
-enum CoachMood {
-  neutral,
-  happy,
-  thoughtful,
-  surprised;
-
-  String get asset => 'assets/images/coach/$name.webp';
-}
-
-/// Every coach image, for precaching.
-Iterable<String> get coachAssets => [
-  for (final m in CoachMood.values) m.asset,
-  'assets/images/coach/armchair.webp',
-];
+export 'coach_clips.dart' show CoachClips, CoachMood;
 
 /// Text styles for words written in a speech bubble (dark ink on paper).
 abstract final class BubbleText {
@@ -41,8 +28,8 @@ abstract final class BubbleText {
       Typo.mono(14, color: Palette.ink).copyWith(fontWeight: FontWeight.w700);
 }
 
-/// The coach's head in a gold medallion. Changing [mood] swaps the
-/// expression with a little pop and a reaction ("!", "…", sparkles).
+/// The coach in front of a gold medallion, his head rising out of it. A new
+/// [mood] comes with a reaction ("!", "…", sparkles).
 class CoachAvatar extends StatefulWidget {
   const CoachAvatar({
     super.key,
@@ -51,30 +38,29 @@ class CoachAvatar extends StatefulWidget {
     this.mood = CoachMood.neutral,
     this.accent = Palette.gold,
     this.lively = false,
+    this.says,
   });
 
   final double size;
+
+  /// Whether the medallion glows brightly.
   final bool speaking;
   final CoachMood mood;
 
   /// The colour of the halo, e.g. the verdict colour.
   final Color accent;
 
-  /// Breathes and bobs while speaking, as across the board in a game.
-  /// Elsewhere the head stays still.
+  /// Whether he moves, as across the board in a game.
   final bool lively;
+
+  /// He talks for a moment whenever this changes.
+  final Object? says;
 
   @override
   State<CoachAvatar> createState() => _CoachAvatarState();
 }
 
-class _CoachAvatarState extends State<CoachAvatar>
-    with SingleTickerProviderStateMixin {
-  late final _idle = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 3800),
-  )..repeat();
-
+class _CoachAvatarState extends State<CoachAvatar> {
   /// Bumped on every mood change, to replay the reaction.
   int _reaction = 0;
 
@@ -83,7 +69,7 @@ class _CoachAvatarState extends State<CoachAvatar>
     super.didUpdateWidget(old);
     if (old.mood != widget.mood) {
       _reaction++;
-      if (widget.mood == CoachMood.happy && widget.size >= 40) {
+      if (widget.mood.isGlad && widget.size >= 40) {
         final c = Offset(widget.size / 2, widget.size / 2);
         context.fx(c, (s, at) {
           s.fx.stars(at, Palette.gold, count: 8, speed: 120, size: 16);
@@ -93,19 +79,13 @@ class _CoachAvatarState extends State<CoachAvatar>
   }
 
   @override
-  void dispose() {
-    _idle.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final size = widget.size;
-    final still = MediaQuery.of(context).disableAnimations;
+    final disc = size * 0.88;
     final medallion = AnimatedContainer(
       duration: const Duration(milliseconds: 400),
-      width: size,
-      height: size,
+      width: disc,
+      height: disc,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: const RadialGradient(
@@ -115,14 +95,14 @@ class _CoachAvatarState extends State<CoachAvatar>
         ),
         border: Border.all(
           color: Color.lerp(Palette.gold, widget.accent, 0.5)!,
-          width: max(1.5, size * 0.035),
+          width: max(1.5, size * 0.03),
         ),
         boxShadow: [
           BoxShadow(
             color: widget.accent.withValues(
               alpha: widget.speaking ? 0.55 : 0.25,
             ),
-            blurRadius: widget.speaking ? size * 0.5 : size * 0.25,
+            blurRadius: widget.speaking ? size * 0.45 : size * 0.22,
             spreadRadius: widget.speaking ? size * 0.02 : 0,
           ),
           BoxShadow(
@@ -132,74 +112,32 @@ class _CoachAvatarState extends State<CoachAvatar>
           ),
         ],
       ),
-      child: ClipOval(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
-          transitionBuilder: (child, a) => FadeTransition(
-            opacity: a,
-            child: ScaleTransition(
-              scale: TweenSequence([
-                TweenSequenceItem(
-                  tween: Tween(begin: 0.9, end: 1.07),
-                  weight: 60,
-                ),
-                TweenSequenceItem(
-                  tween: Tween(begin: 1.07, end: 1.0),
-                  weight: 40,
-                ),
-              ]).animate(a),
-              alignment: Alignment.bottomCenter,
-              child: child,
-            ),
-          ),
-          child: Transform.scale(
-            key: ValueKey(widget.mood),
-            scale: 1.12,
-            alignment: const Alignment(0, -0.2),
-            child: Image.asset(
-              widget.mood.asset,
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              alignment: const Alignment(0, -0.5),
-              filterQuality: FilterQuality.medium,
-              gaplessPlayback: true,
-            ),
-          ),
-        ),
-      ),
     );
     return SizedBox(
       width: size,
       height: size,
       child: Stack(
         clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
         children: [
-          AnimatedBuilder(
-            animation: _idle,
-            child: medallion,
-            builder: (context, child) {
-              if (still || !widget.lively) return child!;
-              final t = _idle.value * 2 * pi;
-              final bob = widget.speaking
-                  ? -(sin(t * 9).abs()) * size * 0.025
-                  : 0.0;
-              return Transform.translate(
-                offset: Offset(0, bob),
-                child: Transform.rotate(
-                  angle: sin(t) * 0.025,
-                  child: Transform.scale(
-                    scale: 1 + sin(t * 2) * 0.012,
-                    child: child,
-                  ),
-                ),
-              );
-            },
+          medallion,
+          Positioned(
+            bottom: 0,
+            width: size * 1.1,
+            height: size * 1.1,
+            child: ClipPath(
+              clipper: _OutOfTheDisc(disc, max(1.5, size * 0.03)),
+              child: CoachFigure(
+                mood: widget.mood,
+                lively: widget.lively,
+                says: widget.says,
+              ),
+            ),
           ),
           if (size >= 34)
             Positioned(
               right: -size * 0.12,
-              top: -size * 0.18,
+              top: -size * 0.12,
               child: IgnorePointer(
                 child: _Reaction(
                   key: ValueKey(_reaction),
@@ -214,6 +152,117 @@ class _CoachAvatarState extends State<CoachAvatar>
   }
 }
 
+/// Everything above the middle of the disc, and the inside of its lower half.
+class _OutOfTheDisc extends CustomClipper<Path> {
+  const _OutOfTheDisc(this.disc, this.rim);
+
+  final double disc;
+  final double rim;
+
+  @override
+  Path getClip(Size size) {
+    final inside = Rect.fromCircle(
+      center: Offset(size.width / 2, size.height - disc / 2),
+      radius: disc / 2 - rim,
+    );
+    return Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, inside.center.dy)
+      ..lineTo(inside.right, inside.center.dy)
+      ..arcTo(inside, 0, pi, false)
+      ..lineTo(0, inside.center.dy)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_OutOfTheDisc old) => old.disc != disc || old.rim != rim;
+}
+
+/// The coach from the chest up in a pool of light, without a frame.
+class _CoachBust extends StatefulWidget {
+  const _CoachBust({
+    required this.size,
+    required this.mood,
+    required this.accent,
+    required this.bright,
+    required this.says,
+  });
+
+  final double size;
+  final CoachMood mood;
+  final Color accent;
+  final bool bright;
+  final Object? says;
+
+  @override
+  State<_CoachBust> createState() => _CoachBustState();
+}
+
+class _CoachBustState extends State<_CoachBust> {
+  int _reaction = 0;
+
+  @override
+  void didUpdateWidget(_CoachBust old) {
+    super.didUpdateWidget(old);
+    if (old.mood == widget.mood) return;
+    _reaction++;
+    if (widget.mood.isGlad) {
+      context.fx(
+        Offset(widget.size * 0.5, widget.size * 0.35),
+        (s, at) => s.fx.stars(at, Palette.gold, count: 10, speed: 150),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = widget.size;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 500),
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment.center,
+                radius: 0.5,
+                colors: [
+                  Color.lerp(
+                    Palette.goldBright,
+                    widget.accent,
+                    0.6,
+                  )!.withValues(alpha: widget.bright ? 0.5 : 0.3),
+                  widget.accent.withValues(alpha: 0),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: CoachFigure(
+            mood: widget.mood,
+            lively: true,
+            says: widget.says,
+          ),
+        ),
+        Positioned(
+          right: size * 0.08,
+          top: 0,
+          child: IgnorePointer(
+            child: _Reaction(
+              key: ValueKey(_reaction),
+              mood: _reaction == 0 ? null : widget.mood,
+              size: min(size, 110),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// A glyph that pops out of the coach's head and floats away.
 class _Reaction extends StatelessWidget {
   const _Reaction({super.key, required this.mood, required this.size});
@@ -224,10 +273,12 @@ class _Reaction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (glyph, color) = switch (mood) {
-      CoachMood.surprised => ('!', const Color(0xFFE5533D)),
+      CoachMood.surprised || CoachMood.wince => ('!', const Color(0xFFE5533D)),
       CoachMood.thoughtful => ('…', const Color(0xFF6FA8DC)),
       // An icon, not '✦': the bundled fonts have no such glyph.
-      CoachMood.happy => ('', Palette.gold),
+      CoachMood.happy ||
+      CoachMood.proud ||
+      CoachMood.laughing => ('', Palette.gold),
       _ => (null, Palette.gold),
     };
     if (glyph == null) return const SizedBox.shrink();
@@ -501,31 +552,27 @@ class CoachLine {
   final Color accent;
 }
 
-/// The coach's corner: the avatar and a column of speech bubbles that
-/// scrolls inside its own area, newest at the bottom.
+/// The coach, as large as there is room for, and what he says beside him.
+/// The bubbles scroll when they need more room.
 class CoachChat extends StatefulWidget {
   const CoachChat({
     super.key,
     required this.lines,
     this.mood = CoachMood.neutral,
     this.speaking = false,
-    this.avatarSize = 56,
     this.accent = Palette.gold,
-    this.name,
-    this.lively = false,
+    this.sink = 0,
   });
 
   final List<CoachLine> lines;
   final CoachMood mood;
+
+  /// Whether the light behind him is bright.
   final bool speaking;
-  final double avatarSize;
   final Color accent;
 
-  /// See [CoachAvatar.lively].
-  final bool lively;
-
-  /// Shown under the avatar; null to hide.
-  final String? name;
+  /// How far he goes down behind what is below him, such as the board.
+  final double sink;
 
   @override
   State<CoachChat> createState() => _CoachChatState();
@@ -590,68 +637,39 @@ class _CoachChatState extends State<CoachChat> {
     // His words are larger where the player sits farther from the screen.
     final media = MediaQuery.of(context);
     final large = media.size.shortestSide >= 600;
-    final row = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Column(
-          mainAxisSize: MainAxisSize.min,
+    final row = LayoutBuilder(
+      builder: (context, c) {
+        final size = min(
+          c.maxHeight.isFinite ? c.maxHeight : 160.0,
+          min(c.maxWidth * 0.44, 270.0),
+        );
+        // Short words are beside his face, long ones take all the height.
+        final height = c.maxHeight.isFinite ? c.maxHeight : size;
+        final face = height - size * 0.58 + widget.sink;
+        final beside = (face / height * 2 - 1).clamp(-1.0, 1.0);
+        return Stack(
+          clipBehavior: Clip.none,
           children: [
-            CoachAvatar(
-              size: widget.avatarSize,
-              mood: widget.mood,
-              speaking: widget.speaking,
-              accent: widget.accent,
-              lively: widget.lively,
-            ),
-            if (widget.name case final name?) ...[
-              const SizedBox(height: 4),
-              Text(name, style: Typo.label(size: 9.5)),
-            ],
-          ],
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (rect) => const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.transparent, Colors.black, Colors.black],
-              stops: [0, 0.07, 1],
-            ).createShader(rect),
-            child: SingleChildScrollView(
-              controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(8, 6, 4, 10),
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 280),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, line) in widget.lines.indexed) ...[
-                      if (i > 0) const SizedBox(height: 8),
-                      _BubbleIn(
-                        // A repeated id (a caller's slip) must not share a
-                        // global key.
-                        key:
-                            widget.lines.indexWhere((l) => l.id == line.id) == i
-                            ? _keys.putIfAbsent(line.id, GlobalKey.new)
-                            : ValueKey('$i-${line.id}'),
-                        child: CoachBubble(
-                          accent: line.accent,
-                          tail: i == 0,
-                          child: line.child,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+            Positioned(
+              left: -size * 0.1,
+              bottom: -widget.sink,
+              width: size,
+              height: size,
+              child: _CoachBust(
+                size: size,
+                mood: widget.mood,
+                accent: widget.accent,
+                bright: widget.speaking,
+                says: widget.lines.lastOrNull?.id,
               ),
             ),
-          ),
-        ),
-      ],
+            Padding(
+              padding: EdgeInsets.only(left: size * 0.79),
+              child: Align(alignment: Alignment(0, beside), child: _words()),
+            ),
+          ],
+        );
+      },
     );
     return MediaQuery(
       data: media.copyWith(
@@ -662,6 +680,45 @@ class _CoachChatState extends State<CoachChat> {
       child: row,
     );
   }
+
+  Widget _words() => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (rect) => const LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Colors.transparent, Colors.black, Colors.black],
+      stops: [0, 0.03, 1],
+    ).createShader(rect),
+    child: SingleChildScrollView(
+      controller: _scroll,
+      padding: const EdgeInsets.fromLTRB(8, 6, 4, 10),
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, line) in widget.lines.indexed) ...[
+              if (i > 0) const SizedBox(height: 8),
+              _BubbleIn(
+                // A repeated id (a caller's slip) must not share a
+                // global key.
+                key: widget.lines.indexWhere((l) => l.id == line.id) == i
+                    ? _keys.putIfAbsent(line.id, GlobalKey.new)
+                    : ValueKey('$i-${line.id}'),
+                child: CoachBubble(
+                  accent: line.accent,
+                  tail: i == 0,
+                  child: line.child,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// Pops a bubble out of the coach's mouth.

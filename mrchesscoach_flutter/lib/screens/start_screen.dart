@@ -8,6 +8,7 @@ import '../board/stage.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../widgets/art.dart';
+import '../widgets/coach_clips.dart';
 import '../widgets/logo_reveal.dart';
 
 /// Gets the game ready behind the loading picture, then shows [child].
@@ -54,7 +55,7 @@ class _StartScreenState extends State<StartScreen> with WidgetsBindingObserver {
       step(0.15);
       await LogoReveal.load();
       step(0.2);
-      await Art.load();
+      await (Art.load(), CoachClips.load()).wait;
       step(0.4);
       if (Settings.instance.board3d) {
         try {
