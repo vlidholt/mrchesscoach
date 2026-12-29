@@ -12,6 +12,7 @@ from mathutils import Vector, Matrix, geometry
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ASSETS = os.path.join(ROOT, "mrchesscoach_flutter", "assets")
+MODELS = os.path.join(ROOT, "art", "models")
 WORK = os.environ.get("WORK", os.path.join(HERE, "work"))
 os.makedirs(WORK, exist_ok=True)
 PI = math.pi

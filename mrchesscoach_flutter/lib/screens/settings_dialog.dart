@@ -2,12 +2,10 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../account.dart';
-import '../board/stage.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../widgets/art.dart';
 import '../widgets/buttons.dart';
-import '../widgets/lettering.dart';
 import '../widgets/paper_dialog.dart';
 import 'game_screen.dart';
 import 'sign_in_dialog.dart';
@@ -18,7 +16,7 @@ Future<void> showSettings(BuildContext context) => showDialog<void>(
   builder: (_) => const SettingsDialog(),
 );
 
-/// Sound, music, the look of the board and the account.
+/// Sound, music and the account.
 class SettingsDialog extends StatelessWidget {
   const SettingsDialog({super.key});
 
@@ -33,13 +31,6 @@ class SettingsDialog extends StatelessWidget {
         child: Column(
           children: [
             const SizedBox(height: 6),
-            _Row(
-              label: 'Board',
-              child: BoardSwitch(
-                width: 132,
-                onChanged: (on) => settings.board3d = on,
-              ),
-            ),
             _Row(
               label: 'Sound',
               child: OnOff(
@@ -80,60 +71,6 @@ class _Row extends StatelessWidget {
           child: Text(label, style: Typo.plain(20, color: Palette.ink)),
         ),
         child,
-      ],
-    ),
-  );
-}
-
-/// Two halves, one for each look of the board. The chosen one is golden.
-class BoardSwitch extends StatelessWidget {
-  const BoardSwitch({super.key, required this.onChanged, this.width = 120});
-
-  final ValueChanged<bool> onChanged;
-  final double width;
-
-  Future<void> _choose(bool on) async {
-    if (on && BoardModels.ready == null) {
-      try {
-        await BoardModels.load();
-      } catch (error) {
-        debugPrint('No 3D board: $error');
-        return;
-      }
-    }
-    onChanged(on);
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Settings.instance,
-    builder: (context, _) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (name, on) in const [('2D', false), ('3D', true)])
-          PressButton(
-            label: '$name board',
-            selected: Settings.instance.board3d == on,
-            onPressed: () => _choose(on),
-            builder: (context, pressed) {
-              final chosen = Settings.instance.board3d == on;
-              return SizedBox(
-                width: width / 2,
-                height: 46,
-                child: Plate(
-                  'ui/${chosen ? 'button_gold' : 'button_dark'}'
-                  '${pressed || chosen ? '_down' : ''}',
-                  scale: 46 / 60,
-                  child: Label(
-                    name,
-                    size: 17,
-                    color: chosen ? Palette.ink : Palette.parchment,
-                    weight: FontWeight.w800,
-                  ),
-                ),
-              );
-            },
-          ),
       ],
     ),
   );

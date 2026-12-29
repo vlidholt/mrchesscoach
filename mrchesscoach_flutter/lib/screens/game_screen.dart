@@ -14,7 +14,6 @@ import '../settings.dart';
 import '../theme.dart';
 import '../widgets/ask_coach_dialog.dart';
 import '../widgets/art.dart';
-import '../widgets/board_toggle.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
@@ -402,7 +401,7 @@ class _GameScreenState extends State<GameScreen> {
         stripHeight +
         actionHeight +
         6;
-    final boardSize = boardFor(
+    final boardSize = min(
       width - (tablet ? 24 : 0),
       c.maxHeight - fixed - chatMin,
     ).clamp(200.0, 860.0);
@@ -465,16 +464,15 @@ class _GameScreenState extends State<GameScreen> {
     const evalWidth = 18.0;
     final topBar = low ? 0.0 : 64.0;
     final material = low ? 0.0 : 30.0;
-    final boardSize = boardFor(
+    final boardSize = min(
       c.maxWidth - side - evalWidth - (low ? 44 : 84),
       c.maxHeight - topBar - material - (low ? 12 : 32),
     ).clamp(240.0, 1100.0);
-    final high = boardHeight(boardSize);
     final board = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: high * 0.92,
+          height: boardSize * 0.92,
           child: EvalBar(
             game: _controller.game,
             orientation: _orientation,
@@ -502,7 +500,7 @@ class _GameScreenState extends State<GameScreen> {
         SizedBox(width: low ? 10 : 24),
         SizedBox(
           width: side,
-          height: low ? c.maxHeight - 8 : high + material,
+          height: low ? c.maxHeight - 8 : boardSize + material,
           child: low ? _lowPanel() : _sidePanel(),
         ),
       ],
@@ -611,7 +609,6 @@ class _GameScreenState extends State<GameScreen> {
     final level = c.level;
     final status = _StatusLine.of(c);
     return TopBar(
-      board: true,
       onBack: () => Navigator.of(context).pop(),
       compact: compact,
       title: lesson?.title ?? level?.name ?? 'Mr. Chess Coach',
@@ -780,8 +777,8 @@ class _GameScreenState extends State<GameScreen> {
     final inCheck = browsing
         ? san.endsWith('+') || san.endsWith('#')
         : c.isCheck;
-    return BoardSlot(
-      size: size,
+    return SizedBox.square(
+      dimension: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -1135,11 +1132,7 @@ class TopBar extends StatelessWidget {
     this.titleBadge,
     this.subtitle,
     this.trailing,
-    this.board = false,
   });
-
-  /// Whether the player can change between a board in 2D and in 3D.
-  final bool board;
 
   final VoidCallback onBack;
   final bool compact;
@@ -1219,11 +1212,6 @@ class TopBar extends StatelessWidget {
               ),
             ),
             ?trailing,
-            if (board)
-              Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: BoardToggle(size: compact ? 42 : 48),
-              ),
           ],
         ),
       ),

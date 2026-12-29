@@ -719,7 +719,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
               },
               child: Focus(
                 autofocus: true,
-                child: BoardLayout(
+                child: LayoutBuilder(
                   builder: (context, c) {
                     final w = c.maxWidth;
                     final h = c.maxHeight;
@@ -789,7 +789,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
     const progressHeight = 12.0;
     final chatMin = tablet ? 200.0 : 104.0;
     final fixed = topBar + progressHeight + stripHeight + actionHeight;
-    final boardSize = boardFor(
+    final boardSize = min(
       width - (tablet ? 32 : 0),
       c.maxHeight - fixed - chatMin,
     ).clamp(200.0, 820.0);
@@ -845,7 +845,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
   Widget _buildWide(BoxConstraints c) {
     final side = (c.maxWidth * 0.34).clamp(350.0, 540.0);
     const topBar = 64.0;
-    final boardSize = boardFor(
+    final boardSize = min(
       c.maxWidth - side - 84,
       c.maxHeight - topBar - 36,
     ).clamp(260.0, 940.0);
@@ -873,8 +873,8 @@ class _OpeningScreenState extends State<OpeningScreen> {
                   offset: const Offset(28, 0),
                   child: SizedBox(
                     width: side,
-                    height: boardHeight(boardSize),
-                    child: _sidePanel(compact: boardHeight(boardSize) < 450),
+                    height: boardSize,
+                    child: _sidePanel(compact: boardSize < 450),
                   ),
                 ),
               ],
@@ -956,7 +956,6 @@ class _OpeningScreenState extends State<OpeningScreen> {
   Widget _topBar({required bool compact}) {
     final course = _course;
     return TopBar(
-      board: true,
       onBack: () => Navigator.of(context).pop(),
       compact: compact,
       title: course?.name ?? 'Opening',
@@ -1116,9 +1115,9 @@ class _OpeningScreenState extends State<OpeningScreen> {
       if (arrow != null) arrows.add(arrow);
     }
     final san = _wrongPosition != null ? '' : (step?.san ?? '');
-    return BoardSlot(
+    return SizedBox.square(
       key: _boardKey,
-      size: size,
+      dimension: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [

@@ -6,6 +6,8 @@ cd "$(dirname "$0")"
 A=../../mrchesscoach_flutter/assets
 ./bl.sh flat.py 128
 python3 finish_flat.py
+./bl.sh tumble.py 24
+python3 finish_tumble.py
 ./bl.sh board.py 128
 cwebp -quiet -q 90 -m 6 -sharp_yuv work/board.png -o $A/images/board.webp
 ./bl.sh solid.py

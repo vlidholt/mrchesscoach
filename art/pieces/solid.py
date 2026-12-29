@@ -8,7 +8,7 @@ from mathutils.bvhtree import BVHTree
 import random
 
 reset(1)
-out = os.path.join(ASSETS, "models")
+out = MODELS
 os.makedirs(out, exist_ok=True)
 rnd = random.Random(3)
 RAYS = []

@@ -593,7 +593,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
               child: Focus(
                 focusNode: _focus,
                 autofocus: true,
-                child: BoardLayout(
+                child: LayoutBuilder(
                   builder: (context, c) {
                     final w = c.maxWidth;
                     final h = c.maxHeight;
@@ -677,7 +677,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final actionHeight = tablet ? 72.0 : 62.0;
     final chatMin = tablet ? 200.0 : 104.0;
     final fixed = topBar + chanceHeight + stripHeight + actionHeight;
-    final boardSize = boardFor(
+    final boardSize = min(
       width - (tablet ? 32 : 0),
       c.maxHeight - fixed - chatMin,
     ).clamp(160.0, 820.0);
@@ -792,11 +792,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
     const graphHeight = 70.0;
     const graphBlock = 12 + _graphHeader + graphHeight;
     final showGraph = c.maxHeight >= 560;
-    final boardSize = boardFor(
+    final boardSize = min(
       c.maxWidth - side - barWidth - 20 - 28 - 64,
       c.maxHeight - topBar - (showGraph ? graphBlock : 0) - 28,
     ).clamp(160.0, 900.0);
-    final panelHeight = boardHeight(boardSize) + (showGraph ? graphBlock : 0);
+    final panelHeight = boardSize + (showGraph ? graphBlock : 0);
     return Column(
       children: [
         _topBar(compact: false),
@@ -809,7 +809,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 Entrance(
                   offset: const Offset(-24, 0),
                   child: SizedBox(
-                    height: boardHeight(boardSize),
+                    height: boardSize,
                     child: _winBar(barWidth),
                   ),
                 ),
@@ -981,7 +981,6 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final game = _game;
     final ready = review != null && game != null;
     return TopBar(
-      board: true,
       onBack: () => Navigator.of(context).pop(),
       compact: compact,
       title: ready ? _title : 'Review',
@@ -1506,8 +1505,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final check =
         !best && a != null && (a.san.contains('+') || a.san.contains('#'));
     final stamp = _stamp;
-    return BoardSlot(
-      size: size,
+    return SizedBox.square(
+      dimension: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [

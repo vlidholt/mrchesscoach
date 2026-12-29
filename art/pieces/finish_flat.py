@@ -1,5 +1,5 @@
-"""Dresses the renders of flat.py: a thin tinted contour, so that ivory stands
-out on ivory and ebony on walnut, and a soft shadow. Writes the 2D set and a
+"""Dresses the renders of flat.py: a thin contour, so that ivory stands out on
+maple (a dark edge) and ebony on walnut (a light rim), and a soft shadow. Writes the 2D set and a
 sheet that shows it on the board, small and in grey."""
 import os
 import numpy as np
@@ -11,7 +11,7 @@ WORK = os.environ.get("WORK", os.path.join(HERE, "work"))
 OUT = os.path.join(HERE, "../../mrchesscoach_flutter/assets/images/pieces")
 S = 320
 rgb = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
-LINE = {"w": ("#3A2119", .80, 3.4), "b": ("#0B0A09", .85, 3.0)}
+LINE = {"w": ("#2B1610", .96, 6.0), "b": ("#F3E2C0", .96, 5.4)}      # colour, strength, width at twice the size
 
 
 def over(top, a, bottom, b):
@@ -27,9 +27,6 @@ for side in "wb":
         d = ndi.distance_transform_edt(a < .5)
         line = np.clip(width + .5 - d, 0, 1) * alpha
         c, a2 = over(c, a, np.broadcast_to(rgb(color), c.shape), line)
-        if side == "b":                              # a last thread of light round the dark ones
-            e = ndi.gaussian_filter(np.clip(2.1 - np.abs(d - width - 1.4), 0, 1), .8) * .66
-            c, a2 = over(c, a2, np.broadcast_to(rgb("#D9B98A"), c.shape), e)
         base = ndi.gaussian_filter(a2, 9)
         sh = ndi.shift(base, (10, 5), order=1) * .42
         c, a2 = over(c, a2, np.broadcast_to(rgb("#0B0A09"), c.shape), np.clip(sh, 0, 1))

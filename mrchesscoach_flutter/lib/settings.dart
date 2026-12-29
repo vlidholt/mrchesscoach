@@ -13,10 +13,6 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Whether the board is shown in 3D.
-  bool get board3d => _store?.getBool('board3d') ?? true;
-  set board3d(bool value) => _set('board3d', value);
-
   bool get sound => _store?.getBool('sound') ?? true;
   set sound(bool value) => _set('sound', value);
 

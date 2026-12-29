@@ -8,9 +8,3 @@ workspace:
   - mrchesscoach_client
   - mrchesscoach_server
   - mrchesscoach_flutter
-
-hooks:
-  user_defines:
-    flutter_scene:
-      # Lets fast builds carry smaller shaders, made for what the game draws.
-      shader_variants_app: mrchesscoach_flutter/

@@ -252,12 +252,11 @@ class _NewGameSheetState extends State<NewGameSheet> {
         Builder(
           builder: (context) => GameButton.play(
             onPressed: () {
-              final box = context.findRenderObject() as RenderBox?;
               Navigator.of(context).pop<NewGameChoice>((
                 level: widget.levels[_level].index,
                 color: _color,
                 coach: _coach,
-                origin: box?.localToGlobal(box.size.center(Offset.zero)),
+                origin: middleOf(context),
               ));
             },
           ),

@@ -124,10 +124,7 @@ class HomeTab extends StatelessWidget {
               busy: starting,
               onPressed: game == null
                   ? onNewGame
-                  : () {
-                      final box = context.findRenderObject() as RenderBox?;
-                      onContinue(box?.localToGlobal(box.size.center(.zero)));
-                    },
+                  : () => onContinue(middleOf(context)),
             ),
           ),
         ),

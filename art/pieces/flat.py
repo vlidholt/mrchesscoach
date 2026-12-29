@@ -14,8 +14,8 @@ for side in "wb":
         area((2.6, .8, 1.6), (0, 0, .5), 1.0, 40, "#A9C4FF")
     else:
         area((-2.2, -2.6, 3.2), (0, 0, .4), 1.8, 210, "#FFEBD0")
-        area((2.6, .5, 1.6), (0, 0, .5), 1.2, 170, "#A9C4FF")
-        area((-2.4, 1.4, 1.8), (0, 0, .5), 1.0, 90, "#FFE2B8")
+        area((2.6, .5, 1.6), (0, 0, .5), 1.6, 70, "#A9C4FF")
+        area((-2.4, 1.4, 1.8), (0, 0, .5), 1.0, 60, "#FFE2B8")
     mats = (ivory() if side == "w" else ebony()) + cut_shade(side)
     d = Vector((0, -math.cos(PITCH), math.sin(PITCH)))
     mid = Vector((0, 0, .505))

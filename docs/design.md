@@ -9,8 +9,8 @@ same studio made it, and it keeps a character of its own: classy, a bit blocky, 
 | --- | --- |
 | Coaching | The coach's gameplay and AI stay as they are. Only graphics and effects change there |
 | Colours | The current ones stay: onyx, walnut, ivory and gold |
-| Board | The player can switch between 2D and 3D. The pieces are blocky and easy to read. 2D may use 3D renderings; the two views may need different pieces. Reading the board comes before everything else |
-| Pieces | Simple: no gold and no collar ring, in 3D or 2D. All ivory or all ebony, told apart by shape and facets. The board keeps its gold inlay |
+| Board | 2D only, seen from above (decided 29 Dec 2026, instead of a switch between 2D and 3D). The pieces are blocky, rendered in Blender ahead of time, and easy to read: a thin light rim on ebony, a thin dark edge on ivory. The 3D pieces appear in transitions, in some effects and in the icon, also rendered ahead of time. Reading the board comes before everything else |
+| Pieces | Simple: no gold and no collar ring. All ivory or all ebony, told apart by shape and facets. The board keeps its gold inlay |
 | Background | No painted scenery behind the game: the board takes most of the room. Generated art is fine for loading screens and the like |
 | Coach | A low-poly 3D character, modelled and rigged in Blender, rendered as smooth moves between moods. Recognisable: grey hair, glasses, navy suit, red bow tie. Has to look really good; if Blender does not get there, video from today's art |
 | Layout | Phones, tablets and desktop, portrait and landscape. Nothing scrolls except menus |

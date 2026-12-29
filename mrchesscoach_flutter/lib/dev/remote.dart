@@ -196,8 +196,6 @@ abstract final class DevRemote {
     on('set', (args) async {
       for (final MapEntry(:key, :value) in args.entries) {
         switch (key) {
-          case 'board3d':
-            Settings.instance.board3d = value == 'true';
           case 'sound':
             Settings.instance.sound = value == 'true';
         }

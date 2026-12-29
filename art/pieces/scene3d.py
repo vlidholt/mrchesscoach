@@ -6,11 +6,11 @@ args = sys.argv[sys.argv.index("--") + 1:]
 angle, samples = float(args[0]) if args else 62, int(args[1]) if len(args) > 1 else 48
 reset(samples)
 FEN = "r2q1rk1/ppp2ppp/2n1bn2/2bpp3/4P3/2PP1N2/PPB2PPP/RNBQR1K1"
-bpy.ops.import_scene.gltf(filepath=os.path.join(ASSETS, "models", "board.glb"))
+bpy.ops.import_scene.gltf(filepath=os.path.join(MODELS, "board.glb"))
 NAMES = dict(p="pawn", n="knight", b="bishop", r="rook", q="queen", k="king")
 protos = {}
 for k, n in NAMES.items():
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ASSETS, "models", n + ".glb"))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(MODELS, n + ".glb"))
     protos[k] = bpy.context.selected_objects[0]
     protos[k].hide_render = True
 

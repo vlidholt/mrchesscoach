@@ -19,13 +19,13 @@ def plain(name, color, **k):
     return material(name, color, **k)
 
 
-light = wood("light", "#EBDDC0", "#F5EAD3", "#FBF4E5", scale=.55, rough=.40, coat=.3)
+light = wood("light", "#D9C39A", "#E6D3AE", "#EEDFC0", scale=.55, rough=.40, coat=.3)
 dark = wood("dark", "#6E4332", "#835440", "#93624C", scale=.75, rough=.42, coat=.3)
 frame_y = wood("frame", "#3C1D13", "#5A3021", "#75432E", scale=.55, rough=.38, coat=.5)
 frame_x = wood("frame_x", "#3C1D13", "#5A3021", "#75432E", scale=.55, rough=.38, coat=.5, along="X")
 inlay = material("inlay", "#EDC26A", rough=.3, metal=.8, emit=.22)
 gap = plain("gap", "#1D110C", rough=.7)
-light_edge = plain("light_edge", "#FFFAEE", rough=.35, coat=.3)
+light_edge = plain("light_edge", "#F6EAD0", rough=.35, coat=.3)
 dark_edge = plain("dark_edge", "#A47660", rough=.35, coat=.3)
 
 
@@ -140,7 +140,7 @@ for k, bm in parts.items():
     me.materials.append(FINAL[k])
     bpy.context.scene.collection.objects.link(bpy.data.objects.new(k, me))
 bpy.ops.object.select_all(action="SELECT")
-os.makedirs(os.path.join(ASSETS, "models"), exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=os.path.join(ASSETS, "models", "board.glb"), export_format="GLB", use_selection=True, export_apply=True,
+os.makedirs(MODELS, exist_ok=True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(MODELS, "board.glb"), export_format="GLB", use_selection=True, export_apply=True,
                           export_image_format="AUTO", export_yup=True, export_cameras=False, export_lights=False)
 print("TRIS", sum(len(o.data.loop_triangles) or sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.context.scene.objects if o.type == "MESH"))

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../account.dart';
+import '../board/piece_film.dart';
 import '../client.dart';
 import '../play/invites.dart';
 import '../theme.dart';
@@ -131,6 +132,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     for (final asset in allBoardAssets) {
       precacheImage(AssetImage(asset), context);
     }
+    unawaited(PieceFilm.loadAll());
   }
 
   Future<void> _load({bool pickLevel = true}) async {

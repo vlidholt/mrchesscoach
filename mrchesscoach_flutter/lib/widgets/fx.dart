@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../board/piece_film.dart';
 import '../theme.dart';
 
 // =============================================================================
@@ -1190,12 +1191,12 @@ class Entrance extends StatelessWidget {
 class FxPageRoute<T> extends PageRouteBuilder<T> {
   FxPageRoute({required WidgetBuilder builder, this.origin})
     : super(
-        transitionDuration: const Duration(milliseconds: 780),
+        transitionDuration: const Duration(milliseconds: 860),
         reverseTransitionDuration: const Duration(milliseconds: 420),
         pageBuilder: (context, _, _) => builder(context),
       );
 
-  /// Where the reveal starts, in global coordinates; the centre if null.
+  /// Where the reveal starts, seen from the navigator; the centre if null.
   final Offset? origin;
 
   @override
@@ -1239,6 +1240,10 @@ class FxPageRoute<T> extends PageRouteBuilder<T> {
             if (t > 0 && t < 1)
               IgnorePointer(
                 child: CustomPaint(painter: _RevealRingPainter(o, radius, t)),
+              ),
+            if (!reverse && animation.value > 0 && animation.value < 1)
+              IgnorePointer(
+                child: CustomPaint(painter: _LeapPainter(o, animation.value)),
               ),
           ],
         );
@@ -1296,15 +1301,66 @@ class _RevealRingPainter extends CustomPainter {
   bool shouldRepaint(_RevealRingPainter old) => true;
 }
 
+/// A knight that leaps out of the opening and past the player, with a tail of
+/// light.
+class _LeapPainter extends CustomPainter {
+  _LeapPainter(this.from, this.t);
+
+  final Offset from;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final wide = min(size.width, 700.0);
+    // It always leaps towards the middle and on.
+    final side = from.dx > size.width / 2 + 1 ? -1.0 : 1.0;
+    final rise = min(size.height * 0.75, wide * 1.3);
+    Offset at(double t) =>
+        from +
+        Offset(side * wide * 0.55 * t, -rise * (1.75 * t - 0.95 * t * t));
+    final fade = (1 - ((t - 0.7) / 0.3).clamp(0.0, 1.0));
+    final scale = wide * (0.22 + 0.42 * Curves.easeOut.transform(t));
+    for (var i = 14; i >= 1; i--) {
+      final back = t - i * 0.022;
+      if (back <= 0) continue;
+      final a = (1 - i / 15) * 0.30 * fade;
+      canvas.drawCircle(
+        at(back),
+        scale * 0.30 * (1 - i / 18),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..color = Palette.gold.withValues(alpha: a)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, scale * 0.09),
+      );
+    }
+    PieceFilm.knight.paint(
+      canvas,
+      at(t),
+      scale,
+      side * (t * 0.9 + 0.05),
+      opacity: min(1, t * 6) * fade,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LeapPainter old) => old.t != t;
+}
+
+/// The middle of the widget that owns [context], as an origin for
+/// [FxPageRoute].
+Offset? middleOf(BuildContext context) {
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.attached) return null;
+  return box.localToGlobal(
+    box.size.center(Offset.zero),
+    ancestor: Navigator.of(context).context.findRenderObject(),
+  );
+}
+
 /// Pushes [builder] with the circular reveal, starting at the widget that
 /// owns [context] (usually the button that was tapped).
 Future<T?> pushFx<T>(BuildContext context, WidgetBuilder builder) {
-  Offset? origin;
-  final box = context.findRenderObject() as RenderBox?;
-  if (box != null && box.attached) {
-    origin = box.localToGlobal(box.size.center(Offset.zero));
-  }
   return Navigator.of(
     context,
-  ).push<T>(FxPageRoute<T>(builder: builder, origin: origin));
+  ).push<T>(FxPageRoute<T>(builder: builder, origin: middleOf(context)));
 }

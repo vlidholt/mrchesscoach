@@ -13,7 +13,6 @@ import '../screens/game_screen.dart' show ConfirmDialog;
 import '../settings.dart';
 import '../theme.dart';
 import '../widgets/art.dart';
-import '../widgets/board_toggle.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/fx.dart';
 import '../widgets/game_panels.dart';
@@ -261,8 +260,6 @@ class _MatchScreenState extends State<MatchScreen> {
             '${_c.match.rated ? 'Rated' : 'Friendly'}',
             style: Typo.body(13, color: Palette.muted),
           ),
-          const SizedBox(width: 10),
-          BoardToggle(size: min(46, height * 0.84)),
         ],
       ),
     ),
@@ -286,7 +283,7 @@ class _MatchScreenState extends State<MatchScreen> {
     final strip = tablet ? 48.0 : 40.0;
     final actions = tablet ? 88.0 : (low ? 62.0 : 74.0);
     final width = tablet ? min(size.width - 48, 860.0) : size.width;
-    final board = boardFor(
+    final board = min(
       width,
       size.height - top - 2 * bar - strip - actions - 28,
     ).clamp(200.0, 860.0);
@@ -316,14 +313,14 @@ class _MatchScreenState extends State<MatchScreen> {
     final low = size.height < 520;
     final top = low ? 44.0 : 60.0;
     final side = (size.width * 0.33).clamp(290.0, 430.0);
-    final board = boardFor(
+    final board = min(
       size.width - side - 60,
       size.height - (low ? 12 : top + 24),
     ).clamp(220.0, 1100.0);
     final bar = low ? 52.0 : 72.0;
     final panel = SizedBox(
       width: side,
-      height: low ? size.height - 12 : boardHeight(board),
+      height: low ? size.height - 12 : board,
       child: Column(
         children: [
           if (low) _top(height: top),
@@ -471,8 +468,8 @@ class _MatchScreenState extends State<MatchScreen> {
         : ply < 0
         ? ''
         : _c.sanMoves[ply];
-    return BoardSlot(
-      size: size,
+    return SizedBox.square(
+      dimension: size,
       child: ChessBoardView(
         key: ValueKey(_c.match.id),
         position: ply == null ? _c.position : _c.positionAt(ply),
