@@ -15,7 +15,9 @@ import '../game/chess_model.dart';
 import '../dev/remote.dart';
 import '../theme.dart';
 import 'fx.dart';
+import 'motion.dart';
 import 'move_badge.dart';
+import 'stars.dart';
 
 /// The picture of a piece, for the 2D board and for lists.
 String pieceAsset(Side color, Role role) =>
@@ -74,6 +76,7 @@ class ChessBoardView extends StatefulWidget {
     this.arrows = const [],
     this.inCheck = false,
     this.markedSquare,
+    this.stars = const {},
     this.badge,
     this.effects = true,
     this.mated = false,
@@ -102,6 +105,9 @@ class ChessBoardView extends StatefulWidget {
 
   /// A square to draw attention to (hint: "this piece").
   final Square? markedSquare;
+
+  /// Squares with a star to collect, in the rules lessons.
+  final Set<Square> stars;
 
   /// A verdict badge shown on a square, usually the last move's target.
   final (Square, MoveClass)? badge;
@@ -488,6 +494,12 @@ class _ChessBoardViewState extends State<ChessBoardView> {
             key: ValueKey('$kind-${square.name}'),
             rect: g.rect(square),
             child: IgnorePointer(child: _FlatMark(kind)),
+          ),
+        for (final square in widget.stars)
+          Positioned.fromRect(
+            key: ValueKey('star-${square.name}'),
+            rect: g.rect(square),
+            child: IgnorePointer(child: _StarToCollect(size: g.square * 0.62)),
           ),
         for (final ghost in _ghosts) _ghost(g, ghost),
         for (final s in _sprites) _piece(g, s, fallen: s.square == fallen),
@@ -1103,6 +1115,26 @@ class _FlatMarkState extends State<_FlatMark>
     child: CustomPaint(
       painter: _MarkPainter(widget.mark),
       size: Size.infinite,
+    ),
+  );
+}
+
+/// A star that lies on a square, waiting for a piece.
+class _StarToCollect extends StatelessWidget {
+  const _StarToCollect({required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: PopIn(
+      from: 0.2,
+      child: Breathing(
+        builder: (context, t, child) => Transform.scale(
+          scale: 0.94 + 0.1 * t,
+          child: Transform.rotate(angle: 0.1 * (t - 0.5), child: child),
+        ),
+        child: Star(size: size),
+      ),
     ),
   );
 }

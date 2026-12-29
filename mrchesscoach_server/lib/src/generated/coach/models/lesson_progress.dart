@@ -65,7 +65,7 @@ abstract class LessonProgress
 
   String lessonId;
 
-  /// `opening` or `lesson`.
+  /// `opening`, `lesson` or `rules`.
   String kind;
 
   bool completed;
@@ -257,7 +257,7 @@ class LessonProgressTable extends _is.Table<int?> {
 
   late final _is.ColumnString lessonId;
 
-  /// `opening` or `lesson`.
+  /// `opening`, `lesson` or `rules`.
   late final _is.ColumnString kind;
 
   late final _is.ColumnBool completed;

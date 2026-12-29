@@ -461,11 +461,10 @@ class CoachBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final line = Color.lerp(
-      Palette.gold,
-      accent,
-      0.7,
-    )!.withValues(alpha: 0.8);
+    // A thin line, coloured only where the message calls for it.
+    final line = accent == Palette.gold
+        ? const Color(0x33B08D4A)
+        : accent.withValues(alpha: 0.8);
     final bubble = Container(
       width: double.infinity,
       padding: padding,
@@ -476,18 +475,14 @@ class CoachBubble extends StatelessWidget {
           bottomLeft: const Radius.circular(16),
           bottomRight: const Radius.circular(16),
         ),
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Palette.paper, Palette.paperShade],
-        ),
+        color: Palette.paper,
         border: Border.all(
           color: line,
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: accent.withValues(alpha: 0.28),
+            color: accent.withValues(alpha: 0.14),
             blurRadius: 18,
             spreadRadius: -2,
           ),
@@ -551,7 +546,7 @@ class _TailPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       path,
-      Paint()..color = below ? Palette.paperShade : Palette.paper,
+      Paint()..color = Palette.paper,
     );
     canvas.drawPath(
       Path()

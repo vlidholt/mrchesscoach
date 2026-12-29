@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import 'art.dart';
 import 'motion.dart';
+import 'surface.dart';
 
 /// How a game ended: over the whole screen, on ivory paper, with light behind
 /// it if there is something to celebrate.
@@ -61,9 +62,9 @@ class ResultCard extends StatelessWidget {
                       ),
                     ),
                     Positioned(
-                      top: -8,
-                      right: -8,
-                      child: CloseStone(onPressed: onClose),
+                      top: 8,
+                      right: 8,
+                      child: OnPaper(child: CloseStone(onPressed: onClose)),
                     ),
                   ],
                 ),

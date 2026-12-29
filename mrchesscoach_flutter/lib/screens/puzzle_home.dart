@@ -6,18 +6,27 @@ import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../client.dart';
 import '../theme.dart';
+import '../widgets/surface.dart';
 import '../widgets/art.dart';
 import '../widgets/buttons.dart';
 import '../widgets/coach_avatar.dart';
 import '../widgets/lettering.dart';
 import '../widgets/motion.dart';
 import '../widgets/stars.dart';
+import 'first_time.dart';
 import 'puzzle_screen.dart';
 
 /// The puzzles: "Checkmate in 1, 2, 3, 4+" with their levels and one big Play
 /// button, and below the daily puzzle, tactics and the player's mistakes.
 class PuzzleHomeTab extends StatefulWidget {
-  const PuzzleHomeTab({super.key, required this.onChanged});
+  const PuzzleHomeTab({
+    super.key,
+    required this.onChanged,
+    required this.onFirstGame,
+  });
+
+  /// The player learned the rules here and wants to play.
+  final VoidCallback onFirstGame;
 
   /// Called after the player has been solving.
   final VoidCallback onChanged;
@@ -54,12 +63,21 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> {
     }
   }
 
+  bool get _isNew =>
+      _home!.dailyStreak == 0 && _home!.ladders.every((l) => l.totalStars == 0);
+
   MateLadder get _ladder => _home!.ladders.firstWhere(
     (ladder) => ladder.mateIn == _chosen,
     orElse: () => _home!.ladders.first,
   );
 
   Future<void> _open(PuzzleSource source) async {
+    if (_isNew) {
+      final first = await askAboutRules(context);
+      if (!mounted) return;
+      if (first == FirstTime.firstGame) return widget.onFirstGame();
+      if (first == FirstTime.notNow) return;
+    }
     await openPuzzle(context, source);
     if (!mounted) return;
     widget.onChanged();
@@ -186,7 +204,7 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> {
           child: GameButton.play(
             label: 'Play level $level',
             width: double.infinity,
-            height: 74 * scale,
+            height: 64 * scale,
             onPressed: () => _open(MateLevel(ladder.mateIn, level)),
           ),
         ),
@@ -273,9 +291,9 @@ class _LadderCard extends StatelessWidget {
       onPressed: onPressed,
       builder: (context, pressed) => SizedBox(
         height: 104 * scale,
-        child: Plate(
-          'ui/slot_square${chosen ? '_on' : ''}',
-          scale: 1.15 * scale,
+        child: Surface(
+          chosen: chosen,
+
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -290,7 +308,7 @@ class _LadderCard extends StatelessWidget {
                   TitleText(
                     moves,
                     size: 46 * scale,
-                    look: chosen ? TitleLook.gold : TitleLook.cream,
+                    color: chosen ? Palette.goldBright : Palette.ivory,
                   ),
                 ],
               ),
@@ -344,9 +362,7 @@ class _Tile extends StatelessWidget {
     onPressed: onPressed,
     builder: (context, pressed) => SizedBox(
       height: 112 * scale,
-      child: Plate(
-        'ui/slot_square',
-        scale: scale,
+      child: Surface(
         margin: 4 * scale,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -470,9 +486,9 @@ class _LevelStone extends StatelessWidget {
         height: 62,
         child: Opacity(
           opacity: open ? 1 : 0.45,
-          child: Plate(
-            'ui/slot_square${next ? '_on' : ''}',
-            scale: 0.62,
+          child: Surface(
+            chosen: next,
+
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

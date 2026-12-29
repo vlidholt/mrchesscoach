@@ -5,7 +5,7 @@ serverOnly: true
 fields:
   userId: UuidValue
   lessonId: String
-  ### `opening` or `lesson`.
+  ### `opening`, `lesson` or `rules`.
   kind: String
   completed: bool, default=false
   attempts: int, default=0

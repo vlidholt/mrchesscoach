@@ -7,7 +7,7 @@ import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 import '../client.dart';
 import '../screens/game_screen.dart' show ConfirmDialog;
 import '../theme.dart';
-import '../widgets/art.dart';
+import '../widgets/surface.dart';
 import '../widgets/lettering.dart';
 import '../widgets/motion.dart';
 import 'match_controller.dart';
@@ -122,7 +122,7 @@ class _TalkPanelState extends State<TalkPanel> {
                   builder: (context, pressed) => SizedBox(
                     width: 26 + words.length * 7.6,
                     height: 34,
-                    child: Plate('ui/pill', child: Label(words, size: 15)),
+                    child: Surface(child: Label(words, size: 15)),
                   ),
                 ),
             ],

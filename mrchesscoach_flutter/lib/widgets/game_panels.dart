@@ -7,7 +7,6 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../game/game_controller.dart';
 import '../theme.dart';
-import 'art.dart';
 import 'chess_board.dart';
 import 'fx.dart';
 import 'lettering.dart';
@@ -77,7 +76,7 @@ class EvalBar extends StatelessWidget {
         width: width,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(width / 2),
-          border: Border.all(color: Palette.goldDeep, width: 1),
+          border: Border.all(color: const Color(0x33FFF3DC)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.6),
@@ -595,7 +594,7 @@ class EvalStrip extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(height / 2),
-          border: Border.all(color: Palette.goldDeep.withValues(alpha: 0.8)),
+          border: Border.all(color: const Color(0x33FFF3DC)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.5),
@@ -1034,33 +1033,29 @@ class _ActionButton extends StatelessWidget {
     final button = PressButton(
       label: item.label,
       onPressed: enabled ? item.onTap : null,
-      builder: (context, pressed) => Padding(
-        padding: EdgeInsets.symmetric(horizontal: height * 0.04),
-        child: Plate(
-          'ui/slot_square${item.highlight ? '_on' : ''}',
-          scale: height / 100,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox.square(
-                dimension: iconSize,
-                child: item.busy
-                    ? const Padding(
-                        padding: EdgeInsets.all(3),
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Palette.gold,
-                        ),
-                      )
-                    : Icon(item.icon, size: iconSize, color: color),
-              ),
-              SizedBox(height: height * 0.06),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Label(item.label, size: height * 0.2, color: color),
-              ),
-            ],
-          ),
+      builder: (context, pressed) => SizedBox(
+        height: height,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox.square(
+              dimension: iconSize,
+              child: item.busy
+                  ? const Padding(
+                      padding: EdgeInsets.all(3),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Palette.gold,
+                      ),
+                    )
+                  : Icon(item.icon, size: iconSize, color: color),
+            ),
+            SizedBox(height: height * 0.07),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Label(item.label, size: height * 0.21, color: color),
+            ),
+          ],
         ),
       ),
     );

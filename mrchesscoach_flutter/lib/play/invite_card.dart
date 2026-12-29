@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../theme.dart';
+import '../widgets/surface.dart';
 import 'match_controller.dart';
 
 /// The invitation: a code to scan, and the link to send.
@@ -160,7 +161,11 @@ class _InviteCardState extends State<InviteCard> {
                 ),
               ),
             ),
-            const Positioned(top: -8, right: -8, child: CloseStone()),
+            const Positioned(
+              top: 8,
+              right: 8,
+              child: OnPaper(child: CloseStone()),
+            ),
           ],
         ),
       ),

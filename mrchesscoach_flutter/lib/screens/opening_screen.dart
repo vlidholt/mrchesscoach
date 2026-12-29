@@ -11,8 +11,8 @@ import '../audio/sfx.dart';
 import '../client.dart';
 import '../game/chess_model.dart';
 import '../theme.dart';
+import '../widgets/surface.dart';
 import '../widgets/ask_coach_dialog.dart';
-import '../widgets/art.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/lettering.dart';
 import '../widgets/result_card.dart';
@@ -1049,8 +1049,11 @@ class _OpeningScreenState extends State<OpeningScreen> {
       return [
         CoachLine(
           id: 'intro',
-          accent: Palette.goldDeep,
-          child: TypewriterText(course.summary, style: BubbleText.body),
+          child: TypewriterText(
+            // The start of it; the ideas below say the rest in short.
+            course.summary.split(RegExp(r'(?<=[.!?]) ')).take(1).join(' '),
+            style: BubbleText.body,
+          ),
         ),
         if (course.ideas.isNotEmpty)
           CoachLine(
@@ -1439,9 +1442,7 @@ class _ModeSwitch extends StatelessWidget {
       builder: (context, pressed) => SizedBox(
         width: 76,
         height: 40,
-        child: Plate(
-          'ui/slot_square',
-          scale: 0.62,
+        child: Surface(
           child: Label(label, size: 17, color: Palette.goldLight),
         ),
       ),

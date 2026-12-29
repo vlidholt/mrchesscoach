@@ -1,3 +1,4 @@
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import '../theme.dart';
 import 'art.dart';
 import 'lettering.dart';
 import 'motion.dart';
+import 'surface.dart';
 
 /// Anything that can be pressed: it sinks under the finger, springs back and
 /// answers with a click. It takes up at least [target] in both directions.
@@ -166,23 +168,22 @@ class _PressButtonState extends State<PressButton>
   }
 }
 
-/// The stone a [GameButton] is cut from. The emerald one is only for the main
-/// action of a screen.
+/// How much a [GameButton] asks for attention. The emerald one is only for the
+/// main action of a screen.
 enum ButtonColor {
-  play('button_play', TitleLook.onGreen, 77),
-  gold('button_gold', TitleLook.ink, 60),
-  dark('button_dark', TitleLook.cream, 60),
-  navy('button_navy', TitleLook.cream, 60),
-  red('button_red', TitleLook.cream, 60);
+  play(Color(0xFF2FA56E), Color(0xFF1E8454), Palette.paper),
+  gold(Color(0xFFE8C684), Color(0xFFD9B167), Palette.ink),
+  dark(Color(0xFF39322A), Color(0xFF332D25), Palette.ivory),
+  red(Color(0xFFC4503F), Color(0xFFAE4031), Palette.paper);
 
-  const ButtonColor(this.art, this.look, this.designHeight);
-  final String art;
-  final TitleLook look;
-  final double designHeight;
+  const ButtonColor(this.light, this.fill, this.ink);
+  final Color light;
+  final Color fill;
+  final Color ink;
 }
 
-/// A cut stone in a golden setting. Without a [width] it is as wide as its
-/// label, or as its parent if that is tight.
+/// A button with a label. Without a [width] it is as wide as that, or as its
+/// parent if that is tight.
 class GameButton extends StatelessWidget {
   const GameButton({
     super.key,
@@ -192,7 +193,7 @@ class GameButton extends StatelessWidget {
     this.icon,
     this.picture,
     this.width,
-    this.height = 56,
+    this.height = 50,
     this.busy = false,
   });
 
@@ -202,7 +203,7 @@ class GameButton extends StatelessWidget {
     this.label = 'Play',
     required this.onPressed,
     this.width = 260,
-    this.height = 78,
+    this.height = 62,
     this.icon,
     this.picture,
     this.busy = false,
@@ -220,34 +221,64 @@ class GameButton extends StatelessWidget {
   final bool busy;
 
   Widget _face(bool pressed, Animation<double>? sweep) {
-    final size = height * (color == ButtonColor.play ? 0.46 : 0.4);
-    final ink = color.look == TitleLook.ink ? Palette.ink : Palette.paper;
-    return Plate(
-      'ui/${color.art}${pressed ? '_down' : ''}',
-      scale: height / color.designHeight,
-      tint: onPressed == null && !busy
-          ? Palette.lacquer.withValues(alpha: 0.6)
-          : null,
-      sweep: sweep,
-      margin: height * 0.16,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (busy)
-              SizedBox.square(
-                dimension: size * 0.8,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: ink),
-              )
-            else if (picture case final picture?)
-              ArtImage(picture, height: size * 1.5)
-            else if (icon case final icon?)
-              Icon(icon, size: size, color: ink),
-            if (busy || icon != null || picture != null)
-              SizedBox(width: size * 0.36),
-            TitleText(label, size: size, look: color.look, outline: 0.13),
+    final size = height * (color == ButtonColor.play ? 0.38 : 0.36);
+    final shape = softShape((height * 0.34).clamp(12, 22));
+    final off = onPressed == null && !busy;
+    Color shade(Color c) => pressed ? Color.lerp(c, Colors.black, 0.16)! : c;
+    return Opacity(
+      opacity: off ? 0.45 : 1,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: shape,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [shade(color.light), shade(color.fill)],
+          ),
+          shadows: [
+            if (color == ButtonColor.play && !off && !pressed)
+              const BoxShadow(
+                color: Color(0x4D1E8454),
+                blurRadius: 22,
+                offset: Offset(0, 8),
+              ),
           ],
+        ),
+        child: CustomPaint(
+          painter: sweep == null ? null : _SweepPainter(sweep, shape),
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: height * 0.24),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (busy)
+                      SizedBox.square(
+                        dimension: size * 0.8,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: color.ink,
+                        ),
+                      )
+                    else if (picture case final picture?)
+                      ArtImage(picture, height: size * 1.5)
+                    else if (icon case final icon?)
+                      Icon(icon, size: size * 1.05, color: color.ink),
+                    if (busy || icon != null || picture != null)
+                      SizedBox(width: size * 0.4),
+                    Label(
+                      label,
+                      size: size,
+                      color: color.ink,
+                      weight: FontWeight.w800,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -255,48 +286,60 @@ class GameButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The plate has no size of its own, so the label is laid out once to
-    // find the width.
-    final size = height * (color == ButtonColor.play ? 0.46 : 0.4);
-    final width =
-        this.width ??
-        (TextPainter(
-              text: TextSpan(
-                text: label,
-                style: Typo.plain(size, weight: FontWeight.w800),
-              ),
-              textDirection: TextDirection.ltr,
-            )..layout()).width +
-            size * 0.3 +
-            (picture != null
-                ? size * 1.86
-                : icon != null || busy
-                ? size * 1.36
-                : 0) +
-            height * 0.95;
     final alive = color == ButtonColor.play && onPressed != null && !busy;
-    return PressButton(
+    final button = PressButton(
       label: label,
       onPressed: busy ? null : onPressed,
-      builder: (context, pressed) => ListenableBuilder(
-        listenable: Art.arrivals,
-        builder: (context, _) => SizedBox(
-          width: width,
-          height: height,
-          child: alive
-              ? Breathing(
-                  period: const Duration(milliseconds: 2800),
-                  builder: (context, t, child) =>
-                      Transform.scale(scale: 1 + 0.014 * t, child: child),
-                  child: Sweeping(
-                    builder: (context, sweep) => _face(pressed, sweep),
-                  ),
-                )
-              : _face(pressed, null),
-        ),
+      builder: (context, pressed) => SizedBox(
+        width: width,
+        height: height,
+        child: alive
+            ? Breathing(
+                period: const Duration(milliseconds: 2800),
+                builder: (context, t, child) =>
+                    Transform.scale(scale: 1 + 0.01 * t, child: child),
+                child: Sweeping(
+                  builder: (context, sweep) => _face(pressed, sweep),
+                ),
+              )
+            : _face(pressed, null),
       ),
     );
+    return width == null ? IntrinsicWidth(child: button) : button;
   }
+}
+
+/// A band of light that crosses a button.
+class _SweepPainter extends CustomPainter {
+  _SweepPainter(this.sweep, this.shape) : super(repaint: sweep);
+
+  final Animation<double> sweep;
+  final ShapeBorder shape;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = sweep.value;
+    if (t <= 0 || t >= 1) return;
+    final wide = size.height * 1.4;
+    final x = -wide * 2 + (size.width + wide * 3) * t;
+    canvas
+      ..clipPath(shape.getOuterPath(Offset.zero & size))
+      ..translate(0, size.height / 2)
+      ..skew(-0.35, 0)
+      ..translate(0, -size.height / 2);
+    final band = Rect.fromLTWH(x, 0, wide, size.height);
+    canvas.drawRect(
+      band,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0x00FFFFFF), Color(0x38FFFFFF), Color(0x00FFFFFF)],
+        ).createShader(band),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SweepPainter old) =>
+      old.sweep != sweep || old.shape != shape;
 }
 
 /// The main action inside a panel.
@@ -322,11 +365,11 @@ class GoldButton extends StatelessWidget {
     icon: icon,
     onPressed: onPressed,
     busy: busy,
-    height: compact ? 46 : 56,
+    height: compact ? 44 : 50,
   );
 }
 
-/// A small square stone with an icon above its label.
+/// A small card with an icon above its label.
 class GhostButton extends StatelessWidget {
   const GhostButton({
     super.key,
@@ -351,10 +394,9 @@ class GhostButton extends StatelessWidget {
       onPressed: busy ? null : onPressed,
       builder: (context, pressed) => SizedBox(
         width: 74,
-        height: 62,
-        child: Plate(
-          'ui/slot_square',
-          scale: 0.6,
+        height: 58,
+        child: Surface(
+          pressed: pressed,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Column(
@@ -384,7 +426,7 @@ class GhostButton extends StatelessWidget {
   }
 }
 
-/// A round stone in a golden ring, for closing, going back and settings.
+/// A round button with an icon, for going back, settings and the like.
 class RoundButton extends StatelessWidget {
   const RoundButton({
     super.key,
@@ -393,7 +435,7 @@ class RoundButton extends StatelessWidget {
     this.picture,
     this.text,
     required this.onPressed,
-    this.size = 46,
+    this.size = 44,
   });
 
   final String label;
@@ -408,37 +450,48 @@ class RoundButton extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: label,
-    excludeFromSemantics: true,
-    child: PressButton(
-      label: label,
-      onPressed: onPressed,
-      focusRadius: size,
-      builder: (context, pressed) => SizedBox(
-        width: size,
-        height: size * 1.04,
-        child: Plate(
-          'ui/round_button${pressed ? '_down' : ''}',
-          scale: size / 54,
+  Widget build(BuildContext context) {
+    final paper = OnPaper.of(context);
+    final ink = paper ? Palette.ink : Palette.ivory;
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: PressButton(
+        label: label,
+        onPressed: onPressed,
+        focusRadius: size,
+        builder: (context, pressed) => AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: ink.withValues(alpha: pressed ? 0.2 : 0.09),
+          ),
           child: switch ((text, picture)) {
             (final text?, _) => Label(
               text,
               size: size * 0.4,
+              color: ink,
               weight: FontWeight.w800,
             ),
-            (_, final picture?) => ArtImage(picture, height: size * 0.5),
-            _ => Icon(icon, size: size * 0.44, color: Palette.ivory),
+            (_, final picture?) => ArtImage(picture, height: size * 0.56),
+            _ => Icon(
+              icon,
+              size: size * 0.5,
+              color: ink.withValues(alpha: onPressed == null ? 0.4 : 1),
+            ),
           },
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-/// The red stone that closes a dialog.
+/// Closes a dialog.
 class CloseStone extends StatelessWidget {
-  const CloseStone({super.key, this.size = 42, this.onPressed});
+  const CloseStone({super.key, this.size = 32, this.onPressed});
 
   final double size;
 
@@ -446,16 +499,15 @@ class CloseStone extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => PressButton(
+  Widget build(BuildContext context) => RoundButton(
     label: 'Close',
+    icon: FluentIcons.dismiss_24_filled,
+    size: size,
     onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
-    focusRadius: size,
-    builder: (context, pressed) =>
-        ArtImage('ui/close${pressed ? '_down' : ''}', width: size),
   );
 }
 
-/// A stone that says On or Off.
+/// A switch.
 class OnOff extends StatelessWidget {
   const OnOff({
     super.key,
@@ -469,35 +521,56 @@ class OnOff extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => PressButton(
-    label: label,
-    selected: value,
-    onPressed: () => onChanged(!value),
-    builder: (context, pressed) => SizedBox(
-      width: 84,
-      height: 46,
-      child: Plate(
-        'ui/${value ? 'button_gold' : 'button_dark'}${pressed ? '_down' : ''}',
-        scale: 46 / 60,
-        child: Label(
-          value ? 'On' : 'Off',
-          size: 18,
-          color: value ? Palette.ink : Palette.parchment,
-          weight: FontWeight.w800,
+  Widget build(BuildContext context) {
+    final paper = OnPaper.of(context);
+    return PressButton(
+      label: label,
+      selected: value,
+      onPressed: () => onChanged(!value),
+      builder: (context, pressed) => AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        width: 54,
+        height: 32,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: value
+              ? ButtonColor.play.fill
+              : (paper ? const Color(0x332A2219) : const Color(0x33FFF3DC)),
+        ),
+        child: AnimatedAlign(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutBack,
+          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Palette.paper,
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x40000000),
+                  blurRadius: 4,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: SizedBox.square(dimension: 26),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-/// A row of stones of which one is chosen.
+/// A segmented control: one of a few, and a thumb that slides to it.
 class Segments extends StatelessWidget {
   const Segments({
     super.key,
     required this.labels,
     required this.index,
     required this.onChanged,
-    this.height = 46,
+    this.height = 44,
   });
 
   final List<String> labels;
@@ -506,33 +579,78 @@ class Segments extends StatelessWidget {
   final double height;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (final (i, label) in labels.indexed) ...[
-        if (i > 0) const SizedBox(width: 6),
-        Expanded(
-          child: PressButton(
-            label: label,
-            selected: i == index,
-            onPressed: () => onChanged(i),
-            builder: (context, pressed) => SizedBox(
-              height: height,
-              child: Plate(
-                'ui/slot_square${i == index ? '_on' : ''}',
-                scale: 0.62,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Label(
-                    label,
-                    size: 17,
-                    color: i == index ? Palette.goldLight : Palette.parchment,
-                  ),
+  Widget build(BuildContext context) {
+    final paper = OnPaper.of(context);
+    final last = labels.length - 1;
+    // Many names on a phone are all smaller, not only the longest.
+    final narrow = MediaQuery.sizeOf(context).width < 480;
+    final size = labels.length > 4 && narrow ? 14.5 : 16.5;
+    return Container(
+      height: height,
+      padding: const EdgeInsets.all(3),
+      decoration: ShapeDecoration(
+        color: paper ? const Color(0x142A2219) : const Color(0x14FFF3DC),
+        shape: softShape(14),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment(last == 0 ? 0 : 2 * index / last - 1, 0),
+            child: FractionallySizedBox(
+              widthFactor: 1 / labels.length,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: paper ? Palette.paper : const Color(0xFF51442F),
+                  shape: softShape(11),
+                  shadows: const [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        ),
-      ],
-    ],
-  );
+          Row(
+            children: [
+              for (final (i, label) in labels.indexed)
+                Expanded(
+                  child: PressButton(
+                    label: label,
+                    selected: i == index,
+                    onPressed: () => onChanged(i),
+                    builder: (context, pressed) => Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 1),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Label(
+                            label,
+                            size: size,
+                            weight: i == index
+                                ? FontWeight.w800
+                                : FontWeight.w700,
+                            color: paper
+                                ? (i == index ? Palette.ink : Palette.inkMuted)
+                                : (i == index
+                                      ? Palette.ivory
+                                      : Palette.parchment),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

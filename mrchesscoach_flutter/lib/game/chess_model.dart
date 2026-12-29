@@ -3,7 +3,7 @@
 /// The server owns the rules and sends the legal moves, so the app only needs
 /// to read FEN, show pieces and apply a move for instant feedback. (The
 /// `dartchess` rules package uses 64-bit bitboards and doesn't run on the
-/// web.)
+/// web.) Only the rules lessons know the rules themselves, see `rules.dart`.
 library;
 
 enum Side {
@@ -118,6 +118,9 @@ class BoardState {
     final turn = parts.length > 1 && parts[1] == 'b' ? Side.black : Side.white;
     return BoardState._(Map.unmodifiable(pieces), turn);
   }
+
+  /// The same pieces with [side] to move.
+  BoardState withTurn(Side side) => BoardState._(pieces, side);
 
   static const initialFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w';
   static final initial = BoardState.fromFen(initialFen);

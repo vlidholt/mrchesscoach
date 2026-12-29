@@ -4,6 +4,7 @@ import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../game/chess_model.dart';
 import '../theme.dart';
+import '../widgets/surface.dart';
 import '../widgets/art.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_avatar.dart';
@@ -330,8 +331,8 @@ class _LevelCard extends StatelessWidget {
       clipBehavior: Clip.none,
       fit: StackFit.expand,
       children: [
-        Plate(
-          'ui/slot_square${selected ? '_on' : ''}',
+        Surface(
+          chosen: selected,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -411,8 +412,8 @@ class _ColorTile extends StatelessWidget {
       onPressed: onTap,
       builder: (context, pressed) => SizedBox(
         height: height,
-        child: Plate(
-          'ui/slot_square${selected ? '_on' : ''}',
+        child: Surface(
+          chosen: selected,
           margin: 2,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -473,8 +474,7 @@ class _CoachToggle extends StatelessWidget {
     onPressed: () => onChanged(!value),
     builder: (context, pressed) => SizedBox(
       height: 74,
-      child: Plate(
-        'ui/slot_square',
+      child: Surface(
         margin: 2,
         child: Row(
           children: [

@@ -9,8 +9,9 @@ import '../audio/sfx.dart';
 import '../client.dart';
 import '../game/chess_model.dart';
 import '../theme.dart';
-import '../widgets/art.dart';
+import '../widgets/surface.dart';
 import '../widgets/ask_coach_dialog.dart';
+import '../widgets/board_glow.dart';
 import '../widgets/buttons.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
@@ -20,6 +21,7 @@ import '../widgets/game_panels.dart' show ActionBar, ActionItem;
 import '../widgets/lettering.dart';
 import '../widgets/motion.dart';
 import '../widgets/move_badge.dart';
+import '../widgets/pips.dart';
 import '../widgets/stars.dart';
 import 'game_screen.dart' show TopBar;
 
@@ -1128,9 +1130,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     };
     return SizedBox(
       height: height,
-      child: Plate(
-        'ui/title_plate',
-        scale: height / 62,
+      child: Surface(
         margin: height * 0.12,
         child: Row(
           children: [
@@ -1167,7 +1167,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                   if ((mateIn ?? 1) > 1) SizedBox(height: height * 0.13),
                 ],
                 if ((_puzzle?.solutionMoves ?? 1) > 1)
-                  _Pips(
+                  Pips(
                     total: _puzzle!.solutionMoves,
                     found: _found,
                     solved: _phase == _Phase.solved,
@@ -1445,7 +1445,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         children: [
           if (_phase == _Phase.solved)
             Positioned.fill(
-              child: _BoardGlow(
+              child: BoardGlow(
                 key: ValueKey('glow-solved-$_round'),
                 color: Palette.gold,
                 radius: size * 0.04,
@@ -1454,7 +1454,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             ),
           if (_phase == _Phase.wrong)
             Positioned.fill(
-              child: _BoardGlow(
+              child: BoardGlow(
                 key: ValueKey('glow-wrong-$_msgId'),
                 color: _red,
                 radius: size * 0.04,
@@ -1756,95 +1756,6 @@ class _RatingChip extends StatelessWidget {
   }
 }
 
-/// One pip per move to find, lit as they are found.
-class _Pips extends StatelessWidget {
-  const _Pips({required this.total, required this.found, required this.solved});
-
-  final int total;
-  final int found;
-  final bool solved;
-
-  @override
-  Widget build(BuildContext context) {
-    final n = total.clamp(1, 8);
-    return Tooltip(
-      message: '$found of $total moves found',
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < n; i++)
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 450),
-              curve: Curves.easeOutBack,
-              margin: const EdgeInsets.symmetric(horizontal: 2.5),
-              width: i < found ? 18 : 11,
-              height: 6,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(3),
-                color: i < found
-                    ? (solved ? Palette.win : Palette.gold)
-                    : Colors.white.withValues(alpha: 0.12),
-                boxShadow: [
-                  if (i < found)
-                    BoxShadow(
-                      color: (solved ? Palette.win : Palette.gold).withValues(
-                        alpha: 0.6,
-                      ),
-                      blurRadius: 8,
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A glow around the board that flares up and fades.
-class _BoardGlow extends StatelessWidget {
-  const _BoardGlow({
-    super.key,
-    required this.color,
-    required this.radius,
-    required this.strength,
-  });
-
-  final Color color;
-  final double radius;
-  final double strength;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 1600),
-        builder: (context, t, _) {
-          final a = t < 0.15
-              ? t / 0.15
-              : 1 -
-                    Curves.easeOut.transform(
-                      (t - 0.15) / 0.85,
-                    );
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.55 * strength * a),
-                  blurRadius: 50,
-                  spreadRadius: 8,
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
 /// "Solved!" in gold over turning rays of light, with the rating change.
 class _SolvedBurst extends StatelessWidget {
   const _SolvedBurst({
@@ -1891,7 +1802,7 @@ class _SolvedBurst extends StatelessWidget {
                 TitleText(
                   title,
                   size: max(30, size * 0.13),
-                  look: TitleLook.gold,
+                  color: Palette.goldBright,
                 ),
                 if (stars case final stars?) ...[
                   SizedBox(height: size * 0.03),

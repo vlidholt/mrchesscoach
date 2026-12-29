@@ -12,7 +12,7 @@ import '../game/game_controller.dart' show MaterialBalance;
 import '../screens/game_screen.dart' show ConfirmDialog;
 import '../settings.dart';
 import '../theme.dart';
-import '../widgets/art.dart';
+import '../widgets/surface.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/fx.dart';
 import '../widgets/game_panels.dart';
@@ -563,9 +563,9 @@ class PlayerPlate extends StatelessWidget {
               children: [
                 SizedBox.square(
                   dimension: height * 0.86,
-                  child: Plate(
-                    'ui/slot_square${turn ? '_on' : ''}',
-                    scale: height / 90,
+                  child: Surface(
+                    chosen: turn,
+
                     child: DecoratedBox(
                       // The black king needs some light behind him.
                       decoration: BoxDecoration(
@@ -703,13 +703,13 @@ class _Clock extends StatelessWidget {
       return SizedBox(
         width: height * 2.05,
         height: height,
-        child: Plate(
-          low
-              ? 'ui/button_red'
+        child: Surface(
+          radius: height * 0.3,
+          color: low
+              ? ButtonColor.red.fill
               : running
-              ? 'ui/button_gold'
-              : 'ui/button_dark',
-          scale: height / 60,
+              ? ButtonColor.gold.fill
+              : null,
           child: Label(
             text(ms, tempo),
             size: height * 0.46,

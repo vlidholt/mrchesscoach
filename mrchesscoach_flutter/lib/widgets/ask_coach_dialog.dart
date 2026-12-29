@@ -6,7 +6,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../client.dart';
 import '../theme.dart';
-import 'art.dart';
+import 'surface.dart';
 import 'coach_panel.dart';
 import 'lettering.dart';
 
@@ -183,9 +183,7 @@ class _AskCoachDialogState extends State<_AskCoachDialog> {
                                 onPressed: _waiting ? null : () => _send(s),
                                 builder: (context, pressed) => SizedBox(
                                   height: 42,
-                                  child: Plate(
-                                    'ui/slot_square',
-                                    scale: 0.6,
+                                  child: Surface(
                                     child: FittedBox(
                                       fit: BoxFit.scaleDown,
                                       child: Label(
@@ -237,7 +235,7 @@ class _AskCoachDialogState extends State<_AskCoachDialog> {
                 ],
               ),
             ),
-            const Positioned(top: -6, right: -6, child: CloseStone()),
+            const Positioned(top: 8, right: 8, child: CloseStone()),
           ],
         ),
       ),

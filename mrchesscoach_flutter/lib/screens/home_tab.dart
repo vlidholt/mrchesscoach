@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../theme.dart';
-import '../widgets/art.dart';
+import '../widgets/surface.dart';
 import '../widgets/buttons.dart';
 import '../widgets/fx.dart';
 import '../widgets/logo_reveal.dart';
@@ -106,7 +106,7 @@ class HomeTab extends StatelessWidget {
   Widget _ways(BuildContext context, double scale) {
     final game = active;
     final gap = 10 * scale;
-    final row = 54 * scale;
+    final row = 50 * scale;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -120,7 +120,7 @@ class HomeTab extends StatelessWidget {
             builder: (context) => GameButton.play(
               label: game == null ? 'Play the coach' : 'Continue',
               width: double.infinity,
-              height: 76 * scale,
+              height: 64 * scale,
               busy: starting,
               onPressed: game == null
                   ? onNewGame
@@ -134,6 +134,7 @@ class HomeTab extends StatelessWidget {
             delay: const Duration(milliseconds: 190),
             child: GameButton(
               label: 'New game',
+              color: ButtonColor.dark,
               width: double.infinity,
               height: row,
               onPressed: starting ? null : onNewGame,
@@ -204,9 +205,7 @@ class _MatchBar extends StatelessWidget {
       onPressed: () => onOpen(match),
       builder: (context, pressed) => SizedBox(
         height: 46 * scale,
-        child: Plate(
-          'ui/title_plate',
-          scale: 46 * scale / 50,
+        child: Surface(
           margin: 12 * scale,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

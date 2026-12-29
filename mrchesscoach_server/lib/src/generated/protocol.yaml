@@ -45,6 +45,8 @@ learn:
   - openings:
   - opening:
   - completeOpening:
+  - rulesDone:
+  - completeRules:
   - legalMoves:
   - startOpeningGame:
   - lessons:

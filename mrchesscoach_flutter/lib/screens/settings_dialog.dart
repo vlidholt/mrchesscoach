@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../account.dart';
 import '../settings.dart';
 import '../theme.dart';
-import '../widgets/art.dart';
+import '../widgets/surface.dart';
 import '../widgets/buttons.dart';
 import '../widgets/paper_dialog.dart';
 import 'game_screen.dart';
@@ -128,10 +128,12 @@ class _AccountState extends State<_Account> {
         child: CircularProgressIndicator(color: Palette.goldDeep),
       );
     }
-    return NineSlice(
-      'ui/panel_recess',
-      scale: 0.7,
+    return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+      decoration: ShapeDecoration(
+        color: const Color(0xFFF1E6CD),
+        shape: softShape(16),
+      ),
       child: SizedBox(
         width: double.infinity,
         child: account.isGuest

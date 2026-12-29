@@ -19,6 +19,10 @@ class Settings extends ChangeNotifier {
   bool get music => _store?.getBool('music') ?? true;
   set music(bool value) => _set('music', value);
 
+  /// Whether the player knows how to play chess; null until the coach asked.
+  bool? get knowsRules => _store?.getBool('knowsRules');
+  set knowsRules(bool? value) => _set('knowsRules', value ?? true);
+
   void _set(String key, bool value) {
     _store?.setBool(key, value);
     notifyListeners();

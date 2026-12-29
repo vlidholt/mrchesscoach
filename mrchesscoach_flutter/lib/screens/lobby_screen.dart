@@ -8,13 +8,16 @@ import '../account.dart';
 import '../board/piece_film.dart';
 import '../client.dart';
 import '../play/invites.dart';
+import '../settings.dart';
 import '../theme.dart';
 import '../widgets/art.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_avatar.dart';
 import '../widgets/fx.dart';
 import '../widgets/lettering.dart';
+import '../widgets/navigation.dart';
 import '../widgets/recent_games.dart';
+import 'first_time.dart';
 import 'game_screen.dart';
 import 'home_tab.dart';
 import 'learn_view.dart';
@@ -170,8 +173,24 @@ class _LobbyScreenState extends State<LobbyScreen> {
     }
   }
 
+  /// After the rules, a first game against the coach at his kindest.
+  Future<void> _firstGame() async {
+    if (_active != null) return _newGame();
+    _level = _levels.first.index;
+    _color = ColorChoice.white;
+    _coach = true;
+    await _start(null);
+  }
+
   Future<void> _newGame() async {
     if (_levels.isEmpty) return;
+    if (_active == null && _history.isEmpty) {
+      final first = await askAboutRules(context);
+      if (!mounted) return;
+      if (first == FirstTime.firstGame) return _firstGame();
+      if (first == FirstTime.notNow) return;
+      if (Settings.instance.knowsRules == false) _level = _levels.first.index;
+    }
     final sheet = NewGameSheet(
       levels: _levels,
       level: _level,
@@ -199,8 +218,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
             child: SingleChildScrollView(
               child: Stack(
                 children: [
-                  sheet,
-                  const Positioned(top: 4, right: 4, child: CloseStone()),
+                  Entrance(
+                    offset: const Offset(0, 90),
+                    duration: const Duration(milliseconds: 380),
+                    child: sheet,
+                  ),
+                  const Positioned(top: 8, right: 8, child: CloseStone()),
                 ],
               ),
             ),
@@ -372,9 +395,13 @@ class _LobbyScreenState extends State<LobbyScreen> {
         onMatch: _openMatch,
       ),
       HomePage.puzzles => PuzzleHomeTab(
+        onFirstGame: _firstGame,
         onChanged: () => _load(pickLevel: false),
       ),
-      HomePage.learn => LearnView(levels: _levels),
+      HomePage.learn => LearnView(
+        levels: _levels,
+        onFirstGame: _firstGame,
+      ),
       HomePage.progress => ProgressView(
         levels: _levels,
         trophies: _trophies,
@@ -390,166 +417,118 @@ class _LobbyScreenState extends State<LobbyScreen> {
     return KeyedSubtree(key: ValueKey((_page, _player)), child: page);
   }
 
+  static final _places = <NavItem>[
+    for (final page in HomePage.values)
+      (label: page.label, picture: page.picture),
+  ];
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: FxScope(
-      child: AmbientBackground(
-        spotlight: const Alignment(-0.1, -0.55),
-        intensity: _page == HomePage.play ? 0.55 : 0.3,
-        child: SafeArea(
+  Widget build(BuildContext context) {
+    final insets = MediaQuery.paddingOf(context);
+    final trophies = _Pill(
+      label: '${_trophies.length} of ${_levels.length} trophies',
+      text: '${_trophies.length}/${_levels.length}',
+      picture: 'ui/trophy_6',
+      onPressed: () => _setPage(HomePage.progress),
+    );
+    final streak = _Pill(
+      label: 'Daily puzzle, $_dailyStreak days in a row',
+      text: '$_dailyStreak',
+      picture: 'ui/flame',
+      onPressed: () => _setPage(HomePage.puzzles),
+    );
+    final settings = RoundButton(
+      label: 'Settings',
+      icon: FluentIcons.settings_24_filled,
+      size: 40,
+      onPressed: () => showSettings(context),
+    );
+    final page = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      child: _content(),
+    );
+    void go(int i) => _setPage(HomePage.values[i]);
+    return Scaffold(
+      body: FxScope(
+        child: AmbientBackground(
+          spotlight: const Alignment(-0.1, -0.55),
+          intensity: _page == HomePage.play ? 0.5 : 0.22,
           child: LayoutBuilder(
             builder: (context, c) {
-              // The pages are chosen at the top where there is no height to
-              // spare for a bar at the bottom.
-              final top =
-                  c.maxWidth >= Breakpoints.tablet ||
+              final rail =
+                  c.maxWidth >= Breakpoints.desktop ||
                   c.maxWidth > c.maxHeight * 1.1;
-              final low = c.maxHeight < 480;
+              if (rail) {
+                return Row(
+                  children: [
+                    SideRail(
+                      items: _places,
+                      index: _page.index,
+                      onChanged: go,
+                      inset: insets.left,
+                      footer: c.maxHeight < 440
+                          ? settings
+                          : Column(
+                              children: [
+                                trophies,
+                                const SizedBox(height: 6),
+                                streak,
+                                const SizedBox(height: 10),
+                                settings,
+                                const SizedBox(height: 4),
+                              ],
+                            ),
+                    ),
+                    Expanded(child: SafeArea(left: false, child: page)),
+                  ],
+                );
+              }
               return Column(
                 children: [
-                  _Header(
-                    height: low ? 48 : (top ? 72 : 54),
-                    pages: top
-                        ? _Pages(
-                            page: _page,
-                            height: low ? 42 : 52,
-                            onPage: _setPage,
-                          )
-                        : null,
-                    trophies: _trophies.length,
-                    levels: _levels.length,
-                    streak: _dailyStreak,
-                    width: c.maxWidth,
-                    onTrophies: () => _setPage(HomePage.progress),
-                    onStreak: () => _setPage(HomePage.puzzles),
-                  ),
                   Expanded(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 380),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (child, a) => FadeTransition(
-                        opacity: a,
-                        child: ScaleTransition(
-                          scale: Tween(begin: 0.97, end: 1.0).animate(a),
-                          child: child,
-                        ),
-                      ),
-                      child: KeyedSubtree(
-                        key: ValueKey((_page, _loading, _error)),
-                        child: _content(),
+                    child: SafeArea(
+                      bottom: false,
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 52,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: Row(
+                                children: [
+                                  trophies,
+                                  const SizedBox(width: 4),
+                                  streak,
+                                  const Spacer(),
+                                  settings,
+                                ],
+                              ),
+                            ),
+                          ),
+                          Expanded(child: page),
+                        ],
                       ),
                     ),
                   ),
-                  if (!top)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-                      child: _Pages(
-                        page: _page,
-                        height: 58,
-                        spread: true,
-                        onPage: _setPage,
-                      ),
-                    ),
+                  BottomTabs(
+                    items: _places,
+                    index: _page.index,
+                    onChanged: go,
+                    inset: insets.bottom,
+                  ),
                 ],
               );
             },
           ),
         ),
       ),
-    ),
-  );
-}
-
-// =============================================================================
-// Header and pages
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.height,
-    required this.pages,
-    required this.trophies,
-    required this.levels,
-    required this.streak,
-    required this.width,
-    required this.onTrophies,
-    required this.onStreak,
-  });
-
-  final double height;
-  final Widget? pages;
-  final int trophies;
-  final int levels;
-  final int streak;
-
-  final double width;
-  final VoidCallback onTrophies;
-  final VoidCallback onStreak;
-
-  @override
-  Widget build(BuildContext context) {
-    final pills = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _Pill(
-          label: '$trophies of $levels trophies',
-          text: '$trophies/$levels',
-          picture: 'ui/trophy_6',
-          onPressed: onTrophies,
-        ),
-        const SizedBox(width: 6),
-        _Pill(
-          label: 'Daily puzzle, $streak days in a row',
-          text: '$streak',
-          picture: 'ui/flame',
-          onPressed: onStreak,
-        ),
-      ],
-    );
-    final settings = RoundButton(
-      label: 'Settings',
-      picture: 'ui/gear',
-      size: 44,
-      onPressed: () => showSettings(context),
-    );
-    return SizedBox(
-      height: height,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: pages == null ? 12 : 20),
-        // The pages are exactly in the middle where there is room.
-        child: width >= 840
-            ? Row(
-                children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: pills,
-                    ),
-                  ),
-                  ?pages,
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: settings,
-                    ),
-                  ),
-                ],
-              )
-            : Row(
-                children: [
-                  if (pages == null || width >= Breakpoints.tablet) pills,
-                  if (pages != null && width >= Breakpoints.tablet)
-                    const Spacer(),
-                  ?pages,
-                  const Spacer(),
-                  settings,
-                ],
-              ),
-      ),
     );
   }
 }
 
+/// A small number with a picture in the bar at the top.
 class _Pill extends StatelessWidget {
   const _Pill({
     required this.label,
@@ -570,105 +549,18 @@ class _Pill extends StatelessWidget {
     child: PressButton(
       label: label,
       onPressed: onPressed,
-      builder: (context, pressed) => SizedBox(
-        width: 62 + text.length * 8.0,
-        height: 34,
-        child: Plate(
-          'ui/pill',
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ArtImage(picture, height: 24),
-              const SizedBox(width: 5),
-              Label(text, size: 17),
-            ],
-          ),
+      builder: (context, pressed) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ArtImage(picture, height: 26),
+            const SizedBox(width: 5),
+            Label(text, size: 17),
+          ],
         ),
       ),
     ),
-  );
-}
-
-/// The four pages; the open one lies on a walnut plate.
-class _Pages extends StatelessWidget {
-  const _Pages({
-    required this.page,
-    required this.height,
-    required this.onPage,
-    this.spread = false,
-  });
-
-  final HomePage page;
-  final double height;
-  final ValueChanged<HomePage> onPage;
-
-  /// Icons above the names, across the whole width.
-  final bool spread;
-
-  Widget _item(HomePage item) {
-    final open = item == page;
-    final color = open ? Palette.paper : Palette.parchment;
-    return PressButton(
-      label: item.label,
-      selected: open,
-      onPressed: () => onPage(item),
-      builder: (context, pressed) {
-        final icon = AnimatedOpacity(
-          duration: const Duration(milliseconds: 200),
-          opacity: open ? 1 : 0.6,
-          child: ArtImage(
-            item.picture,
-            height: height * (spread ? 0.45 : 0.6),
-          ),
-        );
-        final name = Label(
-          item.label,
-          size: height * (spread ? 0.23 : 0.35),
-          color: color,
-          weight: open ? FontWeight.w800 : FontWeight.w700,
-        );
-        final content = spread
-            ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  icon,
-                  SizedBox(height: height * 0.03),
-                  name,
-                ],
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  icon,
-                  SizedBox(width: height * 0.13),
-                  name,
-                ],
-              );
-        return SizedBox(
-          height: height,
-          width: spread
-              ? null
-              : height * 1.35 + item.label.length * height * 0.18,
-          child: open
-              ? Plate(
-                  'ui/title_plate',
-                  scale: height / (spread ? 96 : 62),
-                  child: content,
-                )
-              : Center(child: content),
-        );
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: spread ? MainAxisSize.max : MainAxisSize.min,
-    children: [
-      for (final item in HomePage.values)
-        if (spread) Expanded(child: _item(item)) else _item(item),
-    ],
   );
 }
 

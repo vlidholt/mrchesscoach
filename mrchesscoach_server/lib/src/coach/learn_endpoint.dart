@@ -105,6 +105,34 @@ class LearnEndpoint extends Endpoint {
     await StatsService.touch(session, _user(session));
   }
 
+  /// The rules lessons, which the app holds itself.
+  static const _rules = {
+    'rook', 'bishop', 'queen', 'king', 'knight', 'pawn', 'taking', 'check', //
+    'escape', 'mate', 'castling', 'promotion', 'passing', 'draw', 'opening', //
+  };
+
+  /// Which of the rules lessons the player has finished.
+  Future<List<String>> rulesDone(Session session) async {
+    final done = await StatsService.completedLessons(session, _user(session));
+    return [
+      for (final id in _rules)
+        if (done.contains('rules/$id')) id,
+    ];
+  }
+
+  /// Marks a rules lesson as finished.
+  Future<void> completeRules(Session session, String id) async {
+    if (!_rules.contains(id)) return;
+    await StatsService.lessonProgress(
+      session,
+      _user(session),
+      lessonId: 'rules/$id',
+      kind: 'rules',
+      completed: true,
+    );
+    await StatsService.touch(session, _user(session));
+  }
+
   /// The legal moves in [fen], UCI to SAN (the app has no move generator).
   Future<Map<String, String>> legalMoves(Session session, String fen) async {
     try {

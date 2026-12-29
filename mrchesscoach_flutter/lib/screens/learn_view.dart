@@ -1,11 +1,15 @@
 import 'dart:math';
 
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../client.dart';
+import '../rules/lessons.dart';
+import '../settings.dart';
 import '../game/chess_model.dart';
 import '../theme.dart';
+import '../widgets/surface.dart';
 import '../widgets/art.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
@@ -14,6 +18,7 @@ import '../widgets/motion.dart';
 import 'game_screen.dart';
 import 'opening_screen.dart';
 import 'puzzle_screen.dart';
+import 'rules_screen.dart';
 
 // -----------------------------------------------------------------------------
 // Navigation helpers, shared with the lobby's recommendations.
@@ -78,6 +83,7 @@ Future<void> openLesson(
 
 /// What there is to learn.
 enum Subject {
+  rules('Rules'),
   openings('Openings'),
   endgames('Endgames'),
   plans('Plans'),
@@ -90,16 +96,33 @@ enum Subject {
 /// The "Learn" tab: openings to walk through, positions to play out against
 /// the coach, and puzzles by pattern.
 class LearnView extends StatefulWidget {
-  const LearnView({super.key, required this.levels});
+  const LearnView({
+    super.key,
+    required this.levels,
+    required this.onFirstGame,
+  });
 
   final List<ChessLevel> levels;
+
+  /// The player knows the rules now and wants to play.
+  final VoidCallback onFirstGame;
 
   @override
   State<LearnView> createState() => _LearnViewState();
 }
 
 class _LearnViewState extends State<LearnView> {
-  static Subject _subject = Subject.openings;
+  static Subject? _chosen;
+
+  /// Beginners start with the rules, everyone else with openings.
+  Subject get _subject =>
+      _chosen ??
+      (Settings.instance.knowsRules == false && !_knowsAll
+          ? Subject.rules
+          : Subject.openings);
+
+  Set<String> _rules = {};
+  bool get _knowsAll => _rules.length == rulesLessons.length;
 
   List<OpeningSummary> _openings = [];
   List<PuzzleTheme> _sets = [];
@@ -119,10 +142,11 @@ class _LearnViewState extends State<LearnView> {
       _failed = false;
     });
     try {
-      final (openings, sets, lessons) = await (
+      final (openings, sets, lessons, rules) = await (
         client.learn.openings(),
         client.learn.puzzleSets(),
         client.learn.lessons(),
+        client.learn.rulesDone(),
       ).wait;
       if (!mounted) return;
       setState(() {
@@ -132,6 +156,7 @@ class _LearnViewState extends State<LearnView> {
             if (set.key != 'mixed' && set.count > 0) set,
         ];
         _lessons = lessons;
+        _rules = rules.toSet();
         _loading = false;
       });
     } catch (_) {
@@ -178,8 +203,7 @@ class _LearnViewState extends State<LearnView> {
                 child: Segments(
                   labels: [for (final s in Subject.values) s.label],
                   index: _subject.index,
-                  onChanged: (i) =>
-                      setState(() => _subject = Subject.values[i]),
+                  onChanged: (i) => setState(() => _chosen = Subject.values[i]),
                 ),
               ),
             ),
@@ -201,7 +225,29 @@ class _LearnViewState extends State<LearnView> {
     );
   }
 
+  Future<void> _openRules(int lesson) async {
+    final play = await openRules(context, lesson: lesson);
+    if (!mounted) return;
+    if (play) return widget.onFirstGame();
+    await _load();
+  }
+
+  Widget _rulesList(double width) {
+    final next = rulesLessons.indexWhere((l) => !_rules.contains(l.id));
+    return _grid(width, 300, least: 1, [
+      for (final (i, lesson) in rulesLessons.indexed)
+        (size) => _RuleTile(
+          number: i + 1,
+          lesson: lesson,
+          done: _rules.contains(lesson.id),
+          next: i == next,
+          onPressed: () => _openRules(i),
+        ),
+    ]);
+  }
+
   Widget _content(double width) => switch (_subject) {
+    Subject.rules => _rulesList(width),
     Subject.openings => _grid(width, 168, [
       for (final o in _openings)
         (size) => PositionTile(
@@ -262,11 +308,12 @@ class _LearnViewState extends State<LearnView> {
 
   static Widget _grid(
     double width,
-    double least,
-    List<Widget Function(double width)> tiles,
-  ) {
+    double tile,
+    List<Widget Function(double width)> tiles, {
+    int least = 2,
+  }) {
     const gap = 10.0;
-    final columns = max(2, (width + gap) ~/ (least + gap)).clamp(2, 6);
+    final columns = ((width + gap) ~/ (tile + gap)).clamp(least, 6);
     final size = ((width - gap * (columns - 1)) / columns).floorToDouble();
     return Wrap(
       spacing: gap,
@@ -284,6 +331,77 @@ class _LearnViewState extends State<LearnView> {
       ],
     );
   }
+}
+
+/// A lesson about the rules, as a row in a list.
+class _RuleTile extends StatelessWidget {
+  const _RuleTile({
+    required this.number,
+    required this.lesson,
+    required this.done,
+    required this.next,
+    required this.onPressed,
+  });
+
+  final int number;
+  final RulesLesson lesson;
+  final bool done;
+
+  /// The one to go on with.
+  final bool next;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => PressButton(
+    label: lesson.title,
+    onPressed: onPressed,
+    builder: (context, pressed) => SizedBox(
+      height: 70,
+      child: Surface(
+        chosen: next,
+        pressed: pressed,
+        margin: 6,
+        child: Row(
+          children: [
+            Image.asset(pieceAsset(Side.white, lesson.piece), width: 48),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    lesson.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Typo.plain(18, height: 1.1),
+                  ),
+                  Text(
+                    next
+                        ? (number == 1 ? 'Start here' : 'Next lesson')
+                        : 'Lesson $number',
+                    style: Typo.body(
+                      13,
+                      color: next ? Palette.goldBright : Palette.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (done)
+              const ArtImage('ui/check', width: 28)
+            else
+              const Icon(
+                FluentIcons.chevron_right_24_regular,
+                size: 20,
+                color: Palette.muted,
+              ),
+            const SizedBox(width: 6),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// A position to learn from: what it looks like, its name, how hard it is.
@@ -321,9 +439,7 @@ class PositionTile extends StatelessWidget {
           clipBehavior: Clip.none,
           fit: StackFit.expand,
           children: [
-            Plate(
-              'ui/slot_square',
-              scale: 1.1,
+            Surface(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -465,8 +581,7 @@ class _PatternTile extends StatelessWidget {
       onPressed: onPressed,
       builder: (context, pressed) => SizedBox(
         height: 76,
-        child: Plate(
-          'ui/slot_square',
+        child: Surface(
           margin: 2,
           child: Row(
             children: [

@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
-import 'art.dart';
+import 'surface.dart';
 
-/// A dark stone panel with a cut golden edge. While its picture is loading it
-/// is drawn in plain colours.
+/// A dark card for a group of things.
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(20),
     this.highlight = false,
-    this.scale = 0.72,
   });
 
-  /// Ivory paper in a walnut frame, for dialogs. Write on it in
-  /// [Palette.ink].
+  /// Ivory paper, for dialogs. Write on it in [Palette.ink].
   const factory Panel.dialog({
     Key? key,
     required Widget child,
@@ -28,27 +25,30 @@ class Panel extends StatelessWidget {
   /// A glow around it, for the one that matters most.
   final bool highlight;
 
-  /// The thickness of the edge.
-  final double scale;
-
-  String get _art => 'ui/panel_onyx';
-
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Art.arrivals,
-    builder: (context, child) => DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          if (highlight)
-            const BoxShadow(
-              color: Palette.goldGlow,
-              blurRadius: 26,
-              spreadRadius: -4,
-            ),
-        ],
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: const Duration(milliseconds: 300),
+    padding: padding,
+    decoration: ShapeDecoration(
+      color: const Color(0xF21D1914),
+      shape: softShape(
+        22,
+        edge: highlight ? Palette.gold : const Color(0x14FFF3DC),
       ),
-      child: NineSlice(_art, scale: scale, padding: padding, child: child),
+      shadows: [
+        if (highlight)
+          const BoxShadow(
+            color: Palette.goldGlow,
+            blurRadius: 26,
+            spreadRadius: -4,
+          )
+        else
+          const BoxShadow(
+            color: Color(0x59000000),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+      ],
     ),
     child: child,
   );
@@ -58,9 +58,25 @@ class _DialogPanel extends Panel {
   const _DialogPanel({
     super.key,
     required super.child,
-    super.padding = const EdgeInsets.fromLTRB(28, 26, 28, 30),
-  }) : super(scale: 0.86);
+    super.padding = const EdgeInsets.fromLTRB(22, 24, 22, 22),
+  });
 
   @override
-  String get _art => 'ui/panel_dialog';
+  Widget build(BuildContext context) => OnPaper(
+    child: Container(
+      padding: padding,
+      decoration: ShapeDecoration(
+        color: Palette.paper,
+        shape: softShape(28),
+        shadows: const [
+          BoxShadow(
+            color: Color(0x80000000),
+            blurRadius: 40,
+            offset: Offset(0, 14),
+          ),
+        ],
+      ),
+      child: child,
+    ),
+  );
 }

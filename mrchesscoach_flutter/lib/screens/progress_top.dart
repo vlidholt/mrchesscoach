@@ -6,6 +6,7 @@ import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../play/match_controller.dart';
 import '../theme.dart';
+import '../widgets/surface.dart';
 import '../widgets/art.dart';
 import '../widgets/coach_avatar.dart';
 import '../widgets/lettering.dart';
@@ -226,8 +227,7 @@ class NextStep extends StatelessWidget {
                     onPressed: () => onTap(r),
                     builder: (context, pressed) => SizedBox(
                       height: 104,
-                      child: Plate(
-                        'ui/slot_square',
+                      child: Surface(
                         margin: 2,
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -343,8 +343,7 @@ class _Stone extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 78,
-    child: Plate(
-      'ui/slot_square',
+    child: Surface(
       margin: 2,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,

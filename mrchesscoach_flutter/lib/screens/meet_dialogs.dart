@@ -9,6 +9,7 @@ import '../client.dart';
 import '../play/match_controller.dart';
 import '../play/match_screen.dart';
 import '../theme.dart';
+import '../widgets/surface.dart';
 import '../widgets/art.dart';
 import '../widgets/fx.dart';
 import '../widgets/lettering.dart';
@@ -120,9 +121,9 @@ class TempoPicker extends StatelessWidget {
                 onPressed: () => onChanged(item),
                 builder: (context, pressed) => SizedBox(
                   height: 74,
-                  child: Plate(
-                    'ui/slot_square${item == tempo ? '_on' : ''}',
-                    scale: 0.8,
+                  child: Surface(
+                    chosen: item == tempo,
+
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -130,15 +131,12 @@ class TempoPicker extends StatelessWidget {
                           item.label.split(' ').first,
                           size: 27,
                           weight: FontWeight.w800,
-                          color: item == tempo
-                              ? Palette.goldLight
-                              : Palette.paper,
                         ),
                         const SizedBox(height: 7),
                         Label(
                           item.label.split(' ').last,
                           size: 14,
-                          color: Palette.parchment,
+                          color: Palette.inkMuted,
                         ),
                       ],
                     ),

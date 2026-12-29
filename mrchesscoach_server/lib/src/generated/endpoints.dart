@@ -908,6 +908,35 @@ class Endpoints extends _is.EndpointDispatch {
                     params['id'],
                   ),
         ),
+        'rulesDone': _is.MethodConnector(
+          name: 'rulesDone',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['learn'] as _inqw29ed.LearnEndpoint)
+                  .rulesDone(session),
+        ),
+        'completeRules': _is.MethodConnector(
+          name: 'completeRules',
+          params: {
+            'id': _is.ParameterDescription(
+              name: 'id',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['learn'] as _inqw29ed.LearnEndpoint).completeRules(
+                    session,
+                    params['id'],
+                  ),
+        ),
         'legalMoves': _is.MethodConnector(
           name: 'legalMoves',
           params: {

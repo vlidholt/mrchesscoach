@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../theme.dart';
+import 'fx.dart';
+import 'surface.dart';
 
-/// A dialog on ivory paper in a walnut frame, with one headline. It only
+/// A dialog on ivory paper, with one headline. It only
 /// scrolls when a keyboard leaves too little room.
 class PaperDialog extends StatelessWidget {
   const PaperDialog({
@@ -24,60 +26,98 @@ class PaperDialog extends StatelessWidget {
   final Widget? footer;
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    backgroundColor: Colors.transparent,
-    elevation: 0,
-    insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
-    child: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: width),
-      child: Stack(
-        clipBehavior: Clip.none,
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    // On an upright phone it is a sheet that comes from below and can be
+    // pulled down again.
+    final sheet = size.width < Breakpoints.tablet && size.height > size.width;
+    final content = Panel.dialog(
+      padding: EdgeInsets.fromLTRB(22, sheet && closable ? 10 : 24, 22, 22),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Panel.dialog(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 26),
-                            child: Text(
-                              title,
-                              textAlign: TextAlign.center,
-                              style: Typo.title(28, color: Palette.ink),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          child,
-                        ],
+          if (sheet && closable)
+            Container(
+              width: 38,
+              height: 5,
+              margin: const EdgeInsets.only(bottom: 13),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(3),
+                color: const Color(0x332A2219),
+              ),
+            ),
+          Flexible(
+            child: SingleChildScrollView(
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 30),
+                      child: Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: Typo.title(26, color: Palette.ink),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    child,
+                  ],
                 ),
-                if (footer case final footer?) ...[
-                  const SizedBox(height: 12),
-                  footer,
-                ],
-              ],
+              ),
             ),
           ),
-          if (closable)
-            const Positioned(top: -8, right: -8, child: CloseStone()),
+          if (footer case final footer?) ...[
+            const SizedBox(height: 12),
+            footer,
+          ],
         ],
       ),
-    ),
-  );
+    );
+    final whole = Stack(
+      children: [
+        content,
+        if (closable)
+          const Positioned(
+            top: 8,
+            right: 8,
+            child: OnPaper(child: CloseStone()),
+          ),
+      ],
+    );
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      alignment: sheet ? Alignment.bottomCenter : Alignment.center,
+      insetPadding: sheet
+          ? const EdgeInsets.fromLTRB(8, 40, 8, 8)
+          : const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: sheet ? 480 : width),
+        child: !sheet
+            ? whole
+            : Entrance(
+                offset: const Offset(0, 90),
+                duration: const Duration(milliseconds: 380),
+                child: closable
+                    ? Dismissible(
+                        key: const ValueKey('sheet'),
+                        direction: DismissDirection.down,
+                        onDismissed: (_) => Navigator.of(context).pop(),
+                        child: whole,
+                      )
+                    : whole,
+              ),
+      ),
+    );
+  }
 }
 
 /// Fields and links on paper.
 ThemeData paperTheme(BuildContext context) {
   OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(10),
+    borderRadius: BorderRadius.circular(14),
     borderSide: BorderSide(color: color, width: width),
   );
   return ThemeData(
@@ -93,7 +133,7 @@ ThemeData paperTheme(BuildContext context) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: const Color(0xFFF1E6CB),
-      enabledBorder: border(Palette.goldDeep, 1),
+      enabledBorder: border(const Color(0x332A2219), 1),
       focusedBorder: border(Palette.goldDeep, 2),
       errorBorder: border(const Color(0xFFA83A2A), 1.5),
       focusedErrorBorder: border(const Color(0xFFA83A2A), 2),

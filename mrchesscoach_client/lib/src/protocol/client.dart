@@ -708,6 +708,21 @@ class EndpointLearn extends _isc.EndpointRef {
         {'id': id},
       );
 
+  /// Which of the rules lessons the player has finished.
+  _ida.Future<List<String>> rulesDone() =>
+      caller.callServerEndpoint<List<String>>(
+        'learn',
+        'rulesDone',
+        {},
+      );
+
+  /// Marks a rules lesson as finished.
+  _ida.Future<void> completeRules(String id) => caller.callServerEndpoint<void>(
+    'learn',
+    'completeRules',
+    {'id': id},
+  );
+
   /// The legal moves in [fen], UCI to SAN (the app has no move generator).
   _ida.Future<Map<String, String>> legalMoves(String fen) =>
       caller.callServerEndpoint<Map<String, String>>(
