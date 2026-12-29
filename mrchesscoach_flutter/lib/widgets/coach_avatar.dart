@@ -6,7 +6,9 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../theme.dart';
 import 'coach_clips.dart';
+import 'coach_presence.dart';
 import 'fx.dart';
+import 'surface.dart';
 
 export 'coach_clips.dart' show CoachClips, CoachMood;
 
@@ -119,40 +121,42 @@ class _CoachAvatarState extends State<CoachAvatar> {
         ],
       ),
     );
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          medallion,
-          Positioned(
-            bottom: 0,
-            width: size * 1.1,
-            height: size * 1.1,
-            child: ClipPath(
-              clipper: _OutOfTheDisc(disc, max(1.5, size * 0.03)),
-              child: CoachFigure(
-                mood: widget.mood,
-                lively: widget.lively,
-                says: widget.says,
-              ),
-            ),
-          ),
-          if (size >= 34)
+    return OneCoach(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.bottomCenter,
+          children: [
+            medallion,
             Positioned(
-              right: -size * 0.12,
-              top: -size * 0.12,
-              child: IgnorePointer(
-                child: _Reaction(
-                  key: ValueKey(_reaction),
-                  mood: _reaction == 0 ? null : widget.mood,
-                  size: size,
+              bottom: 0,
+              width: size * 1.1,
+              height: size * 1.1,
+              child: ClipPath(
+                clipper: _OutOfTheDisc(disc, max(1.5, size * 0.03)),
+                child: CoachFigure(
+                  mood: widget.mood,
+                  lively: widget.lively,
+                  says: widget.says,
                 ),
               ),
             ),
-        ],
+            if (size >= 34)
+              Positioned(
+                right: -size * 0.12,
+                top: -size * 0.12,
+                child: IgnorePointer(
+                  child: _Reaction(
+                    key: ValueKey(_reaction),
+                    mood: _reaction == 0 ? null : widget.mood,
+                    size: size,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -231,47 +235,49 @@ class _CoachBustState extends State<CoachBust> {
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 500),
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment.center,
-                radius: 0.5,
-                colors: [
-                  Color.lerp(
-                    Palette.goldBright,
-                    widget.accent,
-                    0.6,
-                  )!.withValues(alpha: widget.bright ? 0.5 : 0.3),
-                  widget.accent.withValues(alpha: 0),
-                ],
+    return OneCoach(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 500),
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment.center,
+                  radius: 0.5,
+                  colors: [
+                    Color.lerp(
+                      Palette.goldBright,
+                      widget.accent,
+                      0.6,
+                    )!.withValues(alpha: widget.bright ? 0.5 : 0.3),
+                    widget.accent.withValues(alpha: 0),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        Positioned.fill(
-          child: CoachFigure(
-            mood: widget.mood,
-            lively: true,
-            says: widget.says,
-          ),
-        ),
-        Positioned(
-          right: size * 0.08,
-          top: 0,
-          child: IgnorePointer(
-            child: _Reaction(
-              key: ValueKey(_reaction),
-              mood: _reaction == 0 ? null : widget.mood,
-              size: min(size, 110),
+          Positioned.fill(
+            child: CoachFigure(
+              mood: widget.mood,
+              lively: true,
+              says: widget.says,
             ),
           ),
-        ),
-      ],
+          Positioned(
+            right: size * 0.08,
+            top: 0,
+            child: IgnorePointer(
+              child: _Reaction(
+                key: ValueKey(_reaction),
+                mood: _reaction == 0 ? null : widget.mood,
+                size: min(size, 110),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -540,7 +546,9 @@ class CoachBubble extends StatelessWidget {
           ),
         ],
       ),
-      child: DefaultTextStyle.merge(style: BubbleText.body, child: child),
+      child: OnPaper(
+        child: DefaultTextStyle.merge(style: BubbleText.body, child: child),
+      ),
     );
     if (!tail) return bubble;
     return _Tail(

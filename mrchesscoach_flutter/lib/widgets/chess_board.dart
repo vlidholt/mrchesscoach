@@ -992,6 +992,47 @@ class _PromotionChoiceState extends State<_PromotionChoice> {
   }
 }
 
+/// A board to look at, with nothing on it but the pieces.
+class StillBoard extends StatelessWidget {
+  const StillBoard({
+    super.key,
+    required this.position,
+    required this.orientation,
+  });
+
+  final BoardState position;
+  final Side orientation;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final g = BoardGeometry(c.biggest.shortestSide, orientation);
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              _boardAsset,
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.medium,
+              gaplessPlayback: true,
+            ),
+          ),
+          for (final MapEntry(key: square, value: piece)
+              in position.pieces.entries)
+            Positioned.fromRect(
+              rect: g.rect(square),
+              child: _PieceImage(piece: piece, size: g.square),
+            ),
+          Positioned.fill(
+            child: CustomPaint(painter: _CoordinatesPainter(g)),
+          ),
+        ],
+      );
+    },
+  );
+}
+
 /// A piece; its picture brings a small shadow of its own.
 class _PieceImage extends StatelessWidget {
   const _PieceImage({required this.piece, required this.size});

@@ -42,8 +42,17 @@ abstract final class LogoReveal {
   static const sweeps = 0.62, vanishes = 1.5;
 
   /// How long the wandering light takes for its way, and until it sets out
-  /// again.
-  static const _walk = 2.6, _round = 4.0;
+  /// again: only once in a while, as the logo is seen often.
+  static const _walk = 2.6, _round = 20.0;
+
+  /// How long after the logo is complete the light first sets out.
+  static const _calm = 4.0;
+
+  /// Whether nothing moves at [time], between two rounds of the light.
+  static bool rests(double time) {
+    final rested = time - settles - _calm;
+    return rested < 0 ? rested > -_calm + 0.8 : rested % _round > _walk + 1.6;
+  }
 
   static bool get ready => _shader != null;
 
@@ -209,7 +218,7 @@ abstract final class LogoReveal {
     final shine = since < 0.25 || (wanders && since > 1.2)
         ? 0.0
         : (since - 0.25) % 3.4 / 0.75;
-    final rested = time - settles - 0.5;
+    final rested = time - settles - _calm;
     final walked = !wanders || rested < 0 ? -1.0 : rested % _round;
     final wander = walked < 0
         ? -1.0
@@ -462,7 +471,7 @@ class _Sprites {
 }
 
 /// The logo, drawn by its two lights when it first appears, with a faint light
-/// that keeps wandering around the letters.
+/// that wanders around the letters once in a while.
 class GameLogo extends StatefulWidget {
   const GameLogo({super.key, required this.width, this.reveals = false});
 
@@ -477,7 +486,7 @@ class GameLogo extends StatefulWidget {
 
 class _GameLogoState extends State<GameLogo>
     with SingleTickerProviderStateMixin {
-  static const _rest = LogoReveal.settles + 0.6;
+  static const _rest = LogoReveal.settles + 0.9;
 
   late final double _from = widget.reveals ? 0 : _rest;
   late final _time = ValueNotifier<double>(_from);
@@ -487,7 +496,11 @@ class _GameLogoState extends State<GameLogo>
   void initState() {
     super.initState();
     _ticker = createTicker(
-      (elapsed) => _time.value = _from + elapsed.inMicroseconds / 1e6,
+      (elapsed) {
+        final time = _from + elapsed.inMicroseconds / 1e6;
+        if (LogoReveal.rests(time) && LogoReveal.rests(_time.value)) return;
+        _time.value = time;
+      },
     );
   }
 

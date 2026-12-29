@@ -16,6 +16,7 @@ import '../widgets/coach_avatar.dart';
 import '../widgets/fx.dart';
 import '../widgets/lettering.dart';
 import '../widgets/navigation.dart';
+import '../widgets/opposite.dart';
 import '../widgets/recent_games.dart';
 import 'first_time.dart';
 import 'game_screen.dart';
@@ -136,6 +137,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
       precacheImage(AssetImage(asset), context);
     }
     unawaited(PieceFilm.loadAll());
+    unawaited(BoardFlight.load());
   }
 
   Future<void> _load({bool pickLevel = true}) async {
@@ -294,11 +296,20 @@ class _LobbyScreenState extends State<LobbyScreen> {
     if (!mounted) return;
     final lesson = await _lessonOf(game);
     if (!mounted) return;
+    final fromTable =
+        _page == HomePage.play &&
+        BoardFlight.ready &&
+        !MediaQuery.disableAnimationsOf(context);
+    Widget screen(BuildContext context) => GameScreen(
+      game: game,
+      levels: _levels,
+      lesson: lesson,
+      fromTable: fromTable,
+    );
     await Navigator.of(context).push(
-      FxPageRoute<void>(
-        origin: origin,
-        builder: (_) => GameScreen(game: game, levels: _levels, lesson: lesson),
-      ),
+      fromTable
+          ? TableRoute<void>(builder: screen)
+          : FxPageRoute<void>(origin: origin, builder: screen),
     );
     if (mounted) await _load(pickLevel: false);
   }

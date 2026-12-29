@@ -60,8 +60,10 @@ rendered ahead of time:
   in, loop and out; `talk` is a mouth loop that starts and ends in neutral.
 - Moods: `happy`, `laughing`, `thoughtful` (hand at the chin), `surprised`, `proud` (a slow nod), `wince`
   (a blunder hurts), `talk`.
-- `images/coach/armchair.webp`: he sits in his leather armchair beside a chess table, whole figure,
-  transparent, about 1400 px high. The same model. Also `armchair_{idle}.webp`, a short loop if the size allows it.
+- `images/opposite/`: the first page, "you sit opposite Mr. Chess Coach" (`art/coach/opposite.py`,
+  `opposite_pack.py`). One camera for everything, so the pictures lie on top of each other: `chair`, `table`,
+  `pieces` (the board), `him` and his loop `him_idle` (cut to his box). `flight.webp` holds 20 frames of the
+  camera rising until the board fills the square exactly as `board.webp` does; the game opens with it.
 
 ## Interface (`images/ui/`)
 

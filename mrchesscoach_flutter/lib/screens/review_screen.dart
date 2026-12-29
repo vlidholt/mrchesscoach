@@ -1882,7 +1882,6 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 ? (side == Side.white ? 'Black' : 'White')
                 : level.name,
             side: side.opposite,
-            coach: true,
             color: Palette.parchment,
             size: size,
             delay: 160,
@@ -2005,7 +2004,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 ),
               ),
             ),
-            header(const CoachAvatar(size: 26), 'Coach'),
+            header(
+              Image.asset(
+                pieceAsset(side.opposite, Role.king),
+                width: 28,
+                height: 28,
+                filterQuality: FilterQuality.medium,
+              ),
+              'Coach',
+            ),
           ],
         ),
         const SizedBox(height: 10),
@@ -2685,7 +2692,6 @@ class _AccuracyGauge extends StatelessWidget {
     required this.subtitle,
     required this.side,
     required this.color,
-    this.coach = false,
     this.size = 100,
     this.delay = 0,
   });
@@ -2695,7 +2701,6 @@ class _AccuracyGauge extends StatelessWidget {
   final String subtitle;
   final Side side;
   final Color color;
-  final bool coach;
   final double size;
   final int delay;
 
@@ -2729,15 +2734,12 @@ class _AccuracyGauge extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (coach)
-              const CoachAvatar(size: 22)
-            else
-              Image.asset(
-                pieceAsset(side, Role.king),
-                width: 20,
-                height: 20,
-                filterQuality: FilterQuality.medium,
-              ),
+            Image.asset(
+              pieceAsset(side, Role.king),
+              width: 20,
+              height: 20,
+              filterQuality: FilterQuality.medium,
+            ),
             const SizedBox(width: 6),
             Flexible(
               child: Text(

@@ -10,6 +10,7 @@ import '../widgets/buttons.dart';
 import '../widgets/fx.dart';
 import '../widgets/logo_reveal.dart';
 import '../widgets/motion.dart';
+import '../widgets/opposite.dart';
 
 /// The first page: the logo, the coach, and the ways to play.
 class HomeTab extends StatelessWidget {
@@ -48,60 +49,88 @@ class HomeTab extends StatelessWidget {
     },
   );
 
+  /// Phones and upright tablets: he sits between the logo and the buttons,
+  /// which stand on the near edge of the table.
   Widget _tall(BuildContext context, Size size) {
     final big = size.width >= Breakpoints.tablet;
     final scale = big
-        ? 1.3
-        : (size.height / 600).clamp(0.78, 1.0) *
+        ? 1.35
+        : (size.height / 620).clamp(0.78, 1.0) *
               (size.width / 375).clamp(0.85, 1.0);
-    final logo = min(size.width * 0.56, size.height * 0.27);
-    return Column(
+    final ways = _waysHeight(scale) + 14 * scale;
+    const seen = Opposite.boardBottom - Opposite.top;
+    // The table may be cut off at the sides, the board may not.
+    final widest = (size.width - 12) / Opposite.boardWidth;
+    final logo = min(size.width * 0.5, size.height * 0.185 / LogoReveal.shape);
+    final room = size.height - ways - logo * LogoReveal.shape * 0.94;
+    final table = min(widest, room / seen);
+    return Stack(
+      alignment: Alignment.topCenter,
       children: [
-        SizedBox(height: size.height * 0.01),
-        PopIn(from: 0.8, child: GameLogo(width: logo)),
-        Expanded(
-          child: Transform.translate(
-            offset: Offset(0, -size.height * 0.02),
-            child: const CoachHero(),
-          ),
+        Positioned(
+          left: (size.width - table) / 2,
+          top: size.height - ways - Opposite.boardBottom * table - 4 * scale,
+          child: _Seat(size: table),
         ),
-        SizedBox(
+        Positioned(
+          top: max(
+            0,
+            (size.height - ways - seen * table - logo * LogoReveal.shape) * 0.5,
+          ),
+          child: PopIn(from: 0.8, child: GameLogo(width: logo)),
+        ),
+        Positioned(
+          bottom: 14 * scale,
           width: min(size.width - 32, 340 * scale),
           child: _ways(context, scale),
         ),
-        SizedBox(height: 14 * scale),
       ],
     );
   }
 
+  /// Everything else: he fills the height, the logo and buttons beside him.
   Widget _wide(BuildContext context, Size size) {
     final scale = (size.height / 560).clamp(0.62, 1.3);
-    final buttons = min(size.width * 0.42, 350 * scale);
+    final buttons = min(size.width * 0.36, 350 * scale);
     final logo = min(buttons * 1.05, size.height * 0.36 / LogoReveal.shape);
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1280),
-        child: Row(
-          children: [
-            SizedBox(width: size.width * 0.03),
-            const Expanded(child: CoachHero()),
-            SizedBox(
-              width: max(buttons, logo),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  PopIn(from: 0.8, child: GameLogo(width: logo)),
-                  SizedBox(height: size.height * 0.05),
-                  SizedBox(width: buttons, child: _ways(context, scale)),
-                ],
-              ),
-            ),
-            SizedBox(width: size.width * 0.07),
-          ],
+    final column = max(buttons, logo);
+    final gap = size.width * 0.05;
+    final table = min(
+      size.height / (0.98 - Opposite.top),
+      (size.width - column - gap * 1.6) / (Opposite.boardWidth + 0.14),
+    );
+    // Both together in the middle.
+    final whole = table * (Opposite.boardWidth + 0.12) + gap + column;
+    final left = max(0.0, (size.width - whole) / 2);
+    final top = size.height - table * 0.97;
+    return Stack(
+      children: [
+        Positioned(
+          left: left - table * (0.96 - Opposite.boardWidth) / 2,
+          top: max(top * 0.6 - Opposite.top * table * 0.4, top),
+          child: _Seat(size: table),
         ),
-      ),
+        Positioned(
+          left: left + whole - column,
+          top: 0,
+          bottom: 0,
+          width: column,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              PopIn(from: 0.8, child: GameLogo(width: logo)),
+              SizedBox(height: size.height * 0.05),
+              SizedBox(width: buttons, child: _ways(context, scale)),
+            ],
+          ),
+        ),
+      ],
     );
   }
+
+  double _waysHeight(double scale) =>
+      (64 + 10 + 50 + (active == null ? 0 : 60) + (matches.isEmpty ? 0 : 56)) *
+      scale;
 
   Widget _ways(BuildContext context, double scale) {
     final game = active;
@@ -238,69 +267,17 @@ class _MatchBar extends StatelessWidget {
   }
 }
 
-/// The coach in his armchair, in a pool of light.
-class CoachHero extends StatelessWidget {
-  const CoachHero({super.key});
+/// He and the table, coming closer as the page appears.
+class _Seat extends StatelessWidget {
+  const _Seat({required this.size});
 
-  static const _still = Image(
-    image: AssetImage('assets/images/coach/armchair.webp'),
-    fit: BoxFit.contain,
-    filterQuality: FilterQuality.medium,
-  );
+  final double size;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, c) {
-      final side = min(c.maxWidth * 0.94, c.maxHeight);
-      return Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            top: c.maxHeight / 2 - side * 0.62,
-            width: side * 1.24,
-            height: side * 1.24,
-            child: const LightRays(opacity: 0.16, rays: 14, speed: 0.02),
-          ),
-          Positioned(
-            bottom: c.maxHeight / 2 - side * 0.5,
-            child: Container(
-              width: side * 0.86,
-              height: side * 0.14,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.all(
-                  Radius.elliptical(side, side * 0.14),
-                ),
-                gradient: RadialGradient(
-                  colors: [
-                    Palette.gold.withValues(alpha: 0.24),
-                    Palette.gold.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Entrance(
-            duration: const Duration(milliseconds: 900),
-            offset: const Offset(0, 30),
-            scale: 0.94,
-            child: SizedBox.square(
-              dimension: side,
-              child: MediaQuery.disableAnimationsOf(context)
-                  ? _still
-                  // The film begins in the pose of the still.
-                  : Image.asset(
-                      'assets/images/coach/armchair_idle.webp',
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.medium,
-                      gaplessPlayback: true,
-                      frameBuilder: (context, film, frame, _) =>
-                          frame == null ? _still : film,
-                    ),
-            ),
-          ),
-        ],
-      );
-    },
+  Widget build(BuildContext context) => Entrance(
+    duration: const Duration(milliseconds: 900),
+    offset: const Offset(0, 24),
+    scale: 0.95,
+    child: Opposite(size: size),
   );
 }

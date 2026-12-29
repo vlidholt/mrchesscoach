@@ -13,13 +13,18 @@ import '../widgets/surface.dart';
 import '../widgets/art.dart';
 import '../widgets/fx.dart';
 import '../widgets/lettering.dart';
+import '../widgets/opposite.dart';
 import 'sign_in_dialog.dart';
 
 /// How a quick match ended before it began, if it did.
 enum QuickMatchEnd { played, coach, friend }
 
 Future<void> openMatch(BuildContext context, MatchView match) =>
-    pushFx<void>(context, (_) => MatchScreen(match: match));
+    BoardFlight.ready && !MediaQuery.disableAnimationsOf(context)
+    ? Navigator.of(
+        context,
+      ).push(TableRoute<void>(builder: (_) => MatchScreen(match: match)))
+    : pushFx<void>(context, (_) => MatchScreen(match: match));
 
 /// Invites a friend and waits with them, or takes up an invitation by its
 /// code. Returns false if the player changed their mind.

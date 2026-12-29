@@ -20,6 +20,7 @@ import '../widgets/lettering.dart';
 import '../widgets/motion.dart';
 import '../widgets/result_card.dart';
 import 'invite_card.dart';
+import '../widgets/opposite.dart';
 import 'match_controller.dart';
 import 'match_talk.dart';
 
@@ -477,20 +478,24 @@ class _MatchScreenState extends State<MatchScreen> {
         : _c.sanMoves[ply];
     return SizedBox.square(
       dimension: size,
-      child: ChessBoardView(
-        key: ValueKey(_c.match.id),
-        position: ply == null ? _c.position : _c.positionAt(ply),
+      child: FlightTarget(
+        position: _c.position,
         orientation: _c.mySide,
-        legalMoves: browsing ? const {} : _c.legalMoves,
-        lastMove: ply == null
-            ? _c.lastMove
-            : ply < 0
-            ? null
-            : Move.parse(_c.match.moves[ply]),
-        inCheck: san.endsWith('+') || san.endsWith('#'),
-        mated: san.endsWith('#'),
-        effects: !browsing,
-        onMove: _c.play,
+        child: ChessBoardView(
+          key: ValueKey(_c.match.id),
+          position: ply == null ? _c.position : _c.positionAt(ply),
+          orientation: _c.mySide,
+          legalMoves: browsing ? const {} : _c.legalMoves,
+          lastMove: ply == null
+              ? _c.lastMove
+              : ply < 0
+              ? null
+              : Move.parse(_c.match.moves[ply]),
+          inCheck: san.endsWith('+') || san.endsWith('#'),
+          mated: san.endsWith('#'),
+          effects: !browsing,
+          onMove: _c.play,
+        ),
       ),
     );
   }

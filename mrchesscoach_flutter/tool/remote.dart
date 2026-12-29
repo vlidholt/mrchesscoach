@@ -40,6 +40,13 @@ Future<void> main(List<String> args) async {
         );
         File(path).writeAsBytesSync(base64Decode(r.json!['png'] as String));
         print(path);
+      case ['slow', final factor]:
+        // How many times slower everything moves; 1 is normal.
+        await service.callServiceExtension(
+          'ext.flutter.timeDilation',
+          isolateId: isolate!.id,
+          args: {'timeDilation': factor},
+        );
       case ['wait', final ms]:
         await Future<void>.delayed(Duration(milliseconds: int.parse(ms)));
       case ['run', final command, ...final rest]:

@@ -1,14 +1,23 @@
-"""Mr. Chess Coach in his leather armchair, beside a chess table.
+"""You sit opposite Mr. Chess Coach: the first page of the game.
 
-  blender -b -P armchair.py -- workdir still [size=1400] [samples=128]
-  blender -b -P armchair.py -- workdir film [step=1]        the frames of the idle loop
-  python3 armchair_pack.py workdir                          the finished files
+  blender -b -P opposite.py -- workdir board|table|chair [size=1600] [samples=128]
+  blender -b -P opposite.py -- workdir coach [step=1] [size=1000]   the frames of the idle loop
+  blender -b -P opposite.py -- workdir flight [size=800]            the camera rises over the board
+  python3 opposite_pack.py workdir                                  the finished files
 
-The head, collar and tie are those of coach.py. Everything stands in the space
-of the chair (x to the right, y up from his eyes, z to where he looks), which
-is turned to the side and seen a little from above."""
+All pictures are taken by one camera, so they lie on top of each other: the
+chair, the table, the board with its pieces, and he on top, cut out where
+something stands in front of him. Everything of his is in the space of the
+head (x to the right, y up from his eyes, z towards us); the board and the
+pieces come from ../pieces, where one square is 1."""
 import os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "../pieces"))
+import kit as pieces_kit
+import shapes
+for n in ("kit", "shapes", "solid"):
+    sys.modules.pop(n, None)
+sys.path.insert(0, HERE)
 import coach
 from coach import *
 
@@ -17,9 +26,11 @@ WALNUT, WALNUT_L, WALNUT_D = "#543020", "#74452C", "#38200F"
 IVORY, ONYX, GOLD = "#F3EAD7", "#23222A", "#D4AF6A"
 FLOOR = -2450
 
-LOOK = rot(0, 15, 0)                                   # from a little above
-CHAIR = LOOK @ about((0, 0, -60), rot(31, 0, 0))       # the chair stands turned
-SIT = dict(turn=5, nod=-7, tilt=-2, hy=-26, bturn=25, smile=.72, smirk=.05, look_x=.03, look_y=.04, up_l=.50, up_r=.50, brow_l=3, brow_r=3)
+TABLE = -985                                           # the height of the table's top
+CELL = 150
+BOARD = (0, TABLE + 58, 1150)                          # the middle of the squares
+CHAIR = Matrix.Translation((0, -40, -40))
+SIT = dict(turn=9, nod=2, tilt=-3, hy=-10, bturn=9, lean=0, smile=.66, smirk=.10, look_x=-.10, look_y=.02, up_l=.50, up_r=.50, brow_l=3, brow_r=5)
 
 
 def leather():
@@ -85,78 +96,58 @@ def chair(M):
 
 
 def lathe(profile, at, material, colour, M, sides=8, turn=0.0, seed=1):
-    """A turned chess piece: rings of [sides] flat faces."""
+    """A turned button: rings of [sides] flat faces."""
     n = len(profile)
     v = [(at[0] + r * math.cos(2 * PI * k / sides + turn), at[1] + y, at[2] + r * math.sin(2 * PI * k / sides + turn)) for r, y in profile for k in range(sides)]
     f = [(i * sides + k, (i + 1) * sides + k, (i + 1) * sides + (k + 1) % sides, i * sides + (k + 1) % sides) for i in range(n - 1) for k in range(sides)]
     f += [tuple(range(sides)), tuple(reversed(range((n - 1) * sides, n * sides)))]
-    return faces(v, f, material, colour, M, 2.0, .05, seed, "piece", segments=1)
-
-
-FOOT = [(38, 0), (38, 12), (31, 24), (22, 34)]
-TOPS = dict(
-    pawn=[(15, 62), (24, 68), (15, 74), (22, 86), (22, 98), (11, 110)],
-    rook=[(18, 78), (28, 88), (28, 116), (20, 116), (20, 108)],
-    bishop=[(14, 84), (25, 92), (15, 99), (24, 114), (19, 134), (9, 146), (9, 156)],
-    queen=[(15, 104), (27, 114), (16, 122), (30, 152), (20, 154), (9, 166)],
-    king=[(16, 110), (29, 120), (18, 128), (29, 158), (17, 168), (8, 170)])
-
-
-def piece(kind, colour, at, M, turn=0.0):
-    white = colour == "w"
-    m = mat("ivory", .30, coat=.35, sss=.08, spec=.45, ao=.4, dark="#5A4A3A") if white else mat("onyx", .24, coat=.6, spec=.5, ao=.3)
-    c = IVORY if white else ONYX
-    if kind == "knight":
-        lathe(FOOT + [(25, 44)], at, m, c, M, 8, turn)
-        a = turn
-        p = lambda u, y, t: (at[0] + u * math.cos(a) - t * math.sin(a), at[1] + y, at[2] + u * math.sin(a) + t * math.cos(a))
-        hull([p(u, y, t * k) for u, y, k in ((-24, 40, 15), (20, 40, 15), (-28, 88, 12), (12, 80, 14), (-14, 130, 9), (8, 128, 10)) for t in (-1, 1)], m, c, M, 2.4, .06, 3)
-        hull([p(u, y, t * k) for u, y, k in ((-6, 128, 11), (10, 134, 10), (42, 104, 8), (38, 88, 8), (6, 92, 13)) for t in (-1, 1)], m, c, M, 2.4, .06, 4)
-        for t in (-1, 1):
-            hull([p(-8, 124, t * 3), p(6, 126, t * 3), p(-8, 124, t * 11), p(6, 126, t * 11), p(-4, 144, t * 7)], m, c, M, 1.4, .06, 5)
-        return
-    lathe(FOOT + TOPS[kind], at, m, c, M, 8, PI / 8, seed=len(kind))
-    if kind == "king":
-        for b in ((-4, 4, 168, 200), (-13, 13, 180, 188)):
-            box((at[0] + b[0], at[0] + b[1]), (at[1] + b[2], at[1] + b[3]), (at[2] - 4, at[2] + 4), m, c, M, 1.2)
-
-
-TABLE = (290, -1330, 1420)  # the middle of the table's top
-HALF, CELL = 500, 104
-GAME = [("king", "b", 0, 0), ("rook", "b", 3, 0), ("pawn", "b", 1, 1), ("pawn", "b", 5, 1), ("bishop", "b", 2, 2), ("knight", "b", 5, 2), ("pawn", "b", 2, 3), ("queen", "b", 7, 1),
-        ("pawn", "w", 3, 4), ("knight", "w", 5, 5), ("pawn", "w", 1, 5), ("pawn", "w", 6, 6), ("bishop", "w", 4, 5), ("queen", "w", 3, 6), ("king", "w", 6, 7), ("rook", "w", 4, 7), ("pawn", "w", 7, 6)]
+    return faces(v, f, material, colour, M, 2.0, .05, seed, "button", segments=1)
 
 
 def square(i, j):
     """The middle of a square; row 0 is his side."""
-    return (TABLE[0] + (i - 3.5) * CELL, TABLE[1] + 52, TABLE[2] + (j - 3.5) * CELL)
+    return (BOARD[0] + (i - 3.5) * CELL, BOARD[1], BOARD[2] + (j - 3.5) * CELL)
 
 
 def table(M):
     w = mat("walnut", .38, coat=.3, spec=.4, ao=.5, dark="#120805")
-    g = mat("gold", .28, metal=1.0, ao=.2)
-    x, y, z = TABLE
-    box((x - HALF, x + HALF), (y - 46, y), (z - HALF, z + HALF), w, WALNUT_L, M, 10, 3)
-    box((x - HALF + 50, x + HALF - 50), (y - 140, y - 40), (z - HALF + 50, z + HALF - 50), w, WALNUT, M, 6, 4)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            cx, cz = x + sx * (HALF - 86), z + sz * (HALF - 86)
-            box((cx - 46, cx + 46), (FLOOR, y - 60), (cz - 46, cz + 46), w, WALNUT_L, M, 8, 6 + sx + sz, taper=.38)
-            box((cx - 32, cx + 32), (FLOOR - 2, FLOOR + 62), (cz - 32, cz + 32), g, GOLD, M, 5, 2, taper=.06)
-    # The board lies on it.
-    b = 4 * CELL
-    box((x - b - 44, x + b + 44), (y, y + 44), (z - b - 44, z + b + 44), w, WALNUT_D, M, 9, 5)
-    for t in (-1, 1):
-        box((x - b - 13, x + b + 13), (y + 40, y + 49), sorted((z + t * (b + 5), z + t * (b + 13))), g, GOLD, M, 1.5)
-        box(sorted((x + t * (b + 5), x + t * (b + 13))), (y + 40, y + 49), (z - b - 13, z + b + 13), g, GOLD, M, 1.5)
-    light, dark = mat("maple", .32, coat=.3, ao=.35, dark="#3A2119"), mat("tile", .32, coat=.3, ao=.35)
-    for i in range(8):
-        for j in range(8):
-            cx, cy, cz = square(i, j)
-            on = (i + j) % 2 == 0
-            box((cx - 51, cx + 51), (cy - 16, cy), (cz - 51, cz + 51), light if on else dark, "#E3D2B0" if on else WALNUT_L, M, 2.5, i * 8 + j, vary=.09)
-    for kind, c, i, j in GAME:
-        piece(kind, c, square(i, j), M, .35 if c == "b" else PI - .1)
+    # Eight-sided, with a rounded edge.
+    ring = lambda k, y: [(BOARD[0] + sx * x * k, y, BOARD[2] + sz * z * k) for x, z in ((1000, 330), (900, 640), (640, 850)) for sx in (-1, 1) for sz in (-1, 1)]
+    hull(ring(1.0, TABLE - 20) + ring(.985, TABLE) + ring(.985, TABLE - 70), w, WALNUT_L, M, 9, .05, 3, "top")
+    hull(ring(.90, TABLE - 66) + ring(.88, TABLE - 190), w, WALNUT, M, 6, .05, 4, "under")
+
+
+def world_of_board():
+    """From the space of ../pieces to the world of the scene."""
+    x, y, z = BOARD
+    return Matrix.Translation(Vector((x, -z, y)) * kit.S) @ Matrix.Scale(CELL * kit.S, 4)
+
+
+def chess(standing=True):
+    """The board of the game itself, and everyone where a game begins."""
+    before = set(bpy.data.objects)
+    src = open(os.path.join(HERE, "../pieces/board.py")).read().split("# Light that is the same everywhere")[0]
+    argv, sys.argv = sys.argv, ["board.py", "--", "16"]
+    sys.modules["kit"] = pieces_kit
+    exec(compile(src.replace("reset(samples)", ""), "board.py", "exec"), {"__name__": "board", "__file__": os.path.join(HERE, "../pieces/board.py")})
+    sys.modules["kit"] = kit
+    sys.argv = argv
+    if standing:
+        looks = {"w": pieces_kit.ivory() + pieces_kit.cut_shade("w"), "b": pieces_kit.ebony() + pieces_kit.cut_shade("b")}
+        # The cut in the bishop would look black from here.
+        looks["w"][2].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = .45
+        for side in "wb":
+            for i, k in enumerate("rnbqkbnr" + "p" * 8):
+                kind = dict(k="king", q="queen", r="rook", b="bishop", n="knight", p="pawn")[k]
+                m = looks[side]
+                o = shapes.build(kind, m[:2] * 2 if k == "k" else m, False, .0085, 33)
+                row = i // 8 if side == "w" else 7 - i // 8
+                o.matrix_world = Matrix.Translation((i % 8 - 3.5, row - 3.5, 0)) @ Matrix.Rotation(PI if side == "b" else 0, 4, "Z") @ o.matrix_world
+    bpy.context.view_layer.update()
+    new = [o for o in bpy.data.objects if o not in before]
+    for o in new:
+        o.matrix_world = world_of_board() @ o.matrix_world
+    return new
 
 
 def torso(p, B, C):
@@ -190,9 +181,9 @@ def torso(p, B, C):
         lathe([(15, 0), (15, 7), (9, 9)], (0, 0, 0), gold, GOLD, B @ Matrix.Translation((22, y, 236 - (y + 1096) * .18)) @ Matrix.Rotation(PI / 2, 4, "X"), 8)
 
     to = C.inverted() @ B
-    # The right arm rests on the chair; the left one is about to move a rook.
-    for s, elbow, wrist in ((-1, (-600, -1085, 60), (-588, -1120, 470)), (1, (600, -1040, 380), REACH[0])):
-        sh = to @ Vector((s * 352, -690, -74))
+    # The right arm lies on the table; the left hand is on one of his pieces.
+    for s, elbow, wrist in ((-1, (-640, TABLE + 60, 230), (-392, TABLE + 62, 392)), (1, (700, TABLE + 96, 250), tuple(LEFT @ Vector((0, 172, -168))))):
+        sh = to @ Vector((s * 352, -676, -60))
         e, w = np.array(elbow, float), np.array(wrist, float)
         limb([sh, e, w], [(108, 100), (90, 86), (66, 60)], suit, SUIT, C, 40 + s)
         t = (w - e) / np.linalg.norm(w - e)
@@ -208,58 +199,42 @@ def torso(p, B, C):
              shoe, "#141726", C, 9, .06, 8, "shoe")
 
 
-REACH = ((462, -1062, 772), square(3, 0))  # his left wrist, and the rook he holds
-
-
-def finger(path, w, M, seed):
-    digit(path, w, w * .94, M, seed)
+RIGHT = Matrix.Translation((-392, TABLE + 34, 392)) @ rot(57, 0, 0)
+LEFT = Matrix.Translation(Vector(square(6, 0)) + Vector((0, .84 * CELL, -6))) @ rot(-34, 0, 0)
 
 
 def hands(p, C):
-    skin = mat("skin", .46)
-    # The right one hangs over the end of the arm of the chair.
-    x, y, z = -588, -1126, 520
-    hull([(x - 44, y - 34, z), (x + 44, y - 34, z), (x - 42, y + 34, z), (x + 40, y + 34, z), (x - 76, y - 26, z + 130), (x + 76, y - 30, z + 130), (x - 74, y + 22, z + 126), (x + 74, y + 20, z + 126), (x, y + 46, z + 80)], skin, SKIN, C, 7, .04, 3, "palm")
+    # The right one lies on the table.
+    row = lambda xs, zs, top, low: ([(a, h, c) for a, c, h in zip(xs, zs, top)], [(a, low, c) for a, c in zip(xs, zs)])
+    back = [row((-44, -24, 0, 24, 44), (0,) * 5, (44, 56, 59, 56, 44), -4),
+            row((-68, -34, 0, 34, 64), (66, 70, 72, 70, 64), (38, 58, 62, 58, 40), -22),
+            row((-80, -39, 0, 39, 77), (112, 126, 132, 128, 116), (20, 36, 39, 36, 22), -28)]
     t = p.get("tap", 0.0)
-    for i, (dx, ln) in enumerate(((-57, 82), (-19, 98), (19, 102), (57, 92))):
-        lift = 26 * t if i == 2 else 12 * t if i == 1 else 0
-        finger([(x + dx, y - 6, z + 118), (x + dx * 1.12, y - 26 + lift, z + 118 + ln * .82), (x + dx * 1.15, y - 26 - ln * .62 + lift * 1.6, z + 128 + ln * 1.10), (x + dx * 1.12, y - 40 - ln * 1.16 + lift * 1.4, z + 118 + ln * 1.02)], 40, C, 30 + 4 * i)
-    finger([(x + 48, y - 14, z + 30), (x + 104, y - 26, z + 84), (x + 118, y - 44, z + 150)], 38, C, 60)
-    # The left one holds the head of the rook between thumb and forefinger.
-    w, r = np.array(REACH[0], float), np.array(REACH[1], float) + (0, 116, 0)
-    a = w + (np.array((r[0], r[1] + 96, r[2])) - w) * .28
-    d = np.array((r[0], r[1] + 94, r[2] - 44)) - a
-    ln = np.linalg.norm(d); d /= ln
-    side = np.cross((0, 1, 0), d); side /= np.linalg.norm(side)
-    up = np.cross(d, side)
-    q = lambda u, v, h: tuple(a + side * u + up * v + d * h)
-    L = min(135, ln)
-    hull([q(-42, -32, 0), q(42, -32, 0), q(-40, 32, 0), q(40, 32, 0), q(-72, -28, L), q(72, -28, L), q(-70, 24, L), q(70, 24, L), q(0, 46, L * .6)], skin, SKIN, C, 7, .04, 5, "palm")
-    for i, u in enumerate((-54, -18, 18, 54)):
-        # The forefinger is the one next to the thumb, towards his middle.
-        b = np.array(q(u, 0, L - 8))
-        tip = r + side * (u * .30 + 8) + d * (26 + 4 * i) + (0, -26 + 16 * (i > 1), 0)
-        mid = (b + tip) / 2 + np.array((0, 30, 0)) + d * 36
-        finger([b, mid, tip], 41, C, 70 + 3 * i)
-    b = np.array(q(-52, -20, L * .35))
-    tip = r - d * 30 + side * -8 + (0, -30, 0)
-    finger([b, (b + tip) / 2 + side * -26 + (0, -4, 0), tip], 37, C, 90)
+    fs = []
+    for i, (dx, ln) in enumerate(((-60, 84), (-20, 104), (20, 112), (58, 100))):
+        lift = 40 * t if i == 2 else 22 * t if i == 1 else 0
+        fs.append(([(dx * 1.12, 8 + lift * .6, 122 + ln * .70), (dx * 1.20, -4 + lift, 124 + ln * 1.22), (dx * 1.24, -18 + lift, 122 + ln * 1.72)], (35, 32, 27), (36, 32, 24)))
+    glove(back, fs, C @ RIGHT, 30)
+    loft(rings([(34, 6, 24), (92, -2, 66), (126, -10, 112), (146, -18, 160)], (.8, 0, -.6), (0, 1, 0), (56, 46, 38, 28), (42, 38, 32, 24)), C @ RIGHT, 60)
+    # The left one comes down on a piece: a sloping back, fingers that drop from the knuckles, the thumb apart.
+    q = lambda a, u, b: (b, u, a)
+    line = lambda bs, a, top, a1, low: ([q(a, h, b) for b, h in zip(bs, top)], [q(a1, low, b) for b in bs])
+    back = [line((-34, -18, 0, 18, 34), -166, (186, 198, 200, 198, 188), -160, 146),
+            line((-54, -28, 0, 26, 50), -80, (186, 206, 209, 204, 184), -84, 142),
+            line((-66, -33, 0, 32, 62), -4, (166, 182, 184, 178, 158), -34, 120),
+            line((-64, -31, 1, 32, 60), 26, (134, 142, 142, 136, 124), -12, 104)]
+    fs = []
+    for b, b1, out, end in ((-48, -31, 0, -6), (-15, -9, 7, 0), (17, 12, 4, 2), (46, 31, -6, 14)):
+        fs.append(([q(27 + out, 84, b * .5 + b1 * .5), q(24 + out, 38, b1 * 1.1), q(12 + out * .5, end, b1)], (30, 28, 23), (36, 32, 25)))
+    glove(back, fs, C @ LEFT, 70)
+    loft(rings([q(-140, 168, -18), q(-112, 124, -58), q(-84, 72, -70), q(-60, 24, -66)], (.2, 0, 1), (-1, 0, 0), (62, 50, 38, 26), (40, 38, 32, 24)), C @ LEFT, 90)
 
 
-def shadow(M):
-    """The floor takes nothing but his shadow."""
-    o = faces([(-4000, FLOOR, -4000), (4000, FLOOR, -4000), (4000, FLOOR, 5000), (-4000, FLOOR, 5000)], [(3, 2, 1, 0)], mat("floor", .9, ao=0), "#808080", M, 0, 0)
-    o.is_shadow_catcher = True
-
-
-def scene(p, floor=False):
+def him(p):
     p = {**NEUTRAL, **SIT, **p}
-    B = figure(p, LOOK @ Matrix.Translation((0, -LIFT, 0)), jacket=False)
-    torso(p, B, CHAIR)
-    hands(p, CHAIR)
-    chair(CHAIR); table(CHAIR)
-    if floor:
-        shadow(CHAIR)
+    B = figure(p, Matrix.Translation((0, -LIFT, 0)), jacket=False)
+    torso(p, B, Matrix.Identity(4))
+    hands(p, Matrix.Identity(4))
 
 
 LOOP = 72
@@ -281,43 +256,86 @@ def idle(i):
 
 
 def light():
-    k = 2.5
-    world("#A9B4D8", .50)
-    to = (150, -1100, 300)
+    k = 2.2
+    world("#A9B4D8", .40)
+    to = (0, -700, 700)
     at = lambda x, y, z: (to[0] + x * k, to[1] + y * k, to[2] + z * k)
-    area("key", at(-620, 1500, 1900), to, 4.2, 235 * k * k, "#FFEFDC")
-    F = area("fill", at(1900, 450, 1500), to, 5.5, 105 * k * k, "#FFDDB8")
-    area("rim", at(1500, 1000, -1500), to, 3.0, 110 * k * k, "#9CC4FF")
-    area("rim2", at(-1700, 800, -1200), to, 3.5, 45 * k * k, "#C4D2F4")
+    area("key", at(-900, 1500, 1300), to, 4.0, 150 * k * k, "#FFEFDC")
+    F = area("fill", at(1500, 700, 1700), to, 5.5, 62 * k * k, "#FFDDB8")
+    area("rim", at(1300, 900, -1300), to, 3.0, 120 * k * k, "#9CC4FF")
+    area("rim2", at(-1500, 800, -1200), to, 3.5, 70 * k * k, "#C4D2F4")
     F.visible_glossy = False
 
 
-CENTRE, HEIGHT, ASPECT = (420, -1345, 0), 3560, .86
+SEAT, AIM, LENS = (0, 560, 4500), (0, -640, 640), 58
+
+
+def eye(t=0.0):
+    """The camera: at 0 where we sit, at 1 straight above the board, which then fills the picture."""
+    w = lambda v: Vector((v[0], -v[2], v[1])) * kit.S
+    cam = bpy.context.scene.camera
+    a, b = Vector(SEAT), Vector(AIM)
+    c = Vector(BOARD)
+    e = t * t * (3 - 2 * t)
+    # Around the middle of the board, and farther away with a longer lens.
+    aim = b.lerp(c, e)
+    d0 = a - b
+    far = d0.length * (1 + 1.6 * e)
+    high = math.atan2(d0.y, d0.z) * (1 - e) + PI / 2 * e
+    at = aim + Vector((0, math.sin(high), math.cos(high))) * far
+    wide0 = d0.length * 36 / LENS                      # what the picture spans at the aim
+    wide = wide0 * (1 - e) + CELL * 8 / .89 * e
+    cam.location = w(at)
+    z = (w(at) - w(aim)).normalized()
+    x = Vector((1, 0, 0)); y = z.cross(x)
+    cam.rotation_euler = Matrix((x, y, z)).transposed().to_euler()
+    cam.data.sensor_fit, cam.data.sensor_width, cam.data.lens = "HORIZONTAL", 36, 36 * far / wide
+    cam.data.clip_end = 400
+    bpy.context.view_layer.update()
 
 
 def main():
     a = sys.argv[sys.argv.index("--") + 1:]
     work, what = a[0], a[1]
     o = dict(q.split("=") for q in a[2:])
-    size = int(o.get("size", 1400))
+    size = int(o.get("size", dict(coach=1000, flight=800).get(what, 1600)))
+    os.makedirs(work, exist_ok=True)
     reset()
-    stage(size, CENTRE, HEIGHT, int(o.get("samples", 128)), 19.0, int(round(size * ASPECT / 2)) * 2)
-    light()
+    stage(size, (0, 0, 0), 1000, int(o.get("samples", 64 if what in ("coach", "flight") else 128)))
+    light(); eye()
+    M = Matrix.Identity(4)
 
-    def take(name, p, floor=False):
+    def take(name):
         to = os.path.join(work, name + ".png")
-        if what == "film" and os.path.exists(to):
-            return
-        clear_objects()
-        scene(p, floor)
         bpy.context.scene.render.filepath = to
         bpy.ops.render.render(write_still=True)
-    if what == "still":
-        take("armchair", {})
-        take("armchair_floor", {}, True)
+
+    if what == "chair":
+        chair(CHAIR); take("chair")
+    elif what == "table":
+        # With the shadow of the board, but without the board.
+        table(M)
+        for b in chess(): b.visible_camera = False
+        take("table")
+    elif what == "board":
+        chess(); take("board")
+    elif what == "all":
+        chair(CHAIR); table(M); chess(); him({}); take("all")
+    elif what == "flight":
+        chess()
+        n = int(o.get("frames", 20))
+        for i in range(n):
+            eye(i / (n - 1)); take(f"flight_{i:02}")
     else:
+        chair(CHAIR); table(M); chess()
+        still = set(bpy.data.objects)
+        for b in still: b.is_holdout = b.type == "MESH"
         for i in range(0, LOOP, int(o.get("step", 1))):
-            take(f"idle_{i:03}", idle(i))
+            if os.path.exists(os.path.join(work, f"idle_{i:03}.png")):
+                continue
+            for b in [b for b in bpy.data.objects if b not in still]:
+                me = b.data; bpy.data.objects.remove(b); bpy.data.meshes.remove(me)
+            him(idle(i)); take(f"idle_{i:03}")
 
 
 if __name__ == "__main__":

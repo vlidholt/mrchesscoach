@@ -20,6 +20,7 @@ import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
 import '../widgets/game_panels.dart';
 import '../widgets/move_badge.dart';
+import '../widgets/opposite.dart';
 import '../widgets/result_card.dart';
 import 'review_screen.dart';
 
@@ -49,11 +50,16 @@ class GameScreen extends StatefulWidget {
     required this.game,
     required this.levels,
     this.lesson,
+    this.fromTable = false,
   });
 
   final ChessGame game;
   final List<ChessLevel> levels;
   final GameLesson? lesson;
+
+  /// Whether it is opened with a [TableRoute], so that the board comes from
+  /// the table on the first page.
+  final bool fromTable;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -811,20 +817,25 @@ class _GameScreenState extends State<GameScreen> {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          ChessBoardView(
+          _FromTable(
+            on: widget.fromTable,
             position: position,
             orientation: _orientation,
-            legalMoves: browsing ? const {} : c.legalMoves,
-            lastMove: lastMove,
-            arrows: arrows,
-            markedSquare: hintSquare,
-            badge: showBadge ? (lastMove.to, verdict.classification) : null,
-            inCheck: inCheck,
-            mated: san.isEmpty && !browsing
-                ? c.sanMoves.lastOrNull?.endsWith('#') ?? false
-                : san.endsWith('#'),
-            onMove: c.play,
-            effects: !browsing,
+            child: ChessBoardView(
+              position: position,
+              orientation: _orientation,
+              legalMoves: browsing ? const {} : c.legalMoves,
+              lastMove: lastMove,
+              arrows: arrows,
+              markedSquare: hintSquare,
+              badge: showBadge ? (lastMove.to, verdict.classification) : null,
+              inCheck: inCheck,
+              mated: san.isEmpty && !browsing
+                  ? c.sanMoves.lastOrNull?.endsWith('#') ?? false
+                  : san.endsWith('#'),
+              onMove: c.play,
+              effects: !browsing,
+            ),
           ),
           if (browsing)
             Positioned.fill(
@@ -911,6 +922,29 @@ class _BrowsePill extends StatelessWidget {
       ),
     );
   }
+}
+
+class _FromTable extends StatelessWidget {
+  const _FromTable({
+    required this.on,
+    required this.position,
+    required this.orientation,
+    required this.child,
+  });
+
+  final bool on;
+  final BoardState position;
+  final Side orientation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => on
+      ? FlightTarget(
+          position: position,
+          orientation: orientation,
+          child: child,
+        )
+      : child;
 }
 
 /// The trophy of this level, bright for as long as it can be won in this

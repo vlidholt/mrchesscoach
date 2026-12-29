@@ -296,7 +296,7 @@ class NumberStones extends StatelessWidget {
       _Stone(
         picture: 'ui/play_coach',
         value: p.wins,
-        name: p.gamesPlayed == 0 ? 'Wins' : 'Wins in ${p.gamesPlayed}',
+        name: p.gamesPlayed == 0 ? 'Wins' : 'Wins of ${p.gamesPlayed}',
       ),
       _Stone(
         picture: 'ui/progress',

@@ -1,9 +1,9 @@
 """Looks at the finished files: python3 coach_preview.py
 
 Writes art/previews/coach_moods.png (the reference heads beside the moods),
-coach_films.png (every clip in steps), coach_clips.webp (all of them moving, as
-the game plays them) and coach_armchair.png, and tells the largest jump between
-two frames of each clip, where a pop would show."""
+coach_films.png (every clip in steps) and coach_clips.webp (all of them moving, as
+the game plays them), and tells the largest jump between two frames of each
+clip, where a pop would show."""
 import json, os
 import numpy as np
 from PIL import Image, ImageDraw
@@ -67,10 +67,3 @@ for t in range(0, length, 2):
         page.alpha_composite(f[t % len(f)].resize((w, w), Image.LANCZOS), (k % 4 * w, k // 4 * w))
     films.append(page.convert("RGB"))
 films[0].save(os.path.join(OUT, "coach_clips.webp"), save_all=True, append_images=films[1:], duration=83, loop=0, quality=70, method=4)
-
-chair = os.path.join(IN, "armchair.webp")
-ref = Image.open(os.path.join(REF, "coach_armchair.webp")).convert("RGBA").resize((1000, 1000), Image.LANCZOS)
-im = Image.open(chair).convert("RGBA"); im = im.resize((round(im.width * 1000 / im.height), 1000), Image.LANCZOS)
-page = Image.new("RGBA", (1000 + im.width, 1000), BACK)
-page.alpha_composite(ref, (0, 0)); page.alpha_composite(im, (1000, 0))
-page.convert("RGB").save(os.path.join(OUT, "coach_armchair.png"))

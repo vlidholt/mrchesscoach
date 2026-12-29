@@ -17,15 +17,15 @@ BEARD, BEARD_L = "#474F6C", "#666B86"
 SUIT, SUIT_L, SUIT_D = "#1A2648", "#223056", "#0F1730"
 SHIRT, TIE = "#F3EDE2", "#B01E2C"
 FRAME = "#10162C"
-BROW = "#1D2440"
+BROW = "#141C3A"
 
 NEUTRAL = dict(
     turn=33.0, nod=0.0, tilt=0.0, hx=0.0, hy=0.0,                 # the head
     bturn=22.0, lean=0.0, by=0.0, breath=0.0, shrug=0.0,         # the body
     up_l=.46, up_r=.46, low_l=-.40, low_r=-.40, bend=.0,          # the lids: heights at their middle
-    look_x=.30, look_y=.06, pupil=1.0,
+    look_x=.44, look_y=.04, pupil=1.0,
     brow_l=0.0, brow_r=0.0, btilt_l=0.0, btilt_r=0.0, barch=0.0,  # height, inner end up, bow
-    mw=1.0, smile=.22, smirk=.06, open=0.0, round_=0.0, teeth=1.0, tongue=0.0, press=0.0,
+    mw=1.10, smile=.22, smirk=.06, open=0.0, round_=0.0, teeth=1.0, tongue=0.0, press=0.0,
     jaw=0.0, cheek=0.0,
     hand=0.0)
 
@@ -161,39 +161,41 @@ def neck(p, M):
 
 
 def eyes(p, M, z):
-    white = mat("white", .12, coat=.8, spec=.5, ao=.12, dark="#4A4A78", emit=.22)
+    white = mat("white", .30, coat=.15, spec=.3, ao=.12, dark="#4A4A78", emit=.22)
     skin = mat("lid", .62, sss=.12, spec=.18, ao=.12, dark="#7A2A1E")
     dark = mat("lash", .45, spec=.4, ao=0)
     shine = mat("shine", .5, emit=1.6, ao=0)
     for s, up, low in ((-1, p["up_l"], p["low_l"]), (1, p["up_r"], p["low_r"])):
         R = np.array((43, 43, 27))
-        c = np.array((s * 94, -3, 104))
+        # A closed eye sinks into the face, and only the arc of its lashes is left.
+        shut = float(smooth(.42, .12, up - low))
+        c = np.array((s * 97, -3, 104 - 62 * shut))
         turn = np.array(Matrix.Rotation(math.radians(s * 9), 3, "Y"))
         put = lambda q: (q * R) @ turn.T + c
         rr, a = np.meshgrid(np.sin(np.linspace(.0005, PI / 2, 60)), np.linspace(0, 2 * PI, 96, endpoint=False), indexing="ij")
         x, y = rr * np.cos(a), rr * np.sin(a)
         lx, ly = p["look_x"], p["look_y"]
         d = np.hypot((x - lx) * 1.16, y - ly)
-        I, Q = .47, .30 * p["pupil"]
+        I, Q = .58 * (.55 + .45 * p["pupil"]), .30 * p["pupil"]
         up_ = smooth(.45, -.45, y - ly)[..., None]
         col = np.ones(x.shape + (3,)) * np.array(rgb("#F8F4EE"))
-        iris = np.array(rgb("#0D1630")) * (1 - up_) + np.array(rgb("#17234A")) * up_
+        iris = np.array(rgb("#060A18")) * (1 - up_) + np.array(rgb("#0B1330")) * up_
         lay = lambda A, B, t: A * (1 - t[..., None]) + B * t[..., None]
         col = lay(col, iris, smooth(I + .02, I - .02, d))
-        col = lay(col, np.array(rgb("#0E1530")), smooth(I - .10, I - .02, d) * smooth(I + .02, I - .01, d) * .95)
-        col = lay(col, np.array(rgb("#080B18")), smooth(Q + .025, Q - .025, d))
+        col = lay(col, np.array(rgb("#060914")), smooth(I - .10, I - .02, d) * smooth(I + .02, I - .01, d) * .95)
+        col = lay(col, np.array(rgb("#03050C")), smooth(Q + .025, Q - .025, d))
         edge = up * (1 - .75 * np.abs(x) ** 2.4)
         col = lay(col, np.array(rgb("#5A5A80")), .55 * smooth(edge - .34, edge + .02, y))
         sheet(put(np.stack([x, y, np.sqrt(np.maximum(0, 1 - rr * rr))], -1)), white, col, M, True, "eye", flat=False)
         gap = up - low
         lit = float(smooth(.22, .62, gap))
         if lit > .05:
-            for px, py, q in ((lx - .15, ly + .17, .085),):
+            for px, py, q in ((lx - .17, ly + .22, .050),):
                 q *= lit
                 py = min(py, up * (1 - .75 * abs(px) ** 2.4) - q * 1.25)
                 u, w = np.meshgrid(np.linspace(0.01, 1, 5), np.linspace(0, 2 * PI, 20, endpoint=False), indexing="ij")
                 hx, hy = px + q * u * np.cos(w), py + q * 1.15 * u * np.sin(w)
-                sheet(put(np.stack([hx, hy, np.sqrt(np.maximum(0, 1 - hx * hx - hy * hy)) + .05], -1)), shine, "#FFFFFF", M, True, "shine")
+                sheet(put(np.stack([hx, hy, np.sqrt(np.maximum(0, 1 - hx * hx - hy * hy)) + .05], -1)), shine, "#8EA0CC", M, True, "shine")
         # The lids: sheets that slide over the ball.
         X = np.sin(np.linspace(-1, 1, 15) * 1.40)
         rho = np.sqrt(1 - X * X)
@@ -201,7 +203,7 @@ def eyes(p, M, z):
         for e, side, tone in ((up, 1, SKIN), (low, -1, SKIN)):
             mid = -.08 - .10 * inn
             if side > 0:
-                line = mid + (e - mid) * (1 - np.abs(X) ** 2.6) + p["bend"] * inn * .2
+                line = mid + (e - mid) * (1 + .35 * shut) * (1 - np.abs(X) ** (2.6 - .6 * shut)) + p["bend"] * inn * .2
             else:
                 line = mid + (e - mid) * (1 - np.abs(X) ** 2.2)
             ph = np.arcsin(np.clip(line / np.maximum(rho, .2), -1, 1))
@@ -211,14 +213,19 @@ def eyes(p, M, z):
             L = np.stack([np.broadcast_to(X, g.shape) * k * 1.03, rho * np.sin(g) * k, rho * np.cos(g) * k], -1)
             c0 = np.array(rgb("#D9875C" if side > 0 else SKIN))
             sheet(put(L), skin, c0, M, name="lid")
-            Lx = np.linspace(-.99, .99, 26)
+            # Pointed at the temple; at the nose it ends with the eye.
+            Lx = np.linspace(-.99, .90, 26) if s < 0 else np.linspace(-.90, .99, 26)
             Ly = np.interp(Lx, X, line)
-            shut = float(smooth(.5, .15, gap))
-            if side > 0 or shut > .05:
+            if side > 0:
                 rh = np.sqrt(np.maximum(.02, 1 - Lx * Lx))
                 pz = np.sqrt(np.maximum(.01, 1 - Lx ** 2 - Ly ** 2))
                 P = put(np.stack([Lx * 1.08, Ly * 1.09 + .02, pz * 1.13], -1))
-                w = (7.4 + 2.2 * shut) * (1 if side > 0 else shut) * (.40 + .65 * np.sin(np.linspace(0, PI, 26)) ** .5) * (.85 + .25 * np.linspace(1, 0, 26) if s < 0 else .85 + .25 * np.linspace(0, 1, 26))
+                if shut > .3:
+                    # One even curve just above the planes of the face.
+                    skin_z = np.array([z(a, b) for a, b in P[:, :2]])
+                    fit = np.polyval(np.polyfit(Lx, skin_z, 2), Lx)
+                    P[:, 2] = np.maximum(P[:, 2], fit + (skin_z - fit).max() + 3)
+                w = (5.6 + 2.6 * shut) * (.40 * (1 - .8 * shut) + (.65 + .3 * shut) * np.sin(np.linspace(0, PI, 26)) ** (.5 + .3 * shut)) * ((np.linspace(.55, 1.15, 26) if s < 0 else np.linspace(1.15, .55, 26)) * (1 - shut) + shut)
                 tube(P, w, dark, "#141A34", M, 6, name="lash")
 
 
@@ -227,12 +234,12 @@ def brows(p, M, z):
     for s, y, t in ((-1, p["brow_l"], p["btilt_l"]), (1, p["brow_r"], p["btilt_r"])):
         a = math.radians(t)
         # From the nose outwards: thick, then tapering.
-        up = [(-61, 19), (-10, 20), (35, 20), (74, -24)]
-        lo = [(70, -33), (30, -24), (-14, -19), (-68, -17)]
+        up = [(-57, 16), (-10, 17), (34, 17), (71, -27)]
+        lo = [(66, -32), (28, -21), (-14, -17), (-62, -15)]
         def at(u, v):
             v = v + p["barch"] * 12 * (1 - (u / 55) ** 2)
             u, v = u * math.cos(a) + v * math.sin(a), v * math.cos(a) - u * math.sin(a)
-            return s * (102 + u), 72 + y + v
+            return s * (102 + u), 67 + y + v
         ring = [at(*q) for q in up + lo]
         f = [(x, yy, z(np.clip(x, -140, 140), min(yy, 140), 15)) for x, yy in ring]
         b = [(x, yy, zz - 30) for x, yy, zz in f]
@@ -244,52 +251,77 @@ def brows(p, M, z):
 
 
 def mouth(p, M, z):
+    """As drawn on the reference: closed, a nearly straight line under a slim,
+    pointed upper lip; open, a straight upper edge with a bowl hanging from it."""
     lip = mat("lip", .6, sss=.1, spec=.2, ao=.2, dark="#5A1420")
     ins = mat("inside", .6, spec=.2, ao=0)
     teeth = mat("teeth", .2, coat=.6, spec=.5, ao=.25, dark="#5A4A60")
-    n = 13
+    n = 17
     t = np.linspace(-1, 1, n)
-    w = 74 * p["mw"] * (1 - .35 * p["round_"])
-    x = w * t
-    y0 = -168 - p["jaw"] * 8
-    line = y0 + 34 * p["smile"] * (np.abs(t) ** 1.8 - .4) + 16 * p["smirk"] * t
-    line = line + (1 - abs(p["round_"])) * 1.8 * (np.exp(-((np.abs(t) - .22) / .16) ** 2) - np.exp(-(t / .10) ** 2) * .6)
+    rd = p["round_"]
+    w = 76 * p["mw"] * (1 - .35 * rd)
+    y0 = -168 - p["jaw"] * 5
     o = 74 * p["open"]
-    shape = np.maximum(0, 1 - np.abs(t) ** (2.4 + .8 * p["smile"]))
-    if p["round_"] > .01:
-        shape = shape * (1 - p["round_"]) + p["round_"] * np.sqrt(np.maximum(0, 1 - t * t))
-    share = .10 + .30 * p["round_"]
-    top, low = line + o * share * shape, line - o * (1 - share) * shape
-    Z = lambda xs, ys, k: np.array([z(a, b, k) for a, b in zip(xs, ys)])
-    # The surface bends at the middle, so take it smooth across.
-    zt = np.maximum(Z(x, np.full(n, y0), 0), 122)
-    P = lambda ys, k: np.stack([x, ys, zt + k], -1)
+    wide = float(smooth(.05, .45, p["open"]))                    # how much it is the open mouth
+    # A smile lifts the corners when closed. The more it opens, the straighter it is on top.
+    clench = float(smooth(1.35, 1.7, p["teeth"])) * wide
+    curve = p["smile"] * (17 * (1 - wide) + (-2.0 if p["smile"] > 0 else 20 * (1 - clench)) * wide)
+    edge = lambda q: y0 + curve * (np.abs(q) ** 1.7 - .4) + (15 * (1 - wide) + 4 * wide) * p["smirk"] * q
+    bowl = lambda q: (1 - rd) * np.maximum(0, 1 - np.abs(q) ** (2.7 + 3 * clench)) + rd * np.sqrt(np.maximum(0, 1 - q * q))
+    share = .02 + .34 * rd
+    up = lambda q: edge(q) + o * share * bowl(q)
+    dn = lambda q: edge(q) - o * (1 - share) * bowl(q)
+    # The face bends at the middle, and would bend what is on it. So the mouth is drawn on
+    # a flat plane, and put on the face along the view: a straight edge looks straight.
+    bpy.context.view_layer.update()
+    eye = bpy.context.scene.camera.matrix_world.translation / kit.S
+    mid = M @ Vector((0, y0, 140))
+    d = M.to_3x3().inverted() @ (mid - Vector((eye.x, eye.z, -eye.y)))
+    ux, uy = d.x / d.z, d.y / d.z
+    skin_z = lambda x: np.array([max(z(a, y0, 0), 122) for a in np.clip(x, -w, w)])
+    z0 = float(skin_z(np.array([-w, w])).mean())
+
+    def P(q, ys, k):
+        x0 = w * np.asarray(q)
+        dz = np.zeros(len(x0))
+        for _ in range(8):
+            dz = .5 * dz + .5 * (skin_z(x0 + ux * dz) + k - z0)
+        return np.stack([x0 + ux * dz, ys + uy * dz, z0 + dz], -1)
+
+    top, low = up(t), dn(t)
     if o > 2:
-        rows = [P(top + (low - top) * k, 3.0) for k in np.linspace(0, 1, 6)]
+        rows = [P(t, top + (low - top) * k, 3.0) for k in np.linspace(0, 1, 6)]
         c = np.array([np.array(rgb("#3A0A14")) * (1 - k) + np.array(rgb("#7A1A24")) * k for k in np.linspace(0, 1, 6)])
         sheet(rows, ins, np.repeat(c[:, None], n, 1), M, name="inside")
         if p["teeth"] > .05:
-            h = np.minimum(19 * p["teeth"], (top - low) * min(.96, .55 * p["teeth"]))
-            sheet([P(top, 6.5), P(top - h, 7.5)], teeth, "#FBF6EA", M, name="teeth")
-        clench = float(smooth(1.35, 1.7, p["teeth"]))
-        if clench > .05:
-            my = (top + low) / 2
-            tube(P(my, 8.0), 1.7 * clench * np.sin(np.linspace(.12, PI - .12, n)), ins, "#A88C84", M, 5, name="clench")
+            # One bright bar that narrows downwards and leaves the corners dark.
+            q0, q1 = t * (.80 + .14 * clench), t * (.68 + .20 * clench)
+            h = min(20 * p["teeth"], o * (.44 + .46 * clench))
+            # The teeth end in a straight line, whatever the lips do.
+            a, b = float(up(q0[0])), float(up(q0[-1]))
+            low1 = (a + b) / 2 + (b - a) / 2 * t
+            low1 = low1 - min(h, float((low1 - dn(q1)).min()) - 1.5)
+            sheet([P(q0, np.maximum(up(q0), low1), 6.5), P(q1, low1, 7.5)], teeth, "#FBF6EA", M, name="teeth")
+            if clench > .05:
+                q = t * .84
+                tube(P(q, (up(q) + low1) / 2, 8.5), 1.6 * clench * np.sin(np.linspace(.12, PI - .12, n)), ins, "#A88C84", M, 5, name="clench")
         if p["tongue"] > .05:
-            h = np.maximum(0, (top - low) * .42 * p["tongue"] * np.maximum(0, 1 - np.abs(t * 1.35) ** 3))
-            sheet([P(low + h, 5.0), P(low + h * .4, 8), P(low, 5.0)], lip, "#D8505A", M, name="tongue")
-    # Lips: a slim faceted band above, a fuller plane below.
-    dk = "#9A3E2C"
-    k = np.sin(np.linspace(0, PI, n)) ** .6
-    r = (4.2 + 1.5 * p["press"]) * (.4 + .6 * k)
+            q = t * .56 + .06
+            h = np.maximum(0, (up(q) - dn(q)) * .30 * p["tongue"] * np.maximum(0, 1 - np.abs(t) ** 3))
+            sheet([P(q, dn(q) + h, 5.0), P(q, dn(q) + h * .4, 7), P(q, dn(q), 5.0)], lip, "#B02C38", M, name="tongue")
+    # The upper lip: two flat planes that rise from the corners to a small bow.
+    dk = "#8E3626"
+    high = np.interp(np.abs(t), [0, .16, .30, 1], [.62, 1, .80, .06]) * (9.5 - 3.0 * wide - 5.0 * p["press"] * (1 - wide)) * (1 - .4 * rd)
+    sheet([P(t, top + high, 2.2), P(t, top - .5, 4.6)], lip, "#B8603F", M, name="upperlip")
+    k = np.sin(np.linspace(.10, PI - .10, n)) ** .5
+    r = (2.7 + 1.0 * p["press"]) * (.55 + .45 * k)
     if o > 2:
-        ring = np.concatenate([P(top, 5), P(low, 5)[-2:0:-1]])
-        tube(ring, np.concatenate([r, r[-2:0:-1]]), lip, "#B4573C", M, 6, True, name="lips")
+        tube(P(t, top, 4.2), r * .8, lip, dk, M, 6, name="lips")
+        tube(P(t, low, 4.2), r * .8, lip, "#B4573C", M, 6, name="lips")
     else:
-        tube(P(line, 3), r, lip, dk, M, 6, name="lips")
-    yb = low - 24 - 6 * p["open"]
-    X = np.array((-30, -20, 20, 30)) * (1 - .2 * p["round_"]) + 14 * p["smirk"] * .3
-    lo = float(np.interp(0, x, low))
+        tube(P(t, top, 3.4), r, lip, dk, M, 6, name="lips")
+    X = np.array((-30, -20, 20, 30)) * (1 - .2 * rd) + 4 * p["smirk"]
+    lo = float(dn(np.array(0.0)))
     zz = lambda a, b: max(z(a, b), 140) + 2.6
     q = [(X[0], lo - 21), (0, lo - 21), (X[3], lo - 21), (X[2], lo - 36), (0, lo - 36), (X[1], lo - 36)]
     faces([(a, b, zz(a, b) + (1.5 if a == 0 else 0)) for a, b in q], [(0, 5, 4, 1), (1, 4, 3, 2)], lip, "#C06A44", M, bevel=0, name="underlip")
@@ -322,6 +354,8 @@ def beard(p, M):
         faces(v, [tuple(reversed(a)) for a in g], m, BEARD, M, bevel=2.2, vary=.10, seed=11 + s, name="band", colours=tone)
     # The goatee: a point below the lip, and a ridge down its middle.
     t0, va, co, bo = moved(pair(97, 133, -214), y=-j * .8, z=7), moved(pair(60, 158, -257), y=-j, z=9), moved(pair(55, 181, -302), y=-j, z=2), moved(pair(60, 165, -337), y=-j)
+    # A little over the ends of the band, so that no gap shows between them.
+    co, bo = (co[0] + 8, co[1], co[2]), (bo[0] + 8, bo[1], bo[2])
     mi, dn = moved(ridge(128, -284), y=-j, z=4), moved(ridge(127, -340), y=-j, z=-14)
     up = moved(ridge(119, -213), y=-j * .8, z=8)
     ne = lambda a: (-a[0], a[1], a[2])
@@ -332,9 +366,9 @@ def beard(p, M):
     z = on_faces(*full(face_points(p), FACE))
     rows = []
     for k in np.linspace(0, 1, 7):
-        w, y = 50 + (6 - 50) * k, -106 - 38 * k
+        w, y = 46 + (24 - 46) * k, -106 - 33 * k
         rows.append([(x, y - (1 - abs(x) / 54) * 3, z(x, y) + 3.5) for x in np.linspace(-w, w, 13)])
-    sheet(rows, mat("stubble", .8, spec=.1, ao=0, emit=.2), "#91868A", M, name="stubble")
+    sheet(rows, mat("stubble", .8, spec=.1, ao=0, emit=.05), "#8A7270", M, name="stubble")
 
 
 # The hair as it was drawn: where it is in the picture, and the depth.
@@ -382,45 +416,27 @@ def hair(p, M):
         hull([(s * x, y, z) for x, y, z in (side(-138, 34, 178), side(-141, -76, 180), side(-166, -80, 185), side(-186, -20, 190), side(-200, 30, 186), side(-150, -78, 187), side(-160, 20, 189), (168, -20, -20))], m, HAIR_D, M, 2.4, .1, 8, "burn")
 
 
-def streak():
-    if "streak" not in kit.MAT:
-        m = bpy.data.materials.new("streak"); m.use_nodes = True
-        t = m.node_tree; n = t.nodes; n.clear()
-        o, e, tr, x = (n.new("ShaderNode" + k) for k in ("OutputMaterial", "Emission", "BsdfTransparent", "MixShader"))
-        e.inputs[0].default_value = (.80, .90, 1, 1); x.inputs[0].default_value = .10
-        t.links.new(tr.outputs[0], x.inputs[1]); t.links.new(e.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], o.inputs[0])
-        kit.MAT["streak"] = m
-    return kit.MAT["streak"]
-
-
 def glasses(p, M):
     f = mat("frame", .60, spec=.16, ao=.15)
     a = np.linspace(0, 2 * PI, 16, endpoint=False) + PI / 16
     G = {}
     for s in (-1, 1):
-        cx, cy, cz = s * 102, -10, 170
+        cx, cy, cz = s * 108, -10, 163
         r = 60
         def at(k, dz=0):
             x, y = np.cos(a), np.sin(a)
             # Wider than tall, and a little square.
-            x, y = k * 76 * np.sign(x) * np.abs(x) ** .82, k * r * np.sign(y) * np.abs(y) ** .86
-            return np.stack([cx + x, cy + y, cz + dz - np.abs(cx + x) ** 2 * .0009 + 8], -1)
+            x, y = k * 67 * np.sign(x) * np.abs(x) ** .82, k * r * np.sign(y) * np.abs(y) ** .86
+            return np.stack([cx + x, cy + y, cz + dz - np.abs(cx + x) ** 2 * .0003 + 8], -1)
         rows = [at(1.07, 7), at(.93, 7), at(.92, -7), at(1.08, -7), at(1.07, 7)]
         sheet(rows, f, FRAME, M, True, name="rim")
         q = at(.94, 1)
         faces([tuple(v) for v in q], [list(range(16))], lens_mat(), "#FFFFFF", M, bevel=0, name="lens").visible_shadow = False
-        # A soft streak of light on the glass.
-        for w0, w1 in ((26, 40), (47, 53)):
-            u = np.array([(w0 - 30, -42), (w1 - 30, -42), (w1 + 30, 42), (w0 + 30, 42)], float) if s > 0 else np.array([(-w1 - 30, -42), (-w0 - 30, -42), (-w0 + 30, 42), (-w1 + 30, 42)], float)
-            d = np.hypot(u[:, 0], u[:, 1]); u *= np.minimum(1, 54 / d)[:, None]
-            v = [(cx + x, cy + y, cz + 10.5 - (cx + x) ** 2 * .0009) for x, y in u]
-            o = faces(v, [(0, 1, 2, 3)], streak(), "#FFFFFF", M, bevel=0, name="streak")
-            o.visible_shadow = False
         # The arm of the glasses runs to the ear.
         e = [(s * 176, 20, cz - 24), (s * 190, 16, 80), (s * 192, 8, -20), (s * 196, 0, -90)]
         tube(e, (12, 11, 11, 10), f, FRAME, M, 4, name="temple")
-        hull([(s * 162, 44, cz - 8), (s * 168, 2, cz - 8), (s * 194, 36, cz - 18), (s * 194, 8, cz - 18), (s * 172, 34, cz - 38), (s * 172, 6, cz - 38)], f, FRAME, M, 2, .05, name="hinge")
-    tube([(-32, 4, 174), (-19, 17, 182), (0, 21, 186), (19, 17, 182), (32, 4, 174)], 8, f, FRAME, M, 6, name="bridge")
+        hull([(s * 170, 34, cz + 4), (s * 174, 8, cz + 4), (s * 194, 30, cz - 8), (s * 194, 12, cz - 8), (s * 178, 30, cz - 30), (s * 178, 10, cz - 30)], f, FRAME, M, 2, .05, name="hinge")
+    tube([(-39, 4, 168), (-22, 17, 178), (0, 21, 183), (22, 17, 178), (39, 4, 168)], 8, f, FRAME, M, 6, name="bridge")
 
 
 # ------------------------------------------------------------------ Body
@@ -458,9 +474,13 @@ def body(p, M, MH, jacket=True):
         return
     # The jacket: shoulders, chest and the two lapels.
     for s in (-1, 1):
-        hull([(s * 118, -428 + u * .5, -40), (s * 120, -430 + u * .5, -120), (s * 300, -530 + u, -20), (s * 306, -532 + u, -120), (s * 408, -596 + u, -30), (s * 408, -596 + u, -130), (s * 372, -1000, 20), (s * 372, -1000, -160),
+        hull([(s * 118, -428 + u * .5, -40), (s * 120, -430 + u * .5, -120), (s * 300, -530 + u, -20), (s * 306, -532 + u, -120), (s * 372, -610 + u, -10), (s * 372, -610 + u, -140), (s * 392, -1000, 40), (s * 392, -1000, -180),
               (s * 150, -520, 90), (s * 300, -600, 108 + b), (s * 60, -1000, 170 + b), (s * 250, -1000, 160 + b), (s * 100, -800, 160 + b), (s * 30, -500, -190), (s * 30, -1000, -220), (s * 300, -560 + u, -170)],
              suit, SUIT, M, 4, .09, 13 + s, "jacket")
+        # The upper arm hangs from a round shoulder, wider than the chest.
+        hull([(s * 262, -506 + u, -30), (s * 268, -508 + u, -124), (s * 356, -540 + u, 14), (s * 362, -544 + u, -146), (s * 428, -606 + u, -8), (s * 430, -610 + u, -132), (s * 458, -700 + u, -14), (s * 460, -704 + u, -130),
+              (s * 470, -1000, -20), (s * 470, -1000, -130), (s * 404, -690 + u, 56), (s * 408, -1000, 66), (s * 330, -640 + u, 40), (s * 330, -1000, 40), (s * 330, -1000, -190), (s * 330, -640 + u, -180)],
+             suit, SUIT, M, 5, .07, 33 + s, "arm")
         L = [(s * 134, -424 + u * .4, -30), (s * 190, -462 + u * .5, 40), (s * 262, -528, 122 + b), (s * 192, -552, 142 + b), (s * 256, -596, 146 + b), (s * 70, -1000, 206 + b), (s * 26, -1000, 200 + b), (s * 106, -640, 172 + b), (s * 134, -490, 104)]
         f = [(0, 1, 8), (1, 2, 3, 7, 8), (3, 4, 7), (4, 5, 6, 7)]
         n = len(L)
@@ -471,40 +491,83 @@ def body(p, M, MH, jacket=True):
         faces(L + back, f, suit, SUIT_L, M, 3, .07, 17 + s, "lapel")
 
 
-def digit(path, w, d, M, seed, tip=True):
-    """A finger: blocks from joint to joint, narrower at the end."""
-    skin = mat("skin", .46)
-    q = [np.array(v, float) for v in path]
-    for i in range(len(q) - 1):
-        a, b = q[i], q[i + 1]
-        t = (b - a) / np.linalg.norm(b - a)
-        side = np.cross(t, (0, 0, 1)); side /= max(1e-6, np.linalg.norm(side))
-        up = np.cross(side, t)
-        k0, k1 = 1 - .10 * i, 1 - .10 * (i + 1) - (.08 if tip and i == len(q) - 2 else 0)
-        pts = [a - t * w * .18 + side * sx * w * k0 / 2 + up * sz * d * k0 / 2 for sx in (-1, 1) for sz in (-1, 1)]
-        pts += [b + t * w * .10 + side * sx * w * k1 / 2 + up * sz * d * k1 / 2 for sx in (-1, 1) for sz in (-1, 1)]
-        pts += [(a + b) / 2 + up * d * .56 + side * w * .1]
-        hull(pts, skin, SKIN, M, 3.2, .035, seed + i, "finger")
+def rings(path, across, back, wide, deep):
+    """Four corners around each joint of [path]: left and right on the back, right and left inside."""
+    q = np.array(path, float)
+    t = np.diff(q, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]
+    out = []
+    for i in range(len(q)):
+        u, v = t[max(0, i - 1)], t[min(len(t) - 1, i)]
+        d = (u + v) / np.linalg.norm(u + v)
+        x = np.array(across, float); x -= d * (x @ d); x /= np.linalg.norm(x)
+        n = np.cross(d, x)
+        if i == 0:
+            turn = 1 if n @ np.array(back, float) > 0 else -1
+        n = n * turn * min(1.35, 1 / max(.3, float(u @ d)))
+        w, h = wide[i] / 2, deep[i] / 2
+        out.append([q[i] - x * w + n * h, q[i] + x * w + n * h, q[i] + x * w - n * h, q[i] - x * w - n * h])
+    return out
+
+
+def loft(r, M, seed, name="thumb"):
+    """One closed form through the rings [r]."""
+    v = [tuple(c) for ring in r for c in ring]
+    f = [(4 * i + j, 4 * i + (j + 1) % 4, 4 * i + 4 + (j + 1) % 4, 4 * i + 4 + j) for i in range(len(r) - 1) for j in range(4)]
+    n = len(v)
+    faces(v, f + [(3, 2, 1, 0), (n - 4, n - 3, n - 2, n - 1)], mat("skin", .46), SKIN, M, 2.6, .035, seed, name, recalc=True)
+
+
+def glove(rows, fingers, M, seed):
+    """The back of a hand and its four fingers under one skin.
+
+    [rows] go from the wrist to where the fingers part, each with five points on
+    the back and five inside. A finger is its joints from there, with the widths."""
+    v = [tuple(c) for top, low in rows for c in (*top, *low)]
+    f = [(0, 1, 2, 3, 4, 9, 8, 7, 6, 5)]
+    for i in range(len(rows) - 1):
+        a, b = i * 10, i * 10 + 10
+        for j in range(4):
+            f += [(a + j, a + j + 1, b + j + 1, b + j), (a + 5 + j, a + 6 + j, b + 6 + j, b + 5 + j)]
+        f += [(a, a + 5, b + 5, b), (a + 4, a + 9, b + 9, b + 4)]
+    top, low = (np.array(x, float) for x in rows[-1])
+    e = 10 * (len(rows) - 1)
+    for j, (path, wide, deep) in enumerate(fingers):
+        root = (top[j] + top[j + 1] + low[j] + low[j + 1]) / 4
+        r = rings([root, *path], top[j + 1] - top[j], (top[j] + top[j + 1]) / 2 - root, (0, *wide), (0, *deep))[1:]
+        last = (e + j, e + j + 1, e + 6 + j, e + 5 + j)
+        for ring in r:
+            now = tuple(range(len(v), len(v) + 4))
+            v += [tuple(c) for c in ring]
+            f += [(last[k], last[(k + 1) % 4], now[(k + 1) % 4], now[k]) for k in range(4)]
+            last = now
+        f.append(last)
+    faces(v, f, mat("skin", .46), SKIN, M, 2.6, .03, seed, "hand", recalc=True)
 
 
 def hand(p, MH):
-    """His right hand at the chin; [hand] brings it up from below."""
+    """His right hand at the chin, its back to us; [hand] brings it up from below.
+
+    x runs along the knuckles, from the forefinger to the little finger, y up
+    the fingers and z out of the back of the hand."""
     h = p["hand"]
     if h < .02:
         return
     follow = MH @ head_matrix(NEUTRAL).inverted()
-    k = h
-    M = follow @ Matrix.Translation((14 - 80 * (1 - k), 112 - 540 * (1 - k), 6)) @ about((10, -560, 170), rot(-8, 0, 7 - 34 * (1 - k)) @ Matrix.Scale(1.2, 4))
-    skin, suit, shirt = mat("skin", .46), mat("suit", .68), mat("shirt", .6)
-    hull([(-46, -520, 150), (44, -530, 150), (-46, -520, 214), (44, -530, 220), (-34, -418, 160), (74, -424, 176), (-30, -416, 232), (70, -426, 250), (20, -470, 256)], skin, SKIN, M, 4, .03, 3, "palm")
-    # Three fingers curl in front of the chin, the first one lies along the cheek.
-    for i in range(3):
-        y = -414 - 33 * i
-        digit([(56 - 4 * i, y, 238 - 3 * i), (112 - 8 * i, y + 5, 252 - 4 * i), (134 - 8 * i, y + 6, 214 - 4 * i)], 34, 34, M, 40 + 3 * i)
-    digit([(-6, -430, 226), (-22, -374, 240), (-36, -318, 226), (-44, -274, 200)], 38, 34, M, 60)
-    digit([(-30, -480, 200), (-60, -440, 206), (-70, -398, 192)], 39, 36, M, 70)
-    hull([(-54, -590, 140), (50, -602, 140), (-54, -590, 220), (50, -602, 226), (-52, -520, 144), (50, -532, 144), (-52, -520, 220), (50, -532, 226)], shirt, SHIRT, M, 3, .02, 4, "cuff")
-    hull([(-72, -572, 126), (66, -588, 126), (-72, -572, 236), (66, -588, 242), (-150, -1000, 60), (60, -1000, 60), (-150, -1000, 230), (60, -1000, 240), (-10, -590, 252)], suit, SUIT_L, M, 4, .08, 5, "sleeve")
+    k = 1 - h
+    M = follow @ Matrix.Translation((44 - 80 * k, 76 - 560 * k, 22)) @ about((0, -560, 180), rot(-26, -6, -13 - 30 * k) @ Matrix.Scale(1.36, 4))
+    suit, shirt = mat("suit", .68), mat("shirt", .6)
+    # The back of the hand widens from the wrist to the row of knuckles.
+    row = lambda xs, ys, top, low: ([(x, y, z) for x, y, z in zip(xs, ys, top)], [(x, y, low) for x, y in zip(xs, ys)])
+    back = [row((-38, -20, 0, 20, 40), (-536,) * 5, (208, 218, 220, 216, 206), 164),
+            row((-56, -28, 0, 28, 53), (-478, -476, -475, -477, -482), (218, 234, 236, 231, 216), 162),
+            row((-63, -28, 1, 30, 58), (-418, -412, -412, -420, -434), (216, 230, 230, 224, 208), 166)]
+    # The forefinger rests along his cheek; the others fold away from us, towards the chin.
+    curl = lambda x, y, w, d=-22: ([(x, y + 30, 176), (x + 1, y + 28, 130), (x - 3, y + d, 122)], (w, w - 2, w - 6), (38, 34, 28))
+    glove(back, [([(-52, -356, 214), (-55, -308, 206), (-55, -262, 190)], (28, 25, 20), (32, 28, 22)),
+                 curl(-13, -414, 28), curl(16, -418, 28), curl(43, -430, 25, 4)], M, 40)
+    loft(rings([(-22, -512, 184), (-68, -462, 186), (-88, -414, 180), (-92, -368, 172)], (1, .6, 0), (0, 0, 1), (54, 44, 34, 25), (44, 40, 32, 24)), M, 70)
+    hull([(-50, -600, 146), (52, -600, 146), (-50, -600, 232), (52, -600, 232), (-48, -526, 150), (50, -526, 150), (-48, -526, 228), (50, -526, 228)], shirt, SHIRT, M, 3, .02, 4, "cuff")
+    hull([(-68, -582, 130), (68, -584, 130), (-68, -582, 248), (68, -584, 248), (-150, -1000, 60), (60, -1000, 60), (-150, -1000, 230), (60, -1000, 240), (0, -590, 258)], suit, SUIT_L, M, 4, .08, 5, "sleeve")
 
 
 # ------------------------------------------------------------------ All of him
@@ -549,18 +612,18 @@ def frame_size(size, samples):
 
 
 MOODS = dict(
-    happy=dict(nod=-3, tilt=-3, turn=30, hy=6, up_l=.44, up_r=.44, low_l=.37, low_r=.37, brow_l=16, brow_r=16, btilt_l=4, btilt_r=4, barch=.6,
-               mw=1.22, smile=.80, smirk=.04, open=.62, tongue=.6, teeth=1.2, jaw=.30, cheek=1.0, by=6),
-    laughing=dict(nod=-13, tilt=-6, turn=27, hy=10, up_l=.42, up_r=.42, low_l=.36, low_r=.36, brow_l=22, brow_r=22, btilt_l=8, btilt_r=8, barch=.8,
-                  mw=1.28, smile=.85, smirk=0, open=1.05, tongue=1.0, teeth=1.3, jaw=.75, cheek=1.3, by=8, lean=-2, shrug=.35),
+    happy=dict(nod=-3, tilt=-3, turn=30, hy=6, up_l=.44, up_r=.44, low_l=.37, low_r=.37, brow_l=6, brow_r=6, btilt_l=3, btilt_r=3, barch=.4,
+               mw=1.34, smile=.80, smirk=.0, open=.64, tongue=.6, teeth=1.2, jaw=.30, cheek=1.0, by=6),
+    laughing=dict(nod=-13, tilt=-6, turn=27, hy=10, up_l=.42, up_r=.42, low_l=.36, low_r=.36, brow_l=12, brow_r=12, btilt_l=6, btilt_r=6, barch=.6,
+                  mw=1.36, smile=.85, smirk=0, open=1.0, tongue=1.0, teeth=1.3, jaw=.75, cheek=1.3, by=8, lean=-2, shrug=.35),
     thoughtful=dict(nod=5, tilt=5, turn=36, up_l=.30, up_r=.40, low_l=-.50, low_r=-.50, look_x=.20, look_y=.30, brow_l=-9, brow_r=14, btilt_l=-9, btilt_r=5, barch=.1,
                     mw=.72, smile=-.10, smirk=.35, press=.8, hand=1.0, lean=2),
-    surprised=dict(nod=-6, tilt=0, turn=31, hy=8, up_l=.86, up_r=.86, low_l=-.84, low_r=-.84, look_x=.08, look_y=.0, pupil=.80, brow_l=36, brow_r=36, btilt_l=5, btilt_r=5, barch=.9,
-                   mw=.95, smile=-.05, smirk=0, open=.98, round_=1.0, teeth=.35, tongue=.7, jaw=.85, by=8, shrug=.3),
+    surprised=dict(nod=-6, tilt=0, turn=31, hy=8, up_l=.86, up_r=.86, low_l=-.84, low_r=-.84, look_x=.08, look_y=.0, pupil=.80, brow_l=30, brow_r=30, btilt_l=5, btilt_r=5, barch=.9,
+                   mw=1.0, smile=-.55, smirk=.9, open=.70, round_=.30, teeth=.45, tongue=.8, jaw=.5, by=8, shrug=.3),
     proud=dict(nod=-9, tilt=-4, turn=28, hy=6, up_l=.10, up_r=.10, low_l=-.40, low_r=-.40, look_x=.10, look_y=-.12, brow_l=12, brow_r=16, btilt_l=2, btilt_r=2, barch=.6,
                mw=1.12, smile=.72, smirk=.12, cheek=.6, by=10, lean=-1.5),
     wince=dict(nod=7, tilt=8, turn=26, hx=-12, hy=-10, up_l=-.14, up_r=.02, low_l=-.12, low_r=-.30, look_x=.16, look_y=-.12, brow_l=-13, brow_r=-10, btilt_l=-15, btilt_r=-9, barch=.3,
-               mw=1.28, smile=-.30, smirk=.06, open=.50, teeth=1.75, jaw=.22, cheek=1.3, shrug=1.5, by=-6))
+               mw=1.22, smile=-.34, smirk=.06, open=.42, teeth=1.75, jaw=.22, cheek=1.3, shrug=1.5, by=-6))
 
 
 # ------------------------------------------------------------------ Motion

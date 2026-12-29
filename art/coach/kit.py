@@ -121,7 +121,7 @@ def _tones(bm, colour, vary, seed):
     return lay
 
 
-def faces(verts, polys, material, colour, M, bevel=2.2, vary=.06, seed=1, name="part", colours=None, segments=2):
+def faces(verts, polys, material, colour, M, bevel=2.2, vary=.06, seed=1, name="part", colours=None, segments=2, recalc=False):
     """A mesh from corners and polygons; [colours] may name one per polygon."""
     bm = bmesh.new()
     vs = [bm.verts.new(v) for v in verts]
@@ -133,6 +133,8 @@ def faces(verts, polys, material, colour, M, bevel=2.2, vary=.06, seed=1, name="
         c = np.array(rgb(c) if isinstance(c, str) else c) * (1 + vary * rnd.uniform(-1, 1))
         for l in f.loops:
             l[lay] = (*np.clip(c, 0, 1), 1)
+    if recalc:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     if bevel:
         es = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .06]
         bmesh.ops.bevel(bm, geom=es, offset=bevel, segments=segments, affect="EDGES", profile=.5, clamp_overlap=True, loop_slide=True)
