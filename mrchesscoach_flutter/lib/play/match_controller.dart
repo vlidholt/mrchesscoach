@@ -167,6 +167,19 @@ class MatchController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the opponent has just turned down a draw.
+  bool drawDeclined = false;
+  Timer? _declined;
+
+  void _sayDeclined() {
+    drawDeclined = true;
+    _declined?.cancel();
+    _declined = Timer(const Duration(seconds: 4), () {
+      drawDeclined = false;
+      notifyListeners();
+    });
+  }
+
   void _set(MatchView next) {
     // An answer that overtook a newer one.
     if (next.updatedAt.isBefore(_match.updatedAt)) return;
@@ -183,6 +196,12 @@ class MatchController extends ChangeNotifier {
         next.status == MatchStatus.active &&
         _caughtUp) {
       Sfx.instance.play('chest');
+    }
+    if (before.drawOfferedByMe &&
+        !next.drawOfferedByMe &&
+        next.status == MatchStatus.active &&
+        next.moves.length == before.moves.length) {
+      _sayDeclined();
     }
     _count();
     notifyListeners();
@@ -255,6 +274,7 @@ class MatchController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _declined?.cancel();
     _closed = true;
     _tick.cancel();
     unawaited(_events?.cancel());

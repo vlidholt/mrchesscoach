@@ -205,8 +205,7 @@ class _MatchScreenState extends State<MatchScreen> {
                     ),
                   ),
                   if (_c.isWaiting)
-                    ColoredBox(
-                      color: Palette.veil,
+                    Veil(
                       child: Center(
                         child: SingleChildScrollView(
                           child: InviteCard(
@@ -278,6 +277,9 @@ class _MatchScreenState extends State<MatchScreen> {
     if (_c.isWaiting) return 'Your invitation';
     if (_c.isOver) return resultTitle(_c);
     if (_c.match.drawOfferedByMe) return 'Draw offered';
+    if (_c.drawDeclined) {
+      return '${_c.match.opponent?.name ?? 'Your opponent'} plays on';
+    }
     return _c.position.turn == _c.mySide
         ? (_c.isCheck ? 'You are in check' : 'Your move')
         : '${_c.match.opponent?.name ?? 'Your opponent'} moves';
@@ -380,7 +382,6 @@ class _MatchScreenState extends State<MatchScreen> {
       clocks: _c.clocks,
       tempo: _c.match.tempo,
       said: _c.said.stream.where((m) => (m.mine != true) == opponent),
-      below: !opponent,
     );
   }
 
@@ -538,7 +539,6 @@ class PlayerPlate extends StatelessWidget {
     required this.clocks,
     required this.tempo,
     required this.said,
-    required this.below,
   });
 
   final PlayerCard? card;
@@ -549,9 +549,6 @@ class PlayerPlate extends StatelessWidget {
   final ValueNotifier<({int white, int black})> clocks;
   final Tempo tempo;
   final Stream<MatchMessage> said;
-
-  /// Whether it is under the board, so that bubbles rise from it.
-  final bool below;
 
   @override
   Widget build(BuildContext context) {
@@ -655,8 +652,8 @@ class PlayerPlate extends StatelessWidget {
             Positioned(
               left: height * 0.9,
               right: 0,
-              top: below ? null : height * 0.12,
-              bottom: below ? height * 0.12 : null,
+              // Over the name, on both sides.
+              top: height * 0.12,
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: SaidBubble(said: said, size: height),

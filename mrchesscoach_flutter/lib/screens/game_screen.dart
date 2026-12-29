@@ -275,6 +275,10 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> _review() async {
+    // Seen once is enough: behind the review the board is free.
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) setState(() => _overlayDismissed = true);
+    });
     await Navigator.of(context).push(
       FxPageRoute<void>(
         builder: (_) =>

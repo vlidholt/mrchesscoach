@@ -80,3 +80,28 @@ class Surface extends StatelessWidget {
     );
   }
 }
+
+/// Darkens everything behind a card that lies over a page, also the edges of
+/// the screen that the page itself keeps clear.
+class Veil extends StatelessWidget {
+  const Veil({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: const _VeilPainter(), child: child);
+}
+
+class _VeilPainter extends CustomPainter {
+  const _VeilPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    (Offset.zero & size).inflate(200),
+    Paint()..color = Palette.veil,
+  );
+
+  @override
+  bool shouldRepaint(_VeilPainter old) => false;
+}

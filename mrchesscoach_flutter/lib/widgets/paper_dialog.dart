@@ -131,6 +131,10 @@ ThemeData paperTheme(BuildContext context) {
       error: Color(0xFFA83A2A),
     ),
     inputDecorationTheme: InputDecorationTheme(
+      hintStyle: TextStyle(
+        color: Palette.ink.withValues(alpha: 0.42),
+        fontWeight: FontWeight.w500,
+      ),
       filled: true,
       fillColor: const Color(0xFFF1E6CB),
       enabledBorder: border(const Color(0x332A2219), 1),
