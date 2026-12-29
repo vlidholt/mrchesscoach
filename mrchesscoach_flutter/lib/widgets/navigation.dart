@@ -91,7 +91,7 @@ class SideRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const BoxDecoration(
-      color: Color(0xF5181510),
+      color: Color(0xFF181510),
       border: Border(right: BorderSide(color: Color(0x1FFFF3DC))),
     ),
     child: SafeArea(

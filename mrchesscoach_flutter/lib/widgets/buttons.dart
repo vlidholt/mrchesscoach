@@ -51,7 +51,23 @@ class _PressButtonState extends State<PressButton>
   bool _focused = false;
   bool _hovered = false;
 
+  bool _gone = false;
+
+  @override
+  void activate() {
+    super.activate();
+    _gone = false;
+  }
+
+  @override
+  void deactivate() {
+    _gone = true;
+    super.deactivate();
+  }
+
   void _press(bool down) {
+    // A button that goes away under the finger is cancelled as it is disposed.
+    if (_gone) return;
     if (_down == down || widget.onPressed == null) return;
     setState(() => _down = down);
     if (calm(context)) return;
@@ -217,24 +233,74 @@ class GameButton extends StatelessWidget {
   final double height;
   final bool busy;
 
+  /// From this height on a button is a raised key: a light upper edge, and a
+  /// lip below that it sinks onto.
+  static const _raised = 48.0;
+
+  /// From this size on the label is set in the lettering of the titles.
+  static const _lettered = 22.0;
+
   Widget _face(BuildContext context, bool pressed, Animation<double>? sweep) {
     final (light, fill, ink) = color == ButtonColor.dark && OnPaper.of(context)
-        ? (const Color(0xFFEEE2C8), const Color(0xFFEBDDC0), Palette.ink)
+        ? (const Color(0xFFF3E9D3), const Color(0xFFE8DABB), Palette.ink)
         : (color.light, color.fill, color.ink);
     final size = height * (color == ButtonColor.play ? 0.38 : 0.36);
     final shape = softShape((height * 0.34).clamp(12, 22));
     final off = onPressed == null && !busy;
-    Color shade(Color c) => pressed ? Color.lerp(c, Colors.black, 0.16)! : c;
+    final raised = height >= _raised;
+    final lip = raised ? (height * 0.075).clamp(3.5, 6.0) : 0.0;
+    final sunk = pressed ? lip * 0.7 : 0.0;
+    final lettered = size >= _lettered;
+    Color shade(Color c) => pressed ? Color.lerp(c, Colors.black, 0.1)! : c;
+    final face = CustomPaint(
+      painter: _FacePainter(
+        shape: shape,
+        light: shade(light),
+        fill: shade(fill),
+        raised: raised,
+        pressed: pressed,
+      ),
+      foregroundPainter: sweep == null ? null : _SweepPainter(sweep, shape),
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: height * 0.24),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (busy)
+                  SizedBox.square(
+                    dimension: size * 0.8,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: ink,
+                    ),
+                  )
+                else if (icon case final icon?)
+                  Icon(icon, size: size * 1.05, color: ink),
+                if (busy || icon != null) SizedBox(width: size * 0.4),
+                if (lettered)
+                  TitleText(label, size: size * 1.12, color: ink)
+                else
+                  Label(
+                    label,
+                    size: size,
+                    color: ink,
+                    weight: FontWeight.w700,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
     return Opacity(
       opacity: off ? 0.45 : 1,
       child: DecoratedBox(
         decoration: ShapeDecoration(
           shape: shape,
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [shade(light), shade(fill)],
-          ),
+          color: raised ? Color.lerp(fill, Colors.black, 0.42) : null,
           shadows: [
             if (color == ButtonColor.play && !off && !pressed)
               const BoxShadow(
@@ -244,38 +310,9 @@ class GameButton extends StatelessWidget {
               ),
           ],
         ),
-        child: CustomPaint(
-          painter: sweep == null ? null : _SweepPainter(sweep, shape),
-          child: Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: height * 0.24),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (busy)
-                      SizedBox.square(
-                        dimension: size * 0.8,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: ink,
-                        ),
-                      )
-                    else if (icon case final icon?)
-                      Icon(icon, size: size * 1.05, color: ink),
-                    if (busy || icon != null) SizedBox(width: size * 0.4),
-                    Label(
-                      label,
-                      size: size,
-                      color: ink,
-                      weight: FontWeight.w700,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        child: Padding(
+          padding: EdgeInsets.only(top: sunk, bottom: lip - sunk),
+          child: face,
         ),
       ),
     );
@@ -304,6 +341,72 @@ class GameButton extends StatelessWidget {
     );
     return width == null ? IntrinsicWidth(child: button) : button;
   }
+}
+
+/// The top of a button. A raised one catches the light along its upper edge
+/// and a little of it below.
+class _FacePainter extends CustomPainter {
+  const _FacePainter({
+    required this.shape,
+    required this.light,
+    required this.fill,
+    required this.raised,
+    required this.pressed,
+  });
+
+  final ShapeBorder shape;
+  final Color light;
+  final Color fill;
+  final bool raised;
+  final bool pressed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final path = shape.getOuterPath(rect);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [light, fill],
+        ).createShader(rect),
+    );
+    if (!raised) return;
+    final wide = (size.height * 0.055).clamp(2.0, 3.5);
+    canvas
+      ..save()
+      ..clipPath(path)
+      // Only the inner half of the stroke is left by the clip.
+      ..drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = wide * 2
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, wide * 0.35)
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.white.withValues(alpha: pressed ? 0.16 : 0.34),
+              Colors.white.withValues(alpha: 0.05),
+              Colors.white.withValues(alpha: 0.0),
+              Colors.white.withValues(alpha: pressed ? 0.05 : 0.12),
+            ],
+            stops: const [0, 0.35, 0.65, 1],
+          ).createShader(rect),
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_FacePainter old) =>
+      old.light != light ||
+      old.fill != fill ||
+      old.pressed != pressed ||
+      old.raised != raised ||
+      old.shape != shape;
 }
 
 /// A band of light that crosses a button.

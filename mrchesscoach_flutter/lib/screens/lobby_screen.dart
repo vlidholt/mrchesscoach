@@ -446,6 +446,16 @@ class _LobbyScreenState extends State<LobbyScreen> {
     return KeyedSubtree(key: ValueKey((_page, _player)), child: page);
   }
 
+  /// The counters in a column, their pictures below each other.
+  Widget _stacked(Widget trophies, Widget streak) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SizedBox(height: 34, child: trophies),
+      SizedBox(height: 34, child: streak),
+    ],
+  );
+
   /// Whether the page goes on below the edge of the screen.
   bool _goesOn = false;
 
@@ -507,27 +517,36 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   c.maxWidth >= Breakpoints.desktop ||
                   c.maxWidth > c.maxHeight * 1.1;
               if (rail) {
-                return Row(
+                // The rail is on top of what reaches out of the page, such as
+                // the table.
+                return Stack(
+                  fit: StackFit.expand,
                   children: [
-                    SideRail(
-                      items: _places,
-                      index: _page.index,
-                      onChanged: go,
-                      inset: insets.left,
-                      footer: c.maxHeight < 440
-                          ? settings
-                          : Column(
-                              children: [
-                                trophies,
-                                const SizedBox(height: 6),
-                                streak,
-                                const SizedBox(height: 10),
-                                settings,
-                                const SizedBox(height: 4),
-                              ],
-                            ),
+                    Positioned.fill(
+                      left: SideRail.width + insets.left,
+                      child: SafeArea(left: false, child: page),
                     ),
-                    Expanded(child: SafeArea(left: false, child: page)),
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: SideRail(
+                        items: _places,
+                        index: _page.index,
+                        onChanged: go,
+                        inset: insets.left,
+                        footer: c.maxHeight < 440
+                            ? settings
+                            : Column(
+                                children: [
+                                  _stacked(trophies, streak),
+                                  const SizedBox(height: 10),
+                                  settings,
+                                  const SizedBox(height: 4),
+                                ],
+                              ),
+                      ),
+                    ),
                   ],
                 );
               }
@@ -575,8 +594,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                       children: [
                                         settings,
                                         const SizedBox(height: 2),
-                                        SizedBox(height: 34, child: trophies),
-                                        SizedBox(height: 34, child: streak),
+                                        _stacked(trophies, streak),
                                       ],
                                     ),
                                   ),
@@ -630,8 +648,14 @@ class _Pill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ArtImage(picture, height: 26),
-            const SizedBox(width: 5),
+            SizedBox(
+              width: 24,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ArtImage(picture, height: 26),
+              ),
+            ),
+            const SizedBox(width: 4),
             Label(text, size: 17),
           ],
         ),

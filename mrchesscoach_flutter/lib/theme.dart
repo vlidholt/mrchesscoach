@@ -173,7 +173,8 @@ abstract final class Breakpoints {
 }
 
 /// The room the game is played in: a dark lacquered surface lit by a single
-/// warm lamp, with slow light shafts (a fragment shader) and rising embers.
+/// warm lamp, with broad soft strokes across it (a fragment shader) and rising
+/// embers.
 class AmbientBackground extends StatefulWidget {
   const AmbientBackground({
     super.key,
@@ -193,7 +194,7 @@ class AmbientBackground extends StatefulWidget {
   /// blunder.
   final Color tint;
 
-  /// 0..1, how strongly the light shafts glow.
+  /// 0..1, how strongly its strokes glow.
   final double intensity;
 
   final bool embers;
