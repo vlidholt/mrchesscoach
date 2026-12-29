@@ -1,0 +1,72 @@
+# Art contract
+
+Everything drawn is made by a script in `art/` that can be run again (headless Blender, Python).
+Change the script, not the picture. Finished files go to `mrchesscoach_flutter/assets/`. Look at
+`../blocks/art` for tools (`blender/hd_kit.py`, `ui/`, `blender/shade.py`, `shade_sheets.py`): copy
+what is needed into `art/`, never change that repository.
+
+## Look
+
+Low-poly with purpose: big planes, crisp bevels, a thin rim of light along the edges. Rich materials
+(ivory, ebony, walnut, polished gold). Classy, a bit blocky, a bit magical. Light comes from the
+upper left, key slightly warm, rim cool. Shadows are ink `#0B0A09`, soft, never hard. No black
+outlines, no starbursts, no dots of glitter baked into pictures. Everything must match: the same
+gold, the same bevel, the same shadow.
+
+| Role | Colours |
+| --- | --- |
+| Onyx: ground, panels | `#0B0A09`, `#15130F`, `#1E1B16`, `#2A261F` |
+| Walnut: board frame, dark squares, panel wood | `#3A2119`, `#5C382A`, `#7A4E3A` |
+| Ivory: light squares, white pieces, text on dark | `#F3EAD7`, `#FBF4E4`, shade `#D9CBAE` |
+| Gold: rims, stars, trophies, magic | deep `#8A5E1E`, main `#D4AF6A`, bright `#F2CF7E`, light `#FFF0C4` |
+| Bow tie red: the coach's accent, danger | `#A81E2C`, light `#E0525A` |
+| Emerald: only the main action ("Play") and good moves | deep `#0F5A3A`, main `#1F9A5E`, light `#7FE0A8` |
+| Suit navy: the coach, second accent | `#1C2742`, light `#4A6396` |
+| Magic: light trails and glows | gold `#FFD88A` with moon blue `#9CC4FF` beside it |
+
+The font is Alegreya (as in Blocks & Spells); only the logo has letters of its own.
+
+## Pieces and board
+
+- `models/{pawn,knight,bishop,rook,queen,king}.glb`: 1 square = 1.0 unit, foot centred on the origin,
+  +Y up, front towards +Z. Blocky and faceted (flat shading, 8-sided bodies), at most 1,500 triangles,
+  silhouettes that can never be confused. Material names `body` and `trim`; the app colours them, so
+  they are white. `COLOR_0` holds baked occlusion.
+- `models/board.glb`: 8x8 squares of 1.0 centred on the origin, top of the squares at y = 0, walnut frame
+  with a thin gold inlay, room on the frame for the coordinates (drawn by the app). Materials `light`,
+  `dark`, `frame`, `inlay`. Squares slightly bevelled.
+- `images/pieces/{w,b}{k,q,r,b,n,p}.webp`: the 2D set, 320x320, transparent. Rendered from the
+  front and a little above, made for reading at 40 px: large heads, strong silhouettes, white
+  clearly light and black clearly dark on both kinds of square, a light rim on the black ones. They may
+  be different models from the 3D set. Feet on the same line, sizes graded king to pawn.
+- `images/board.webp`: the 2D board from straight above, 2048x2048, same materials as `board.glb`.
+  The squares reach from 5.5 % to 94.5 % of the picture on both axes, exactly.
+
+## Coach
+
+- `images/coach/<clip>.webp` and `coach.json` in the format of the fox and the Shade: head and
+  shoulders, transparent, cells of 320x320, 24 fps. `neutral` has an idle loop and a blink; every mood has
+  in, loop and out; `talk` is a mouth loop that starts and ends in neutral.
+- Moods: `happy`, `laughing`, `thoughtful` (hand at the chin), `surprised`, `proud` (a slow nod), `wince`
+  (a blunder hurts), `talk`.
+- `images/coach/armchair.webp`: he sits in his leather armchair beside a chess table, whole figure,
+  transparent, about 1400 px high. The same model. Also `armchair_{idle}.webp`, a short loop if the size allows it.
+
+## Interface (`images/ui/`)
+
+Same names, scale and `slices.json` format as Blocks & Spells, so its panel code can be used:
+`panel_dialog`, `panel_parchment`, `panel_recess`, `panel_wood`, `title_plate`, `ribbon`, `button_play`,
+`button_gold`, `button_dark`, `button_red` (each with `_down`), `round_button`(+`_down`), `slot_square`,
+`slot_square_on`, `pill`, `bar_track`, `bar_fill`, `badge_count`, `coach_ring`, `star_on/off`,
+`star_big_on/off`, `flame`, `check`, `close`, `gear`, `badge_lock`, `glow_soft`.
+- `trophy_1..8.webp`: one per strength of the coach (Novice to Grandmaster), each a chess piece on a plinth,
+  richer from pawn to a crowned king among stars. Clearly different outlines. The same picture dimmed is
+  the locked one, so no extra file.
+- `mate_1..4.webp`: emblems for Checkmate in 1, 2, 3 and 4+: a fallen king with one, two, three, four gold gems.
+- `daily`, `tactics`, `mistakes`, `play_coach`, `play_friend`, `quick_match`, `learn`, `progress` icons, 256 px.
+
+## Logo (`images/ui/`)
+
+`logo.webp` (about 1430 px wide), `logo_glow.webp`, `logo_trace.webp/.json` as in Blocks & Spells, so the
+light-trail reveal works. "Mr. Chess Coach" in bold serif letters cut in facets: ivory letters, gold
+sides; one accent only.
