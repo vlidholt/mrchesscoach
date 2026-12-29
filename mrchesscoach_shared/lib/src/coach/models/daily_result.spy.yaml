@@ -1,0 +1,13 @@
+### The result on the puzzle of a day.
+class: DailyResult
+table: daily_result
+database: all
+fields:
+  userId: UuidValue
+  ### yyyy-mm-dd, UTC.
+  day: String
+  stars: int
+indexes:
+  daily_result_idx:
+    fields: userId, day
+    unique: true

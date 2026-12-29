@@ -1,0 +1,12 @@
+### What a player has done, as it travels between the server and a device that
+### plays offline.
+class: PlayerData
+fields:
+  stats: PlayerStats?
+  games: List<ChessGame>
+  analyses: List<MoveAnalysis>
+  trophies: List<CoachTrophy>
+  lessons: List<LessonProgress>
+  levels: List<MateLevelResult>
+  days: List<DailyResult>
+  attempts: List<PuzzleAttempt>

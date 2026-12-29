@@ -6,5 +6,6 @@ environment:
 
 workspace:
   - mrchesscoach_client
+  - mrchesscoach_shared
   - mrchesscoach_server
   - mrchesscoach_flutter

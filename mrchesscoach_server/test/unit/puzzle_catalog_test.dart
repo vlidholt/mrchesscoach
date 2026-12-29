@@ -1,4 +1,4 @@
-import 'package:mrchesscoach_server/src/coach/puzzles.dart';
+import 'package:mrchesscoach_shared/coach.dart';
 import 'package:test/test.dart';
 
 void main() {

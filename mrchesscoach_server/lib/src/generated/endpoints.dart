@@ -10,12 +10,9 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'package:mrchesscoach_server/src/generated/chess/models/player_color.dart'
-    as _i5r84o7o;
-import 'package:mrchesscoach_server/src/generated/coach/models/coach_chat_turn.dart'
-    as _i8706h65;
 import 'package:mrchesscoach_server/src/generated/play/models/tempo.dart'
     as _i4ql52o8;
+import 'package:mrchesscoach_shared/mrchesscoach_shared.dart' as _ipxd6h6s;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -518,7 +515,7 @@ class Endpoints extends _is.EndpointDispatch {
             ),
             'color': _is.ParameterDescription(
               name: 'color',
-              type: _is.getType<_i5r84o7o.PlayerColor?>(),
+              type: _is.getType<_ipxd6h6s.PlayerColor?>(),
               nullable: true,
             ),
             'coachEnabled': _is.ParameterDescription(
@@ -814,12 +811,12 @@ class Endpoints extends _is.EndpointDispatch {
             ),
             'history': _is.ParameterDescription(
               name: 'history',
-              type: _is.getType<List<_i8706h65.CoachChatTurn>>(),
+              type: _is.getType<List<_ipxd6h6s.CoachChatTurn>>(),
               nullable: false,
             ),
             'studentColor': _is.ParameterDescription(
               name: 'studentColor',
-              type: _is.getType<_i5r84o7o.PlayerColor?>(),
+              type: _is.getType<_ipxd6h6s.PlayerColor?>(),
               nullable: true,
             ),
           },
@@ -1244,7 +1241,7 @@ class Endpoints extends _is.EndpointDispatch {
             ),
             'color': _is.ParameterDescription(
               name: 'color',
-              type: _is.getType<_i5r84o7o.PlayerColor?>(),
+              type: _is.getType<_ipxd6h6s.PlayerColor?>(),
               nullable: true,
             ),
           },

@@ -15,6 +15,8 @@ dependencies:
   crypto: ^3.0.8
   dartantic_ai: ^3.4.2
   dartchess: ^0.15.1
+  mrchesscoach_shared:
+    path: ../mrchesscoach_shared
   serverpod: 4.2.0
   serverpod_auth_idp_server: 4.2.0
   serverpod_cloud_storage: 4.2.0

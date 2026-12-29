@@ -1,0 +1,15 @@
+### A win against the coach at one of his strengths, without help or undo.
+class: CoachTrophy
+table: coach_trophy
+database: all
+fields:
+  userId: UuidValue?
+  level: int
+  gameId: int
+  ### The player's moves in that game.
+  moves: int
+  wonAt: DateTime, default=now
+indexes:
+  coach_trophy_idx:
+    fields: userId, level
+    unique: true

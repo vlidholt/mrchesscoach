@@ -14,46 +14,6 @@ import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:mrchesscoach_client/src/protocol/account/models/account_info.dart'
     as _ibhv09bx;
-import 'package:mrchesscoach_client/src/protocol/chess/models/chess_game.dart'
-    as _i0ghl5l0;
-import 'package:mrchesscoach_client/src/protocol/chess/models/chess_level.dart'
-    as _iy8melaj;
-import 'package:mrchesscoach_client/src/protocol/chess/models/coach_trophy.dart'
-    as _iu01xabs;
-import 'package:mrchesscoach_client/src/protocol/chess/models/player_color.dart'
-    as _itisbljg;
-import 'package:mrchesscoach_client/src/protocol/coach/models/coach_chat_turn.dart'
-    as _iblxx7xb;
-import 'package:mrchesscoach_client/src/protocol/coach/models/coach_hint.dart'
-    as _isqdhgxt;
-import 'package:mrchesscoach_client/src/protocol/coach/models/game_review.dart'
-    as _ifxqbir3;
-import 'package:mrchesscoach_client/src/protocol/coach/models/lesson_info.dart'
-    as _ivg9h4pb;
-import 'package:mrchesscoach_client/src/protocol/coach/models/mistake_drill.dart'
-    as _ilffgy55;
-import 'package:mrchesscoach_client/src/protocol/coach/models/mistake_drill_result.dart'
-    as _iqij264h;
-import 'package:mrchesscoach_client/src/protocol/coach/models/move_analysis.dart'
-    as _ipaj7svr;
-import 'package:mrchesscoach_client/src/protocol/coach/models/opening_course_info.dart'
-    as _icfcy0qd;
-import 'package:mrchesscoach_client/src/protocol/coach/models/opening_summary.dart'
-    as _igop3rv4;
-import 'package:mrchesscoach_client/src/protocol/coach/models/player_progress.dart'
-    as _ipli8hx5;
-import 'package:mrchesscoach_client/src/protocol/coach/models/puzzle_hint.dart'
-    as _ipcg2257;
-import 'package:mrchesscoach_client/src/protocol/coach/models/puzzle_home.dart'
-    as _icvk2k4g;
-import 'package:mrchesscoach_client/src/protocol/coach/models/puzzle_info.dart'
-    as _iud34qwb;
-import 'package:mrchesscoach_client/src/protocol/coach/models/puzzle_move_result.dart'
-    as _iq7es88f;
-import 'package:mrchesscoach_client/src/protocol/coach/models/puzzle_theme.dart'
-    as _ifkuowcx;
-import 'package:mrchesscoach_client/src/protocol/coach/models/threat_insight.dart'
-    as _ih497wwc;
 import 'package:mrchesscoach_client/src/protocol/play/models/invite_info.dart'
     as _i8a3bh0o;
 import 'package:mrchesscoach_client/src/protocol/play/models/match_event.dart'
@@ -66,12 +26,15 @@ import 'package:mrchesscoach_client/src/protocol/play/models/play_home.dart'
     as _ik8vnlll;
 import 'package:mrchesscoach_client/src/protocol/play/models/tempo.dart'
     as _iy0hhawo;
+import 'package:mrchesscoach_shared/mrchesscoach_shared.dart' as _ipxd6h6s;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'package:serverpod_database/serverpod_database.dart' as _isd;
 import 'protocol.dart' as _il2as5qe;
+import 'package:mrchesscoach_client/migrations/migration_registry.dart';
 
 /// Who is playing, and what happens to a guest's progress at the sign-in.
 /// {@category Endpoint}
@@ -471,8 +434,8 @@ class EndpointJwtRefresh extends _iacc.EndpointRefreshJwtTokens {
       );
 }
 
-/// Plays chess against the computer. Every game belongs to the signed-in
-/// user, and the server is the authority on the rules.
+/// Plays chess against the coach. Every game belongs to the signed-in user,
+/// and the server is the authority on the rules.
 ///
 /// With the coach on, every move gets a verdict, and after a mistake the
 /// game pauses until the player retries or plays on.
@@ -484,8 +447,8 @@ class EndpointGame extends _isc.EndpointRef {
   String get name => 'game';
 
   /// The difficulty levels, weakest first.
-  _ida.Future<List<_iy8melaj.ChessLevel>> levels() =>
-      caller.callServerEndpoint<List<_iy8melaj.ChessLevel>>(
+  _ida.Future<List<_ipxd6h6s.ChessLevel>> levels() =>
+      caller.callServerEndpoint<List<_ipxd6h6s.ChessLevel>>(
         'game',
         'levels',
         {},
@@ -494,12 +457,12 @@ class EndpointGame extends _isc.EndpointRef {
   /// Starts a new game. If [color] is null the side is picked at random.
   ///
   /// Any unfinished game is marked as abandoned. When the player is Black,
-  /// the computer has already made its first move in the returned game.
-  _ida.Future<_i0ghl5l0.ChessGame> startGame(
+  /// the coach has already made his first move in the returned game.
+  _ida.Future<_ipxd6h6s.ChessGame> startGame(
     int level,
-    _itisbljg.PlayerColor? color,
+    _ipxd6h6s.PlayerColor? color,
     bool coachEnabled,
-  ) => caller.callServerEndpoint<_i0ghl5l0.ChessGame>(
+  ) => caller.callServerEndpoint<_ipxd6h6s.ChessGame>(
     'game',
     'startGame',
     {
@@ -510,24 +473,24 @@ class EndpointGame extends _isc.EndpointRef {
   );
 
   /// The user's unfinished game, if any.
-  _ida.Future<_i0ghl5l0.ChessGame?> activeGame() =>
-      caller.callServerEndpoint<_i0ghl5l0.ChessGame?>(
+  _ida.Future<_ipxd6h6s.ChessGame?> activeGame() =>
+      caller.callServerEndpoint<_ipxd6h6s.ChessGame?>(
         'game',
         'activeGame',
         {},
       );
 
   /// The user's finished games, most recent first.
-  _ida.Future<List<_i0ghl5l0.ChessGame>> finishedGames() =>
-      caller.callServerEndpoint<List<_i0ghl5l0.ChessGame>>(
+  _ida.Future<List<_ipxd6h6s.ChessGame>> finishedGames() =>
+      caller.callServerEndpoint<List<_ipxd6h6s.ChessGame>>(
         'game',
         'finishedGames',
         {},
       );
 
   /// The strengths of the coach the player has beaten without help or undo.
-  _ida.Future<List<_iu01xabs.CoachTrophy>> trophies() =>
-      caller.callServerEndpoint<List<_iu01xabs.CoachTrophy>>(
+  _ida.Future<List<_ipxd6h6s.CoachTrophy>> trophies() =>
+      caller.callServerEndpoint<List<_ipxd6h6s.CoachTrophy>>(
         'game',
         'trophies',
         {},
@@ -541,19 +504,19 @@ class EndpointGame extends _isc.EndpointRef {
   );
 
   /// One of the user's games.
-  _ida.Future<_i0ghl5l0.ChessGame> getGame(int gameId) =>
-      caller.callServerEndpoint<_i0ghl5l0.ChessGame>(
+  _ida.Future<_ipxd6h6s.ChessGame> getGame(int gameId) =>
+      caller.callServerEndpoint<_ipxd6h6s.ChessGame>(
         'game',
         'getGame',
         {'gameId': gameId},
       );
 
   /// Plays the player's [uci] move. With the coach on and a mistake played,
-  /// the game pauses (`awaitingDecision`); otherwise the computer replies.
-  _ida.Future<_i0ghl5l0.ChessGame> move(
+  /// the game pauses (`awaitingDecision`); otherwise the coach replies.
+  _ida.Future<_ipxd6h6s.ChessGame> move(
     int gameId,
     String uci,
-  ) => caller.callServerEndpoint<_i0ghl5l0.ChessGame>(
+  ) => caller.callServerEndpoint<_ipxd6h6s.ChessGame>(
     'game',
     'move',
     {
@@ -563,34 +526,34 @@ class EndpointGame extends _isc.EndpointRef {
   );
 
   /// Takes back the move the coach paused on, so the player can try again.
-  _ida.Future<_i0ghl5l0.ChessGame> retry(int gameId) =>
-      caller.callServerEndpoint<_i0ghl5l0.ChessGame>(
+  _ida.Future<_ipxd6h6s.ChessGame> retry(int gameId) =>
+      caller.callServerEndpoint<_ipxd6h6s.ChessGame>(
         'game',
         'retry',
         {'gameId': gameId},
       );
 
-  /// Keeps the move the coach paused on and lets the computer reply.
-  _ida.Future<_i0ghl5l0.ChessGame> playOn(int gameId) =>
-      caller.callServerEndpoint<_i0ghl5l0.ChessGame>(
+  /// Keeps the move the coach paused on and lets him reply.
+  _ida.Future<_ipxd6h6s.ChessGame> playOn(int gameId) =>
+      caller.callServerEndpoint<_ipxd6h6s.ChessGame>(
         'game',
         'playOn',
         {'gameId': gameId},
       );
 
-  /// Takes back the player's last move (and the computer's reply to it).
+  /// Takes back the player's last move (and the coach's reply to it).
   ///
   /// Also reopens a game that ended on the board, but not a resigned one.
-  _ida.Future<_i0ghl5l0.ChessGame> undo(int gameId) =>
-      caller.callServerEndpoint<_i0ghl5l0.ChessGame>(
+  _ida.Future<_ipxd6h6s.ChessGame> undo(int gameId) =>
+      caller.callServerEndpoint<_ipxd6h6s.ChessGame>(
         'game',
         'undo',
         {'gameId': gameId},
       );
 
   /// Resigns the game.
-  _ida.Future<_i0ghl5l0.ChessGame> resign(int gameId) =>
-      caller.callServerEndpoint<_i0ghl5l0.ChessGame>(
+  _ida.Future<_ipxd6h6s.ChessGame> resign(int gameId) =>
+      caller.callServerEndpoint<_ipxd6h6s.ChessGame>(
         'game',
         'resign',
         {'gameId': gameId},
@@ -606,10 +569,10 @@ class EndpointCoach extends _isc.EndpointRef {
   String get name => 'coach';
 
   /// The coach's explanation of the move at [ply] of a game. Cached.
-  _ida.Future<_ipaj7svr.MoveAnalysis> explainMove(
+  _ida.Future<_ipxd6h6s.MoveAnalysis> explainMove(
     int gameId,
     int ply,
-  ) => caller.callServerEndpoint<_ipaj7svr.MoveAnalysis>(
+  ) => caller.callServerEndpoint<_ipxd6h6s.MoveAnalysis>(
     'coach',
     'explainMove',
     {
@@ -619,18 +582,18 @@ class EndpointCoach extends _isc.EndpointRef {
   );
 
   /// The verdicts recorded so far for a game, in move order.
-  _ida.Future<List<_ipaj7svr.MoveAnalysis>> moveVerdicts(int gameId) =>
-      caller.callServerEndpoint<List<_ipaj7svr.MoveAnalysis>>(
+  _ida.Future<List<_ipxd6h6s.MoveAnalysis>> moveVerdicts(int gameId) =>
+      caller.callServerEndpoint<List<_ipxd6h6s.MoveAnalysis>>(
         'coach',
         'moveVerdicts',
         {'gameId': gameId},
       );
 
   /// A hint for the player's move: 1 = the idea, 2 = the piece, 3 = the move.
-  _ida.Future<_isqdhgxt.CoachHint> hint(
+  _ida.Future<_ipxd6h6s.CoachHint> hint(
     int gameId,
     int level,
-  ) => caller.callServerEndpoint<_isqdhgxt.CoachHint>(
+  ) => caller.callServerEndpoint<_ipxd6h6s.CoachHint>(
     'coach',
     'hint',
     {
@@ -640,20 +603,21 @@ class EndpointCoach extends _isc.EndpointRef {
   );
 
   /// What the opponent threatens: their best move if they could move again.
-  _ida.Future<_ih497wwc.ThreatInsight> threat(int gameId) =>
-      caller.callServerEndpoint<_ih497wwc.ThreatInsight>(
+  _ida.Future<_ipxd6h6s.ThreatInsight> threat(int gameId) =>
+      caller.callServerEndpoint<_ipxd6h6s.ThreatInsight>(
         'coach',
         'threat',
         {'gameId': gameId},
       );
 
-  /// Answers a question about the position [fen].
+  /// Answers a question about the position [fen]. About a game against
+  /// another player, the coach says nothing.
   _ida.Future<String> ask(
     String fen,
     List<String> recentSan,
     String question,
-    List<_iblxx7xb.CoachChatTurn> history,
-    _itisbljg.PlayerColor? studentColor,
+    List<_ipxd6h6s.CoachChatTurn> history,
+    _ipxd6h6s.PlayerColor? studentColor,
   ) => caller.callServerEndpoint<String>(
     'coach',
     'ask',
@@ -668,8 +632,8 @@ class EndpointCoach extends _isc.EndpointRef {
 
   /// A full review of a game. Missing verdicts are filled in first, so this
   /// can take a few seconds for older games.
-  _ida.Future<_ifxqbir3.GameReview> review(int gameId) =>
-      caller.callServerEndpoint<_ifxqbir3.GameReview>(
+  _ida.Future<_ipxd6h6s.GameReview> review(int gameId) =>
+      caller.callServerEndpoint<_ipxd6h6s.GameReview>(
         'coach',
         'review',
         {'gameId': gameId},
@@ -685,16 +649,16 @@ class EndpointLearn extends _isc.EndpointRef {
   String get name => 'learn';
 
   /// The opening courses.
-  _ida.Future<List<_igop3rv4.OpeningSummary>> openings() =>
-      caller.callServerEndpoint<List<_igop3rv4.OpeningSummary>>(
+  _ida.Future<List<_ipxd6h6s.OpeningSummary>> openings() =>
+      caller.callServerEndpoint<List<_ipxd6h6s.OpeningSummary>>(
         'learn',
         'openings',
         {},
       );
 
   /// One opening course with its moves and commentary.
-  _ida.Future<_icfcy0qd.OpeningCourseInfo> opening(String id) =>
-      caller.callServerEndpoint<_icfcy0qd.OpeningCourseInfo>(
+  _ida.Future<_ipxd6h6s.OpeningCourseInfo> opening(String id) =>
+      caller.callServerEndpoint<_ipxd6h6s.OpeningCourseInfo>(
         'learn',
         'opening',
         {'id': id},
@@ -732,10 +696,10 @@ class EndpointLearn extends _isc.EndpointRef {
       );
 
   /// Starts a coached game from the end of an opening's main line.
-  _ida.Future<_i0ghl5l0.ChessGame> startOpeningGame(
+  _ida.Future<_ipxd6h6s.ChessGame> startOpeningGame(
     String id,
     int level,
-  ) => caller.callServerEndpoint<_i0ghl5l0.ChessGame>(
+  ) => caller.callServerEndpoint<_ipxd6h6s.ChessGame>(
     'learn',
     'startOpeningGame',
     {
@@ -745,8 +709,8 @@ class EndpointLearn extends _isc.EndpointRef {
   );
 
   /// The endgame and middlegame lessons.
-  _ida.Future<List<_ivg9h4pb.LessonInfo>> lessons() =>
-      caller.callServerEndpoint<List<_ivg9h4pb.LessonInfo>>(
+  _ida.Future<List<_ipxd6h6s.LessonInfo>> lessons() =>
+      caller.callServerEndpoint<List<_ipxd6h6s.LessonInfo>>(
         'learn',
         'lessons',
         {},
@@ -754,32 +718,32 @@ class EndpointLearn extends _isc.EndpointRef {
 
   /// Starts a lesson: a game from the lesson's position against
   /// the coach at full strength.
-  _ida.Future<_i0ghl5l0.ChessGame> startLesson(String id) =>
-      caller.callServerEndpoint<_i0ghl5l0.ChessGame>(
+  _ida.Future<_ipxd6h6s.ChessGame> startLesson(String id) =>
+      caller.callServerEndpoint<_ipxd6h6s.ChessGame>(
         'learn',
         'startLesson',
         {'id': id},
       );
 
   /// The puzzle sets, with the player's results on each.
-  _ida.Future<List<_ifkuowcx.PuzzleTheme>> puzzleSets() =>
-      caller.callServerEndpoint<List<_ifkuowcx.PuzzleTheme>>(
+  _ida.Future<List<_ipxd6h6s.PuzzleTheme>> puzzleSets() =>
+      caller.callServerEndpoint<List<_ipxd6h6s.PuzzleTheme>>(
         'learn',
         'puzzleSets',
         {},
       );
 
   /// The next puzzle from [setKey], matched to the player's rating.
-  _ida.Future<_iud34qwb.PuzzleInfo> nextPuzzle(String setKey) =>
-      caller.callServerEndpoint<_iud34qwb.PuzzleInfo>(
+  _ida.Future<_ipxd6h6s.PuzzleInfo> nextPuzzle(String setKey) =>
+      caller.callServerEndpoint<_ipxd6h6s.PuzzleInfo>(
         'learn',
         'nextPuzzle',
         {'setKey': setKey},
       );
 
   /// What the puzzle menu shows.
-  _ida.Future<_icvk2k4g.PuzzleHome> puzzleHome() =>
-      caller.callServerEndpoint<_icvk2k4g.PuzzleHome>(
+  _ida.Future<_ipxd6h6s.PuzzleHome> puzzleHome() =>
+      caller.callServerEndpoint<_ipxd6h6s.PuzzleHome>(
         'learn',
         'puzzleHome',
         {},
@@ -787,10 +751,10 @@ class EndpointLearn extends _isc.EndpointRef {
 
   /// A level on the ladder of checkmates in [mateIn]. Open are the first level
   /// of every chapter, solved ones, and those that follow a solved one.
-  _ida.Future<_iud34qwb.PuzzleInfo> mateLevel(
+  _ida.Future<_ipxd6h6s.PuzzleInfo> mateLevel(
     int mateIn,
     int level,
-  ) => caller.callServerEndpoint<_iud34qwb.PuzzleInfo>(
+  ) => caller.callServerEndpoint<_ipxd6h6s.PuzzleInfo>(
     'learn',
     'mateLevel',
     {
@@ -800,18 +764,18 @@ class EndpointLearn extends _isc.EndpointRef {
   );
 
   /// The puzzle of the day, the same for everyone.
-  _ida.Future<_iud34qwb.PuzzleInfo> dailyPuzzle() =>
-      caller.callServerEndpoint<_iud34qwb.PuzzleInfo>(
+  _ida.Future<_ipxd6h6s.PuzzleInfo> dailyPuzzle() =>
+      caller.callServerEndpoint<_ipxd6h6s.PuzzleInfo>(
         'learn',
         'dailyPuzzle',
         {},
       );
 
   /// Helps with the current puzzle: first the piece to move, then the move.
-  _ida.Future<_ipcg2257.PuzzleHint> puzzleHint(
+  _ida.Future<_ipxd6h6s.PuzzleHint> puzzleHint(
     String puzzleId,
     bool wholeMove,
-  ) => caller.callServerEndpoint<_ipcg2257.PuzzleHint>(
+  ) => caller.callServerEndpoint<_ipxd6h6s.PuzzleHint>(
     'learn',
     'puzzleHint',
     {
@@ -821,10 +785,10 @@ class EndpointLearn extends _isc.EndpointRef {
   );
 
   /// Checks the solver's move in the current puzzle.
-  _ida.Future<_iq7es88f.PuzzleMoveResult> puzzleMove(
+  _ida.Future<_ipxd6h6s.PuzzleMoveResult> puzzleMove(
     String puzzleId,
     String uci,
-  ) => caller.callServerEndpoint<_iq7es88f.PuzzleMoveResult>(
+  ) => caller.callServerEndpoint<_ipxd6h6s.PuzzleMoveResult>(
     'learn',
     'puzzleMove',
     {
@@ -842,8 +806,8 @@ class EndpointLearn extends _isc.EndpointRef {
       );
 
   /// The next position from the player's games where they went wrong.
-  _ida.Future<_ilffgy55.MistakeDrill?> nextMistake() =>
-      caller.callServerEndpoint<_ilffgy55.MistakeDrill?>(
+  _ida.Future<_ipxd6h6s.MistakeDrill?> nextMistake() =>
+      caller.callServerEndpoint<_ipxd6h6s.MistakeDrill?>(
         'learn',
         'nextMistake',
         {},
@@ -851,10 +815,10 @@ class EndpointLearn extends _isc.EndpointRef {
 
   /// Checks a move in a mistake drill. Any move about as good as the
   /// engine's best counts.
-  _ida.Future<_iqij264h.MistakeDrillResult> mistakeMove(
+  _ida.Future<_ipxd6h6s.MistakeDrillResult> mistakeMove(
     int analysisId,
     String uci,
-  ) => caller.callServerEndpoint<_iqij264h.MistakeDrillResult>(
+  ) => caller.callServerEndpoint<_ipxd6h6s.MistakeDrillResult>(
     'learn',
     'mistakeMove',
     {
@@ -872,8 +836,8 @@ class EndpointProgress extends _isc.EndpointRef {
   @override
   String get name => 'progress';
 
-  _ida.Future<_ipli8hx5.PlayerProgress> progress() =>
-      caller.callServerEndpoint<_ipli8hx5.PlayerProgress>(
+  _ida.Future<_ipxd6h6s.PlayerProgress> progress() =>
+      caller.callServerEndpoint<_ipxd6h6s.PlayerProgress>(
         'progress',
         'progress',
         {},
@@ -900,7 +864,7 @@ class EndpointPlay extends _isc.EndpointRef {
   _ida.Future<_ioxd5980.MatchView> invite(
     _iy0hhawo.Tempo tempo,
     bool rated,
-    _itisbljg.PlayerColor? color,
+    _ipxd6h6s.PlayerColor? color,
   ) => caller.callServerEndpoint<_ioxd5980.MatchView>(
     'play',
     'invite',
@@ -1124,4 +1088,31 @@ class Client extends _isc.ServerpodClientShared {
     'serverpod_auth_idp': modules.serverpod_auth_idp,
     'serverpod_auth_core': modules.serverpod_auth_core,
   };
+
+  /// Creates a new client-side database session for the given path.
+  ///
+  /// The [path] is the file path to the SQLite database file. Since SQLite uses
+  /// WAL mode, note that `[path]-shm` and `[path]-wal` files might also exist
+  /// transiently for the database while the session is open.
+  ///
+  /// If [runMigrations] is true, pending migrations will be applied when
+  /// opening the database. Be careful when setting this to false, as it might
+  /// lead to inconsistencies between the models and the database.
+  ///
+  /// If [isDebugMode] is true, the database integrity will be verified after
+  /// the migrations are applied to provide feedback of possible issues. On a
+  /// Flutter application, this should be set to [kDebugMode].
+  _ida.Future<_isd.ClientDatabaseSession> createSession(
+    String path, {
+    bool runMigrations = true,
+    bool isDebugMode = false,
+  }) async {
+    return await _isd.ClientDatabaseSession.open(
+      path,
+      _il2as5qe.Protocol(),
+      clientMigrations: MigrationRegistry.migrations,
+      runMigrations: runMigrations,
+      isDebugMode: isDebugMode,
+    );
+  }
 }

@@ -1,6 +1,5 @@
 import 'package:mrchesscoach_server/src/account/account_service.dart';
-import 'package:mrchesscoach_server/src/chess/chess_engine.dart';
-import 'package:mrchesscoach_server/src/coach/puzzles.dart';
+import 'package:mrchesscoach_shared/coach.dart';
 import 'package:mrchesscoach_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart' show UuidValue;
 import 'package:serverpod_auth_idp_server/core.dart';

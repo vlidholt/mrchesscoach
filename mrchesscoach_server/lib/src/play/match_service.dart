@@ -1,10 +1,9 @@
 import 'dart:math';
 
 import 'package:dartchess/dartchess.dart' show Side;
+import 'package:mrchesscoach_shared/coach.dart';
 import 'package:serverpod/serverpod.dart';
 
-import '../chess/chess_rules.dart';
-import '../coach/position_facts.dart' show legalMovesOf;
 import '../generated/protocol.dart';
 import 'glicko.dart';
 import 'player_names.dart';

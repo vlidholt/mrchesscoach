@@ -1,5 +1,4 @@
-import 'package:mrchesscoach_server/src/coach/move_classifier.dart';
-import 'package:mrchesscoach_server/src/generated/protocol.dart';
+import 'package:mrchesscoach_shared/coach.dart';
 import 'package:test/test.dart';
 
 void main() {

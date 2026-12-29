@@ -11,8 +11,8 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:mrchesscoach_server/src/generated/protocol.dart' as _idwhoq0v;
+import 'package:mrchesscoach_shared/mrchesscoach_shared.dart' as _ipxd6h6s;
 import 'package:serverpod/serverpod.dart' as _is;
-import '../../chess/models/player_color.dart' as _ivqn4l49;
 import '../../play/models/match_end_reason.dart' as _ivdbo0ey;
 import '../../play/models/match_status.dart' as _i5nx4c2s;
 import '../../play/models/player_card.dart' as _i5hgxizy;
@@ -55,7 +55,7 @@ abstract class MatchView
     required bool rated,
     required _i5nx4c2s.MatchStatus status,
     _ivdbo0ey.MatchEndReason? endReason,
-    _ivqn4l49.PlayerColor? myColor,
+    _ipxd6h6s.PlayerColor? myColor,
     required _i5hgxizy.PlayerCard me,
     _i5hgxizy.PlayerCard? opponent,
     required List<String> moves,
@@ -92,7 +92,7 @@ abstract class MatchView
             ),
       myColor: jsonSerialization['myColor'] == null
           ? null
-          : _ivqn4l49.PlayerColor.fromJson(
+          : _ipxd6h6s.PlayerColor.fromJson(
               (jsonSerialization['myColor'] as String),
             ),
       me: _idwhoq0v.Protocol().deserialize<_i5hgxizy.PlayerCard>(
@@ -155,7 +155,7 @@ abstract class MatchView
 
   /// The side of the player who asks. Null while an invitation leaves the
   /// colour open.
-  _ivqn4l49.PlayerColor? myColor;
+  _ipxd6h6s.PlayerColor? myColor;
 
   _i5hgxizy.PlayerCard me;
 
@@ -212,7 +212,7 @@ abstract class MatchView
     bool? rated,
     _i5nx4c2s.MatchStatus? status,
     _ivdbo0ey.MatchEndReason? endReason,
-    _ivqn4l49.PlayerColor? myColor,
+    _ipxd6h6s.PlayerColor? myColor,
     _i5hgxizy.PlayerCard? me,
     _i5hgxizy.PlayerCard? opponent = const _UndefinedMatchView$opponent(),
     List<String>? moves,
@@ -317,7 +317,7 @@ class _MatchViewImpl extends MatchView {
     required bool rated,
     required _i5nx4c2s.MatchStatus status,
     _ivdbo0ey.MatchEndReason? endReason,
-    _ivqn4l49.PlayerColor? myColor,
+    _ipxd6h6s.PlayerColor? myColor,
     required _i5hgxizy.PlayerCard me,
     _i5hgxizy.PlayerCard? opponent,
     required List<String> moves,
@@ -404,7 +404,7 @@ class _MatchViewImpl extends MatchView {
       endReason: endReason is _ivdbo0ey.MatchEndReason?
           ? endReason
           : this.endReason,
-      myColor: myColor is _ivqn4l49.PlayerColor? ? myColor : this.myColor,
+      myColor: myColor is _ipxd6h6s.PlayerColor? ? myColor : this.myColor,
       me: me ?? this.me.copyWith(),
       opponent: opponent is _is.UndefinedSentinel
           ? this.opponent?.copyWith()
