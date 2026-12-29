@@ -184,36 +184,38 @@ class NextStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const CoachAvatar(size: 92, mood: CoachMood.happy),
-            const SizedBox(width: 14),
-            Expanded(
-              child: CoachBubble(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(first.title, style: BubbleText.headline),
-                          const SizedBox(height: 3),
-                          Text(first.body, style: BubbleText.body),
-                        ],
+        CoachSpeaks(
+          child: Row(
+            children: [
+              const CoachAvatar(size: 92, mood: CoachMood.happy),
+              const SizedBox(width: 14),
+              Expanded(
+                child: CoachBubble(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(first.title, style: BubbleText.headline),
+                            const SizedBox(height: 3),
+                            Text(first.body, style: BubbleText.body),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    RoundButton(
-                      label: first.title,
-                      icon: FluentIcons.play_24_filled,
-                      size: 52,
-                      onPressed: () => onTap(first),
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      RoundButton(
+                        label: first.title,
+                        icon: FluentIcons.play_24_filled,
+                        size: 52,
+                        onPressed: () => onTap(first),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         if (others.isNotEmpty) ...[
           const SizedBox(height: 12),

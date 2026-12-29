@@ -65,6 +65,12 @@ class _CoachAvatarState extends State<CoachAvatar> {
   int _reaction = 0;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _CoachSpeaksState.register(context, const Offset(0.6, 0.62));
+  }
+
+  @override
   void didUpdateWidget(CoachAvatar old) {
     super.didUpdateWidget(old);
     if (old.mood != widget.mood) {
@@ -202,6 +208,12 @@ class CoachBust extends StatefulWidget {
 
 class _CoachBustState extends State<CoachBust> {
   int _reaction = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _CoachSpeaksState.register(context, const Offset(0.62, 0.53));
+  }
 
   @override
   void didUpdateWidget(CoachBust old) {
@@ -438,25 +450,68 @@ class _CoachThinkingState extends State<CoachThinking>
   }
 }
 
-/// A speech bubble: ivory paper with a tail towards the coach and a glow in
-/// the colour of what it is about.
+/// Links the coach to his speech bubbles: every [CoachBubble] below points at
+/// the mouth of the [CoachBust] or [CoachAvatar] below.
+class CoachSpeaks extends StatefulWidget {
+  const CoachSpeaks({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<CoachSpeaks> createState() => _CoachSpeaksState();
+}
+
+class _CoachSpeaksState extends State<CoachSpeaks> {
+  BuildContext? _coach;
+  Offset _mouth = Offset.zero;
+
+  /// Remembers who speaks; [mouth] is where in him, from 0 to 1.
+  static void register(BuildContext coach, Offset mouth) =>
+      coach.dependOnInheritedWidgetOfExactType<_SpeakerScope>()?.state
+        ?.._coach = coach
+        .._mouth = mouth;
+
+  /// Where his mouth is in [bubble], or null if nobody is there.
+  Offset? mouthIn(RenderBox bubble) {
+    final coach = _coach;
+    if (coach == null || !coach.mounted) return null;
+    final box = coach.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    return bubble.globalToLocal(
+      box.localToGlobal(
+        Offset(box.size.width * _mouth.dx, box.size.height * _mouth.dy),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _SpeakerScope(state: this, child: widget.child);
+}
+
+class _SpeakerScope extends InheritedWidget {
+  const _SpeakerScope({required this.state, required super.child});
+
+  final _CoachSpeaksState state;
+
+  @override
+  bool updateShouldNotify(_SpeakerScope old) => false;
+}
+
+/// A speech bubble: ivory paper with a tail that points at the coach's mouth
+/// (see [CoachSpeaks]) and a glow in the colour of what it is about.
 class CoachBubble extends StatelessWidget {
   const CoachBubble({
     super.key,
     required this.child,
     this.accent = Palette.gold,
     this.tail = true,
-    this.above = false,
     this.padding = const EdgeInsets.fromLTRB(14, 11, 14, 12),
   });
 
   final Widget child;
   final Color accent;
   final bool tail;
-
-  /// Whether the bubble is over his head, with its tail below, instead of
-  /// beside his mouth.
-  final bool above;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -469,17 +524,9 @@ class CoachBubble extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(tail && !above ? 5 : 16),
-          topRight: const Radius.circular(16),
-          bottomLeft: const Radius.circular(16),
-          bottomRight: const Radius.circular(16),
-        ),
+        borderRadius: BorderRadius.circular(16),
         color: Palette.paper,
-        border: Border.all(
-          color: line,
-          width: 1.2,
-        ),
+        border: Border.all(color: line, width: 1.2),
         boxShadow: [
           BoxShadow(
             color: accent.withValues(alpha: 0.14),
@@ -496,72 +543,97 @@ class CoachBubble extends StatelessWidget {
       child: DefaultTextStyle.merge(style: BubbleText.body, child: child),
     );
     if (!tail) return bubble;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        bubble,
-        if (above)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: -9,
-            height: 11,
-            child: Align(
-              alignment: const Alignment(-0.1, 0),
-              child: RotatedBox(
-                quarterTurns: 3,
-                child: CustomPaint(
-                  size: const Size(11, 16),
-                  painter: _TailPainter(line, below: true),
-                ),
-              ),
-            ),
-          )
-        else
-          Positioned(
-            left: -7,
-            top: 9,
-            child: CustomPaint(
-              size: const Size(9, 12),
-              painter: _TailPainter(line),
-            ),
-          ),
-      ],
+    return _Tail(
+      line: line,
+      speaker: context
+          .dependOnInheritedWidgetOfExactType<_SpeakerScope>()
+          ?.state,
+      child: bubble,
     );
   }
 }
 
-class _TailPainter extends CustomPainter {
-  _TailPainter(this.border, {this.below = false});
+/// Draws the tail over the edge of a bubble. Where it points is only known
+/// while painting, after everything has its place.
+class _Tail extends SingleChildRenderObjectWidget {
+  const _Tail({required this.line, required this.speaker, super.child});
 
-  final Color border;
-  final bool below;
+  final Color line;
+  final _CoachSpeaksState? speaker;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  _RenderTail createRenderObject(BuildContext context) =>
+      _RenderTail(line, speaker);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderTail renderObject) =>
+      renderObject
+        ..line = line
+        ..speaker = speaker
+        ..markNeedsPaint();
+}
+
+class _RenderTail extends RenderProxyBox {
+  _RenderTail(this.line, this.speaker);
+
+  Color line;
+  _CoachSpeaksState? speaker;
+
+  static const _length = 12.0;
+  static const _half = 8.0;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset);
+    final mouth = speaker?.mouthIn(this) ?? const Offset(-60, 20);
+    // The edge that faces him, the way out of it, and the way along it.
+    final Offset edge, out;
+    double along(double v, double length) =>
+        length < 44 ? length / 2 : v.clamp(22.0, length - 22.0);
+    if (mouth.dx < 0) {
+      (edge, out) = (
+        Offset(0, along(mouth.dy, size.height)),
+        const Offset(-1, 0),
+      );
+    } else if (mouth.dy > size.height) {
+      (edge, out) = (
+        Offset(along(mouth.dx, size.width), size.height),
+        const Offset(0, 1),
+      );
+    } else if (mouth.dy < 0) {
+      (edge, out) = (
+        Offset(along(mouth.dx, size.width), 0),
+        const Offset(0, -1),
+      );
+    } else {
+      return;
+    }
+    final side = Offset(-out.dy, out.dx);
+    final way = mouth - edge;
+    // It leans towards him, but never lies flat on the edge.
+    final ahead = way.dx * out.dx + way.dy * out.dy;
+    final lean = (way.dx * side.dx + way.dy * side.dy) / max(ahead, 1);
+    final tip = edge + out * _length + side * (lean.clamp(-1.1, 1.1) * _length);
+    // From inside the bubble, so that it covers the line there.
+    final root = edge - out * 1.3;
     final path = Path()
-      ..moveTo(size.width + 1, 0)
-      ..lineTo(0, size.height * 0.35)
-      ..lineTo(size.width + 1, size.height)
-      ..close();
-    canvas.drawPath(
-      path,
-      Paint()..color = Palette.paper,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(size.width, 0)
-        ..lineTo(0, size.height * 0.35)
-        ..lineTo(size.width, size.height),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = border,
-    );
+      ..moveTo(root.dx + side.dx * _half, root.dy + side.dy * _half)
+      ..lineTo(tip.dx, tip.dy)
+      ..lineTo(root.dx - side.dx * _half, root.dy - side.dy * _half);
+    context.canvas
+      ..save()
+      ..translate(offset.dx, offset.dy)
+      ..drawPath(path, Paint()..color = Palette.paper)
+      ..drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 1.2
+          ..color = line,
+      )
+      ..restore();
   }
-
-  @override
-  bool shouldRepaint(_TailPainter old) => old.border != border;
 }
 
 /// One thing the coach says: a bubble in the chat.
@@ -714,7 +786,7 @@ class _CoachChatState extends State<CoachChat> {
           media.textScaler.scale(16) / 16 * (large ? 1.18 : 1),
         ),
       ),
-      child: row,
+      child: CoachSpeaks(child: row),
     );
   }
 
@@ -728,7 +800,7 @@ class _CoachChatState extends State<CoachChat> {
     ).createShader(rect),
     child: SingleChildScrollView(
       controller: _scroll,
-      padding: EdgeInsets.fromLTRB(8, 6, above ? 8 : 4, 12),
+      padding: EdgeInsets.fromLTRB(above ? 8 : 14, 6, above ? 8 : 4, 14),
       child: AnimatedSize(
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
@@ -746,8 +818,8 @@ class _CoachChatState extends State<CoachChat> {
                     : ValueKey('$i-${line.id}'),
                 child: CoachBubble(
                   accent: line.accent,
-                  tail: above ? line == widget.lines.last : i == 0,
-                  above: above,
+                  // What he says now comes from his mouth.
+                  tail: i == widget.lines.length - 1,
                   child: line.child,
                 ),
               ),
@@ -806,32 +878,34 @@ class CoachSays extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        CoachAvatar(
-          size: avatarSize,
-          speaking: speaking,
-          mood: mood,
-          accent: accent,
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: AnimatedSwitcher(
+    return CoachSpeaks(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CoachAvatar(
+            size: avatarSize,
+            speaking: speaking,
+            mood: mood,
+            accent: accent,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: AnimatedSize(
               duration: const Duration(milliseconds: 260),
-              child: CoachBubble(
-                key: ValueKey(child.key ?? child.hashCode),
-                accent: accent,
-                child: child,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                child: CoachBubble(
+                  key: ValueKey(child.key ?? child.hashCode),
+                  accent: accent,
+                  child: child,
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

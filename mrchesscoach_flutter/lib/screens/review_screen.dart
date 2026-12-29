@@ -1158,31 +1158,33 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final coach = SizedBox(
       width: 380,
       height: 210,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 0,
-            bottom: 0,
-            width: 210,
-            height: 210,
-            child: CoachBust(size: 210, mood: mood, bright: _won),
-          ),
-          Positioned(
-            left: 178,
-            right: 0,
-            top: 18,
-            bottom: 24,
-            child: Center(
-              child: PopIn(
-                delay: ms(300),
-                child: CoachBubble(
-                  child: Text(line, style: BubbleText.headline),
+      child: CoachSpeaks(
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              bottom: 0,
+              width: 210,
+              height: 210,
+              child: CoachBust(size: 210, mood: mood, bright: _won),
+            ),
+            Positioned(
+              left: 178,
+              right: 0,
+              top: 18,
+              bottom: 24,
+              child: Center(
+                child: PopIn(
+                  delay: ms(300),
+                  child: CoachBubble(
+                    child: Text(line, style: BubbleText.headline),
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     final numbers = Entrance(
@@ -2607,66 +2609,68 @@ class _SummaryCard extends StatelessWidget {
       for (final l in lines)
         if (!l.startsWith('•')) l,
     ].join(' ');
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const CoachAvatar(size: 72, mood: CoachMood.happy),
-        const SizedBox(width: 14),
-        Expanded(
-          child: CoachBubble(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'My verdict',
-                  style: Typo.label(color: Palette.goldDeep, size: 10),
-                ),
-                if (paragraph.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(paragraph, style: BubbleText.body),
-                ],
-                if (bullets.isNotEmpty) ...[
-                  const SizedBox(height: 12),
+    return CoachSpeaks(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CoachAvatar(size: 72, mood: CoachMood.happy),
+          const SizedBox(width: 14),
+          Expanded(
+            child: CoachBubble(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    'Take away',
+                    'My verdict',
                     style: Typo.label(color: Palette.goldDeep, size: 10),
                   ),
-                  for (final b in bullets)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6, right: 10),
-                            child: Transform.rotate(
-                              angle: pi / 4,
-                              child: Container(
-                                width: 6,
-                                height: 6,
-                                color: Palette.goldDeep,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              b,
-                              style: BubbleText.small.copyWith(
-                                color: Palette.ink,
-                                height: 1.4,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                  if (paragraph.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(paragraph, style: BubbleText.body),
+                  ],
+                  if (bullets.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Take away',
+                      style: Typo.label(color: Palette.goldDeep, size: 10),
                     ),
+                    for (final b in bullets)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6, right: 10),
+                              child: Transform.rotate(
+                                angle: pi / 4,
+                                child: Container(
+                                  width: 6,
+                                  height: 6,
+                                  color: Palette.goldDeep,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                b,
+                                style: BubbleText.small.copyWith(
+                                  color: Palette.ink,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -1,5 +1,5 @@
 """The six pieces, twice: SOLID stands on the 3D board, FLAT is drawn for the 2D
-board. A piece is one material from foot to head: no collars, no bands, no
+board, seen straight from the side. A piece is one material from foot to head: no collars, no bands, no
 gold. The flat ones have larger heads and a wider stance, to read at 40 px."""
 from kit import *
 
@@ -154,8 +154,11 @@ def f_pawn():
 
 def f_rook():
     s = base2(Solid(), .38, .30)
-    s.lathe([(.285, .21), (.215, .35, True), (.205, .485, True), (.355, .60), (.355, .69), (.22, .69), (.21, .63)])
-    merlons(s, .689, .355, .22, .14)
+    s.lathe([(.285, .21), (.215, .35, True), (.205, .485, True), (.355, .60), (.355, .70), (0, .70)])
+    # Three teeth and two gaps, all equally wide from the side.
+    w = .355 * math.cos(PI / 8) * 2 / 5
+    for i in (-2, 0, 2):
+        s.prism([((i - .5) * w, .699), ((i + .5) * w, .699), ((i + .5) * w, .85), ((i - .5) * w, .85)], -.21, .21)
     return s
 
 

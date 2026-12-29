@@ -126,117 +126,119 @@ class _AskCoachDialogState extends State<_AskCoachDialog> {
           maxWidth: 520,
           maxHeight: min(size.height * 0.9, 720),
         ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Panel(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      CoachAvatar(
-                        size: size.height < 480 ? 48 : 84,
-                        lively: true,
-                        mood: _waiting
-                            ? CoachMood.thoughtful
-                            : CoachMood.neutral,
-                        says: turns.length,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text('Ask me anything', style: Typo.title(25)),
-                      ),
-                      const SizedBox(width: 34),
-                    ],
-                  ),
-                  Flexible(
-                    child: ListView(
-                      controller: _scroll,
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.fromLTRB(6, 14, 6, 8),
+        child: CoachSpeaks(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Panel(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
                       children: [
-                        for (final t in turns) _ChatBubble(turn: t),
-                        if (_waiting)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 4, bottom: 8),
-                            child: CoachThinking(label: 'Let me look'),
-                          ),
+                        CoachAvatar(
+                          size: size.height < 480 ? 48 : 84,
+                          lively: true,
+                          mood: _waiting
+                              ? CoachMood.thoughtful
+                              : CoachMood.neutral,
+                          says: turns.length,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text('Ask me anything', style: Typo.title(25)),
+                        ),
+                        const SizedBox(width: 34),
                       ],
                     ),
-                  ),
-                  for (var i = 0; i < widget.suggestions.length; i += 2)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Row(
+                    Flexible(
+                      child: ListView(
+                        controller: _scroll,
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.fromLTRB(6, 14, 6, 8),
                         children: [
-                          for (final (k, s)
-                              in widget.suggestions
-                                  .skip(i)
-                                  .take(2)
-                                  .indexed) ...[
-                            if (k > 0) const SizedBox(width: 6),
-                            Expanded(
-                              child: PressButton(
-                                label: s,
-                                onPressed: _waiting ? null : () => _send(s),
-                                builder: (context, pressed) => SizedBox(
-                                  height: 42,
-                                  child: Surface(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Label(
-                                        s,
-                                        size: 15.5,
-                                        color: Palette.parchment,
+                          for (final t in turns) _ChatBubble(turn: t),
+                          if (_waiting)
+                            const Padding(
+                              padding: EdgeInsets.only(top: 4, bottom: 8),
+                              child: CoachThinking(label: 'Let me look'),
+                            ),
+                        ],
+                      ),
+                    ),
+                    for (var i = 0; i < widget.suggestions.length; i += 2)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(
+                          children: [
+                            for (final (k, s)
+                                in widget.suggestions
+                                    .skip(i)
+                                    .take(2)
+                                    .indexed) ...[
+                              if (k > 0) const SizedBox(width: 6),
+                              Expanded(
+                                child: PressButton(
+                                  label: s,
+                                  onPressed: _waiting ? null : () => _send(s),
+                                  builder: (context, pressed) => SizedBox(
+                                    height: 42,
+                                    child: Surface(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Label(
+                                          s,
+                                          size: 15.5,
+                                          color: Palette.parchment,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Theme(
-                          data: paperTheme(context),
-                          child: TextField(
-                            controller: _input,
-                            autofocus: true,
-                            minLines: 1,
-                            maxLines: 3,
-                            maxLength: 300,
-                            textInputAction: TextInputAction.send,
-                            onSubmitted: _send,
-                            style: Typo.body(16, color: Palette.ink),
-                            decoration: const InputDecoration(
-                              hintText: 'Your question',
-                              counterText: '',
-                              isDense: true,
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Theme(
+                            data: paperTheme(context),
+                            child: TextField(
+                              controller: _input,
+                              autofocus: true,
+                              minLines: 1,
+                              maxLines: 3,
+                              maxLength: 300,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: _send,
+                              style: Typo.body(16, color: Palette.ink),
+                              decoration: const InputDecoration(
+                                hintText: 'Your question',
+                                counterText: '',
+                                isDense: true,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      RoundButton(
-                        label: 'Send',
-                        icon: FluentIcons.send_24_filled,
-                        size: 46,
-                        onPressed: _waiting ? null : () => _send(_input.text),
-                      ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(width: 8),
+                        RoundButton(
+                          label: 'Send',
+                          icon: FluentIcons.send_24_filled,
+                          size: 46,
+                          onPressed: _waiting ? null : () => _send(_input.text),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Positioned(top: 8, right: 8, child: CloseStone()),
-          ],
+              const Positioned(top: 8, right: 8, child: CloseStone()),
+            ],
+          ),
         ),
       ),
     );

@@ -1,10 +1,10 @@
-"""Renders the 2D set. blender -b -P flat.py -- [samples] ; then finish_flat.py"""
+"""Renders the 2D set, straight from the side. blender -b -P flat.py -- [samples] ; then finish_flat.py"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
 
 samples = int(sys.argv[sys.argv.index("--") + 1]) if "--" in sys.argv and len(sys.argv) > sys.argv.index("--") + 1 else 96
-SIZE, SPAN, PITCH = 640, 1.10, math.radians(11)
+SIZE, SPAN = 640, 1.18
 for side in "wb":
     reset(samples)
     world(.95 if side == "w" else 1.0)
@@ -17,14 +17,14 @@ for side in "wb":
         area((2.6, .5, 1.6), (0, 0, .5), 1.6, 70, "#A9C4FF")
         area((-2.4, 1.4, 1.8), (0, 0, .5), 1.0, 60, "#FFE2B8")
     mats = (ivory() if side == "w" else ebony()) + cut_shade(side)
-    d = Vector((0, -math.cos(PITCH), math.sin(PITCH)))
-    mid = Vector((0, 0, .505))
-    camera(mid + d * 10, mid, ortho=SPAN)
+    # Everyone stands on the same line, a little above the edge of the square.
+    mid = Vector((0, 0, SPAN / 2 - .092))
+    camera(mid + Vector((0, -10, 0)), mid, ortho=SPAN)
     for k, make in FLAT.items():
         o = build(k, mats, True, .0075)
-        if k == "n":
-            o.rotation_euler.z = math.radians(-14)
-        elif k == "p":
+        if k == "p":
             o.scale = (1.12, 1.12, 1.10)
+        elif k == "b":
+            o.scale = (1.07, 1.07, 1.02)
         shoot(os.path.join(WORK, f"flat_{side}{k}.png"), SIZE, SIZE)
         bpy.data.objects.remove(o)

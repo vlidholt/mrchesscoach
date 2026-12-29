@@ -27,8 +27,8 @@ for side in "wb":
         d = ndi.distance_transform_edt(a < .5)
         line = np.clip(width + .5 - d, 0, 1) * alpha
         c, a2 = over(c, a, np.broadcast_to(rgb(color), c.shape), line)
-        base = ndi.gaussian_filter(a2, 9)
-        sh = ndi.shift(base, (10, 5), order=1) * .42
+        # Light from above on the left: a small shadow lifts the piece off the wood.
+        sh = ndi.shift(ndi.gaussian_filter(a2, 7), (13, 7), order=1) * .60
         c, a2 = over(c, a2, np.broadcast_to(rgb("#0B0A09"), c.shape), np.clip(sh, 0, 1))
         pre = np.concatenate([c * a2[..., None], a2[..., None]], -1)
         n = pre.shape[0] // S

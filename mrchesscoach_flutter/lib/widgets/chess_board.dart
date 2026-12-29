@@ -891,7 +891,7 @@ class _ChessBoardViewState extends State<ChessBoardView> {
               ),
             ],
           ),
-          child: _PieceImage(piece: d.piece, size: size, shadow: false),
+          child: _PieceImage(piece: d.piece, size: size),
         ),
       ),
     );
@@ -985,7 +985,6 @@ class _PromotionChoiceState extends State<_PromotionChoice> {
           child: _PieceImage(
             piece: widget.piece,
             size: widget.size,
-            shadow: false,
           ),
         ),
       ),
@@ -993,54 +992,21 @@ class _PromotionChoiceState extends State<_PromotionChoice> {
   }
 }
 
+/// A piece; its picture brings a small shadow of its own.
 class _PieceImage extends StatelessWidget {
-  const _PieceImage({
-    required this.piece,
-    required this.size,
-    this.shadow = true,
-  });
+  const _PieceImage({required this.piece, required this.size});
 
   final Piece piece;
   final double size;
-  final bool shadow;
 
   @override
-  Widget build(BuildContext context) {
-    final image = Image.asset(
-      pieceAsset(piece.color, piece.role),
-      width: size,
-      height: size,
-      filterQuality: FilterQuality.medium,
-      gaplessPlayback: true,
-    );
-    if (!shadow) return image;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        // Contact shadow under the base.
-        Positioned(
-          left: size * 0.2,
-          right: size * 0.2,
-          top: size * 0.86,
-          height: size * 0.12,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.all(
-                Radius.elliptical(size, size * 0.12),
-              ),
-              gradient: RadialGradient(
-                colors: [
-                  Colors.black.withValues(alpha: 0.45),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-        ),
-        image,
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Image.asset(
+    pieceAsset(piece.color, piece.role),
+    width: size,
+    height: size,
+    filterQuality: FilterQuality.medium,
+    gaplessPlayback: true,
+  );
 }
 
 class _ArrowPainter extends CustomPainter {
