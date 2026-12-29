@@ -236,47 +236,50 @@ class _CoachBustState extends State<CoachBust> {
   Widget build(BuildContext context) {
     final size = widget.size;
     return OneCoach(
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 500),
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment.center,
-                  radius: 0.5,
-                  colors: [
-                    Color.lerp(
-                      Palette.goldBright,
-                      widget.accent,
-                      0.6,
-                    )!.withValues(alpha: widget.bright ? 0.5 : 0.3),
-                    widget.accent.withValues(alpha: 0),
-                  ],
+      child: SizedBox.square(
+        dimension: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 500),
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment.center,
+                    radius: 0.5,
+                    colors: [
+                      Color.lerp(
+                        Palette.goldBright,
+                        widget.accent,
+                        0.6,
+                      )!.withValues(alpha: widget.bright ? 0.5 : 0.3),
+                      widget.accent.withValues(alpha: 0),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Positioned.fill(
-            child: CoachFigure(
-              mood: widget.mood,
-              lively: true,
-              says: widget.says,
-            ),
-          ),
-          Positioned(
-            right: size * 0.08,
-            top: 0,
-            child: IgnorePointer(
-              child: _Reaction(
-                key: ValueKey(_reaction),
-                mood: _reaction == 0 ? null : widget.mood,
-                size: min(size, 110),
+            Positioned.fill(
+              child: CoachFigure(
+                mood: widget.mood,
+                lively: true,
+                says: widget.says,
               ),
             ),
-          ),
-        ],
+            Positioned(
+              right: size * 0.08,
+              top: 0,
+              child: IgnorePointer(
+                child: _Reaction(
+                  key: ValueKey(_reaction),
+                  mood: _reaction == 0 ? null : widget.mood,
+                  size: min(size, 110),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

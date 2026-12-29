@@ -94,8 +94,6 @@ void main() {
       'gameId': game.id,
     });
     expect(review.summary, contains('•'));
-    // ignore: avoid_print
-    print('$answer\n${review.summary}\n${explained.explanation}');
   });
 
   test('Given a puzzle that was begun on the server when the device takes over '

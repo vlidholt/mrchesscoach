@@ -5,6 +5,7 @@ import '../context.dart';
 import '../generated/protocol.dart';
 import 'coach_words.dart';
 import 'move_classifier.dart';
+import 'plain_words.dart';
 import 'position_facts.dart';
 
 /// Themes the coach tags explanations with. The progress screen counts them
@@ -230,9 +231,10 @@ class CoachWriter {
         motif: coachMotifs.containsKey(json['motif']) ? json['motif'] : 'other',
       );
     }
+    final plain = PlainWords(analysis, brief.before, brief.after);
     return analysis.copyWith(
-      headline: _fallbackHeadline(analysis),
-      explanation: _fallbackExplanation(brief),
+      headline: plain.headline(),
+      explanation: plain.explanation(),
       lesson: _fallbackLesson(analysis),
       motif: _fallbackMotif(brief),
     );
@@ -293,8 +295,7 @@ class CoachWriter {
     text ??= switch (level) {
       1 => _fallbackIdea(position, san, targets),
       2 => 'Look at $piece. That is the piece to move.',
-      _ =>
-        'Play $san. It is the strongest move: ${numberedLine(position, bestLine)}.',
+      _ => 'Play $san. I think it is the strongest move here.',
     };
     return CoachHint(
       level: level,
@@ -341,8 +342,10 @@ class CoachWriter {
           '$brief\nTask: You play ${sideName(opponent)}. In at most two short sentences (at most 30 words), tell the student in the first person what you are threatening with $threatSan and what they should keep in mind to deal with it. Do not reveal the recommended move.',
     );
     return text ??
-        'I\'m threatening $threatSan. '
-            '${materialStory(nullMovePosition, uciLineFromSan(nullMovePosition, threatLine), opponent)}';
+        PlainWords.threat(
+          nullMovePosition,
+          threatLine.isEmpty ? [threatSan] : threatLine,
+        );
   }
 
   /// Answers a question about [position].
@@ -389,7 +392,12 @@ class CoachWriter {
       prompt: question,
       history: history,
     );
-    return text ?? _plainAnswer(position, lines, studentSide ?? position.turn);
+    final student = studentSide ?? position.turn;
+    return text ??
+        PlainWords.answer(question, position, student, [
+          for (final l in lines) l.line,
+        ]) ??
+        _plainAnswer(position, lines, student);
   }
 
   /// What can be said about [position] without a language model.
@@ -582,43 +590,6 @@ ${lines.join(' ')}''';
     return '${t.substring(0, max - 1).trimRight()}…';
   }
 
-  static String _fallbackHeadline(MoveAnalysis a) => switch (a.classification) {
-    MoveClass.brilliant => 'A brilliant sacrifice!',
-    MoveClass.great => 'The only good move',
-    MoveClass.best => 'The very best move',
-    MoveClass.excellent => 'Excellent, nearly perfect',
-    MoveClass.good => 'A solid move',
-    MoveClass.book => 'A known opening move',
-    MoveClass.inaccuracy => 'A little imprecise',
-    MoveClass.mistake => 'This lets the advantage slip',
-    MoveClass.miss => 'A chance was missed',
-    MoveClass.blunder => 'This loses a lot',
-  };
-
-  static String _fallbackExplanation(_MoveBrief brief) {
-    final a = brief.analysis;
-    final parts = <String>[
-      '${a.san} is ${classPhrase(a.classification)}.',
-    ];
-    if (a.bestSan != null && a.bestSan != a.san) {
-      parts.add('${a.bestSan} was stronger.');
-    }
-    if (a.replyLine.isNotEmpty && keyClasses.contains(a.classification)) {
-      parts.add(
-        'After ${a.san}, the critical line is '
-        '${numberedLine(brief.after, a.replyLine.take(3).toList())}.',
-      );
-      parts.add(
-        materialStory(
-          brief.after,
-          uciLineFromSan(brief.after, a.replyLine),
-          brief.mover,
-        ),
-      );
-    }
-    return parts.join(' ');
-  }
-
   static String _fallbackLesson(MoveAnalysis a) => switch (a.classification) {
     MoveClass.blunder || MoveClass.mistake =>
       'Before every move, check what your opponent can capture or attack.',
@@ -654,7 +625,40 @@ ${lines.join(' ')}''';
     if (san.contains('x')) {
       return 'There is material to win. Look at the captures.';
     }
-    return 'Improve your worst-placed piece, or find a move that creates a threat.';
+    if (san.startsWith('O-O')) {
+      return 'Is your king comfortable where it is? Bring it to safety.';
+    }
+    final move = p.parseSan(san);
+    if (move is! NormalMove) return 'Find a move that creates a threat.';
+    final role = p.board.pieceAt(move.from)?.role;
+    final after = p.play(move);
+    // Something worth more than the piece that attacks it can be chased.
+    final chased = [
+      for (final square in attacks(
+        after.board.pieceAt(move.to)!,
+        move.to,
+        after.board.occupied,
+      ).squares)
+        if (after.board.pieceAt(square) case final piece?
+            when piece.color != p.turn &&
+                piece.role != Role.king &&
+                (pieceValues[piece.role] ?? 0) > (pieceValues[role] ?? 0))
+          '${roleName(piece.role)} on ${square.name}',
+    ];
+    if (chased.isNotEmpty) {
+      return 'The ${chased.first} can be chased. What could attack it?';
+    }
+    final home = move.from.rank == (p.turn == Side.white ? 0 : 7);
+    return switch (role) {
+      Role.knight || Role.bishop when home =>
+        'One of your pieces is still asleep at home. Wake it up!',
+      Role.knight ||
+      Role.bishop => 'One of your light pieces could find a better square.',
+      Role.rook => 'One of your rooks could do more. Where would it be busy?',
+      Role.queen => 'Your queen could do more from another square.',
+      Role.king => 'Your king has a job to do here.',
+      _ => 'Think about your pawns. One small step can change a lot.',
+    };
   }
 }
 

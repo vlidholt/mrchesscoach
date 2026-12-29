@@ -92,7 +92,14 @@ class CoachClient extends Client {
       }
     }
     if (!_reads.contains(method)) _done++;
-    return await device.call(endpoint, method, args) as T;
+    try {
+      return await device.call(endpoint, method, args) as T;
+    } on ChessGameException {
+      rethrow;
+    } catch (error, stack) {
+      debugPrint('$endpoint.$method failed on the device: $error\n$stack');
+      rethrow;
+    }
   }
 
   /// Keeps the copy on the device close to what the server has.

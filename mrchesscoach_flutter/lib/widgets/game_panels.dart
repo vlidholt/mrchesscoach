@@ -824,6 +824,19 @@ class _MoveStripState extends State<MoveStrip> {
     }
   }
 
+  double _extent = 0;
+
+  /// The verdicts arrive after the moves and make the row longer: the end
+  /// stays in sight.
+  bool _grown(ScrollMetricsNotification note) {
+    final extent = note.metrics.maxScrollExtent;
+    if (extent > _extent && widget.selectedPly == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+    }
+    _extent = extent;
+    return false;
+  }
+
   void _reveal() {
     if (!mounted || !_scroll.hasClients) return;
     final key = _keys[_current]?.currentContext;
@@ -882,45 +895,48 @@ class _MoveStripState extends State<MoveStrip> {
                       ],
                       stops: [0, 0.05, 0.95, 1],
                     ).createShader(r),
-                    child: SingleChildScrollView(
-                      controller: _scroll,
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < moves.length; i++) ...[
-                            if ((i + widget.plyOffset).isEven)
-                              Padding(
-                                padding: EdgeInsets.only(
-                                  left: i == 0 ? 0 : 10,
-                                  right: 2,
+                    child: NotificationListener<ScrollMetricsNotification>(
+                      onNotification: _grown,
+                      child: SingleChildScrollView(
+                        controller: _scroll,
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < moves.length; i++) ...[
+                              if ((i + widget.plyOffset).isEven)
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                    left: i == 0 ? 0 : 10,
+                                    right: 2,
+                                  ),
+                                  child: Text(
+                                    '${(i + widget.plyOffset) ~/ 2 + 1}.',
+                                    style: Typo.mono(14, color: Palette.muted),
+                                  ),
+                                )
+                              else if (i == 0)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 2),
+                                  child: Text(
+                                    '${(i + widget.plyOffset) ~/ 2 + 1}…',
+                                    style: Typo.mono(14, color: Palette.muted),
+                                  ),
                                 ),
-                                child: Text(
-                                  '${(i + widget.plyOffset) ~/ 2 + 1}.',
-                                  style: Typo.mono(14, color: Palette.muted),
-                                ),
-                              )
-                            else if (i == 0)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 2),
-                                child: Text(
-                                  '${(i + widget.plyOffset) ~/ 2 + 1}…',
-                                  style: Typo.mono(14, color: Palette.muted),
+                              KeyedSubtree(
+                                key: _keys.putIfAbsent(i, GlobalKey.new),
+                                child: _MoveChip(
+                                  san: moves[i],
+                                  latest: i == _current,
+                                  verdict: widget.verdicts[i],
+                                  onTap: () => widget.onSelect(
+                                    i == moves.length - 1 ? null : i,
+                                  ),
                                 ),
                               ),
-                            KeyedSubtree(
-                              key: _keys.putIfAbsent(i, GlobalKey.new),
-                              child: _MoveChip(
-                                san: moves[i],
-                                latest: i == _current,
-                                verdict: widget.verdicts[i],
-                                onTap: () => widget.onSelect(
-                                  i == moves.length - 1 ? null : i,
-                                ),
-                              ),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
