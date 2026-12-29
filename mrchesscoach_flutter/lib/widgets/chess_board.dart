@@ -277,6 +277,16 @@ class _ChessBoardViewState extends State<ChessBoardView> {
           _instantSquares.isEmpty ? _slide * 0.85 : Duration.zero,
           () => Sfx.instance.place(capture: capture),
         );
+        // Castling: the rook follows the king.
+        if (moves.length == 2) {
+          _later(
+            _slide * 0.85 + const Duration(milliseconds: 110),
+            Sfx.instance.place,
+          );
+        }
+        if (moves.any((m) => m.$4)) {
+          _later(_slide, () => Sfx.instance.play('power_create'));
+        }
       }
     }
     final byHand = _instantSquares.isNotEmpty;

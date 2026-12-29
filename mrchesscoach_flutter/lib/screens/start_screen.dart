@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../account.dart';
@@ -51,19 +52,31 @@ class _StartScreenState extends State<StartScreen> with WidgetsBindingObserver {
 
     try {
       await Settings.instance.load();
-      step(0.15);
-      await LogoReveal.load();
+      step(0.1);
+      // Browsers stay silent until the first touch, so there the logo has no
+      // sound and nobody waits for it.
+      await [
+        LogoReveal.load(),
+        if (!kIsWeb) Sfx.instance.loadLogo(),
+      ].wait;
+      final shown = Stopwatch()..start();
+      Sfx.instance.play('logo');
       step(0.2);
       await (Art.load(), CoachClips.load()).wait;
-      step(0.4);
-      step(0.75);
+      step(0.7);
       await Account.instance.start().timeout(const Duration(seconds: 20));
       step(1);
       // Sound comes after the picture: nobody should wait for it.
       unawaited(
         Sfx.instance.load().then((_) => Sfx.instance.music(Song.menu)),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 350));
+      // The logo gets the time it needs to appear.
+      final rest = const Duration(milliseconds: 1700) - shown.elapsed;
+      await Future<void>.delayed(
+        rest > const Duration(milliseconds: 350)
+            ? rest
+            : const Duration(milliseconds: 350),
+      );
       if (mounted) setState(() => _ready = true);
     } catch (error) {
       debugPrint('Could not start: $error');
@@ -75,13 +88,7 @@ class _StartScreenState extends State<StartScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) => AnimatedSwitcher(
     duration: const Duration(milliseconds: 700),
     child: _ready
-        ? ListenableBuilder(
-            listenable: Account.instance,
-            // Someone else plays now, so every screen starts over.
-            builder: (context, _) => KeyedSubtree(
-              child: widget.child,
-            ),
-          )
+        ? widget.child
         : LoadingScreen(
             progress: _progress,
             failed: _failed,

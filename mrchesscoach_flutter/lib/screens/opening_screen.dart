@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
+import '../audio/sfx.dart';
 import '../client.dart';
 import '../game/chess_model.dart';
 import '../theme.dart';
@@ -101,6 +102,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
   @override
   void initState() {
     super.initState();
+    Sfx.instance.sitDown();
     final levels = widget.levels;
     _level = levels.any((l) => l.index == 2)
         ? 2
@@ -110,6 +112,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
 
   @override
   void dispose() {
+    Sfx.instance.getUp();
     _autoplay?.cancel();
     _tintTimer?.cancel();
     _drillRun++;
@@ -207,6 +210,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
 
   void _correctFx(Square to) {
     final big = _streak >= 3;
+    Sfx.instance.step(_streak);
     _pulse(Palette.gold, big ? 1 : 0.85);
     _fxOnSquare(to, (scope, at, sq) {
       scope.fx
@@ -241,6 +245,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
   }
 
   void _wrongFx(Square to) {
+    Sfx.instance.play('invalid');
     _fx.currentState?.shake(6);
     _pulse(_red, 0.6);
     _fxOnSquare(to, (scope, at, sq) {
@@ -249,6 +254,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
   }
 
   void _celebrate(bool flawless) {
+    Sfx.instance.jingle(Jingle.victory);
     final fx = _fx.currentState;
     if (fx == null) return;
     final size = fx.size;

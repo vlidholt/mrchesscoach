@@ -57,7 +57,14 @@ class _MatchScreenState extends State<MatchScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    Sfx.instance.sitDown();
+  }
+
+  @override
   void dispose() {
+    Sfx.instance.getUp();
     _c.dispose();
     super.dispose();
   }

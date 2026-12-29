@@ -174,11 +174,13 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   @override
   void initState() {
     super.initState();
+    Sfx.instance.sitDown();
     _load();
   }
 
   @override
   void dispose() {
+    Sfx.instance.getUp();
     _tintTimer?.cancel();
     super.dispose();
   }
@@ -426,10 +428,11 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           'Yes! Now keep the pressure on.',
           accent: MoveClass.great.color,
           mood: CoachMood.happy,
-          chip: 'MOVE $_found OF ${puzzle.solutionMoves}',
+          chip: 'Move $_found of ${puzzle.solutionMoves}',
           chipColor: MoveClass.great.color,
         );
       });
+      Sfx.instance.step(_found + 2);
       _pulse(MoveClass.great.color, 0.7);
       _boardFx(move.to, (s, at, cell) {
         s.fx

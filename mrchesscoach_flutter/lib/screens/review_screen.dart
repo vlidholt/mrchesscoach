@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
+import '../audio/sfx.dart';
 import '../client.dart';
 import '../game/chess_model.dart';
 import '../theme.dart';
@@ -100,11 +101,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
   @override
   void initState() {
     super.initState();
+    Sfx.instance.sitDown();
     _load();
   }
 
   @override
   void dispose() {
+    Sfx.instance.getUp();
     _tintTimer?.cancel();
     for (final t in _timers) {
       t.cancel();

@@ -76,14 +76,30 @@ class Sfx {
     'clear_6', 'clear_7', 'clear_8',
   ];
 
+  Future<SoLoud> _open() async {
+    final engine = SoLoud.instance;
+    if (!engine.isInitialized) {
+      await engine.init(bufferSize: 512, channels: Channels.stereo);
+      engine.setMaxActiveVoiceCount(24);
+    }
+    return engine;
+  }
+
+  /// Gets the sound of the logo ready, before all others.
+  Future<void> loadLogo() async {
+    try {
+      final engine = await _open();
+      _sources['logo'] ??= await engine.loadAsset('assets/sounds/logo.wav');
+    } catch (error) {
+      debugPrint('Sound is unavailable: $error');
+    }
+  }
+
   Future<void> load() async {
     try {
-      final engine = SoLoud.instance;
-      if (!engine.isInitialized) {
-        await engine.init(bufferSize: 512, channels: Channels.stereo);
-      }
-      engine.setMaxActiveVoiceCount(24);
+      final engine = await _open();
       for (final name in _names) {
+        if (_sources.containsKey(name)) continue;
         _sources[name] = await engine.loadAsset('assets/sounds/$name.wav');
       }
       for (final jingle in Jingle.values) {
@@ -138,6 +154,12 @@ class Sfx {
     _update();
   }
 
+  int _tables = 0;
+
+  /// A screen with a board opens or closes; the song follows.
+  void sitDown() => music(++_tables > 0 ? Song.game : Song.menu);
+  void getUp() => music(--_tables > 0 ? Song.game : Song.menu);
+
   /// Silent while the app is not on screen.
   void away(bool away) {
     _away = away;
@@ -145,7 +167,7 @@ class Sfx {
   }
 
   void play(String name, {double volume = 1, double pitch = 1}) {
-    if (!Settings.instance.sound || !_ready || _away) return;
+    if (!Settings.instance.sound || _away) return;
     final source = _sources[name];
     if (source == null) return;
     final now = DateTime.now();

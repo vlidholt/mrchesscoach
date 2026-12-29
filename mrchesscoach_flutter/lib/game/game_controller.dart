@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
+import '../audio/sfx.dart';
 import '../client.dart';
 import 'chess_model.dart';
 
@@ -215,6 +216,7 @@ class GameController extends ChangeNotifier {
     try {
       _hint = await client.coach.hint(_game.id!, level);
       _game = _game.copyWith(hintsUsed: _game.hintsUsed + 1);
+      Sfx.instance.play('gem');
     } on ChessGameException catch (e) {
       onMessage?.call(e.message);
     } catch (_) {

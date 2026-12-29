@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../audio/sfx.dart';
 import '../board/piece_film.dart';
 import '../theme.dart';
 
@@ -352,6 +353,7 @@ class FxController extends ChangeNotifier {
   /// A firework: a rising trail that bursts into sparks and stars.
   void firework(Offset at, Color color, {double delay = 0}) {
     _after(delay, () {
+      Sfx.instance.play('firework_${1 + Random().nextInt(2)}', volume: 0.5);
       sparks(at, color, count: 46, speed: 360, gravity: 260, life: 1.3);
       stars(at, color, count: 10, speed: 160, size: 18);
       flare(at, color, size: 120, life: 0.5);

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
+import '../audio/sfx.dart';
 import '../client.dart';
 import '../game/chess_model.dart';
 import '../game/game_controller.dart';
@@ -79,6 +80,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
+    Sfx.instance.sitDown();
     _controller = _createController(widget.game);
   }
 
@@ -122,18 +124,23 @@ class _GameScreenState extends State<GameScreen> {
         switch (feedback.classification) {
           case MoveClass.brilliant:
             fx?.flash(MoveClass.brilliant.color);
+            _ring('power_create');
             _pulse(MoveClass.brilliant.color, 1);
           case MoveClass.great:
             _pulse(MoveClass.great.color, 0.9);
+            _ring('prism');
           case MoveClass.best:
             _pulse(Palette.gold, 0.8);
+            _ring('gem');
           case MoveClass.mistake:
             fx?.shake(5);
             _pulse(MoveClass.mistake.color, 0.6);
+            _ring('mystery');
           case MoveClass.miss || MoveClass.blunder:
             fx?.shake(13);
             fx?.flash(const Color(0xFFD9443E));
             _pulse(const Color(0xFFD9443E), 0.8);
+            _ring('invalid');
           default:
         }
       }
@@ -155,7 +162,22 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  /// The sound of a verdict, once the piece has landed.
+  void _ring(String sound) {
+    // The end of the game has its own music.
+    if (_controller.isOver) return;
+    Timer(const Duration(milliseconds: 260), () {
+      if (mounted) Sfx.instance.play(sound);
+    });
+  }
+
   void _celebrate(GameStatus status) {
+    final trophy = _controller.game.trophyWon == true;
+    Sfx.instance.jingle(switch (status) {
+      GameStatus.playerWon when trophy => Jingle.treasure,
+      GameStatus.playerWon || GameStatus.draw => Jingle.victory,
+      _ => Jingle.fail,
+    });
     final fx = _fx.currentState;
     if (fx == null) return;
     final size = fx.size;
@@ -204,6 +226,7 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    Sfx.instance.getUp();
     _tintTimer?.cancel();
     _controller
       ..removeListener(_onChanged)
