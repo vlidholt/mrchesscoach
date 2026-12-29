@@ -9,7 +9,8 @@ void main() {
   test('Given the ladders then each has its levels, without repeats', () {
     expect(catalog.mateLevels.keys, [1, 2, 3, 4]);
     for (final levels in catalog.mateLevels.values) {
-      expect(levels.length, greaterThanOrEqualTo(300));
+      expect(levels.length, greaterThanOrEqualTo(1600));
+      expect(levels.length % PuzzleCatalog.chapters, 0);
       expect({for (final p in levels) p.id}.length, levels.length);
     }
   });

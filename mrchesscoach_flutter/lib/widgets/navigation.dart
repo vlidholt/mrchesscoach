@@ -4,8 +4,9 @@ import '../theme.dart';
 import 'lettering.dart';
 import 'motion.dart';
 
-/// One place of the menu.
-typedef NavItem = ({String label, IconData icon});
+/// One place of the menu, with its icon in outline and, for the open one,
+/// filled.
+typedef NavItem = ({String label, IconData icon, IconData open});
 
 /// The tab bar at the bottom of a phone. It reaches to the lower edge of the
 /// screen and leaves [inset] free for the home indicator.
@@ -147,7 +148,7 @@ class _Tab extends StatelessWidget {
           Bump(
             trigger: open,
             child: Icon(
-              item.icon,
+              open ? item.open : item.icon,
               size: 25,
               color: open ? Palette.goldBright : Palette.muted,
             ),

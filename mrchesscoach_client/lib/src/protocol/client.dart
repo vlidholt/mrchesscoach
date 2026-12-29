@@ -785,8 +785,8 @@ class EndpointLearn extends _isc.EndpointRef {
         {},
       );
 
-  /// A level on the ladder of checkmates in [mateIn]. Solved levels can be
-  /// played again, and the first one after them.
+  /// A level on the ladder of checkmates in [mateIn]. Open are the first level
+  /// of every chapter, solved ones, and those that follow a solved one.
   _ida.Future<_iud34qwb.PuzzleInfo> mateLevel(
     int mateIn,
     int level,

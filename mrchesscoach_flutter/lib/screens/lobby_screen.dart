@@ -40,14 +40,26 @@ class LobbyScreen extends StatefulWidget {
 
 /// The pages of the menu.
 enum HomePage {
-  play('Play', FluentIcons.chess_20_filled),
-  puzzles('Puzzles', FluentIcons.puzzle_piece_24_filled),
-  learn('Learn', FluentIcons.book_open_24_filled),
-  progress('Progress', FluentIcons.data_bar_vertical_ascending_24_filled);
+  play('Play', FluentIcons.chess_20_regular, FluentIcons.chess_20_filled),
+  puzzles(
+    'Puzzles',
+    FluentIcons.puzzle_piece_24_regular,
+    FluentIcons.puzzle_piece_24_filled,
+  ),
+  learn(
+    'Learn',
+    FluentIcons.hat_graduation_24_regular,
+    FluentIcons.hat_graduation_24_filled,
+  ),
+  progress(
+    'Progress',
+    FluentIcons.data_bar_vertical_ascending_24_regular,
+    FluentIcons.data_bar_vertical_ascending_24_filled,
+  );
 
-  const HomePage(this.label, this.icon);
+  const HomePage(this.label, this.icon, this.open);
   final String label;
-  final IconData icon;
+  final IconData icon, open;
 }
 
 class _LobbyScreenState extends State<LobbyScreen> {
@@ -451,7 +463,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
   }
 
   static final _places = <NavItem>[
-    for (final page in HomePage.values) (label: page.label, icon: page.icon),
+    for (final page in HomePage.values)
+      (label: page.label, icon: page.icon, open: page.open),
   ];
 
   @override
@@ -561,10 +574,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                           CrossAxisAlignment.end,
                                       children: [
                                         settings,
-                                        const SizedBox(height: 12),
-                                        trophies,
-                                        const SizedBox(height: 10),
-                                        streak,
+                                        const SizedBox(height: 2),
+                                        SizedBox(height: 34, child: trophies),
+                                        SizedBox(height: 34, child: streak),
                                       ],
                                     ),
                                   ),

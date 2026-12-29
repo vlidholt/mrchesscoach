@@ -369,37 +369,54 @@ class LearnEndpoint extends Endpoint {
     int levels,
     List<MateLevelResult> results,
   ) {
-    final stars = <int>[];
+    // The results come by level. Every chapter is played on its own, so there
+    // may be gaps.
+    final stars = List.filled(results.lastOrNull?.level ?? 0, 0);
+    MateLevelResult? last;
     for (final r in results) {
-      // Levels are played in order, so there are no gaps.
-      while (stars.length < r.level) {
-        stars.add(0);
-      }
       stars[r.level - 1] = r.stars;
+      if (last == null || r.updatedAt.isAfter(last.updatedAt)) last = r;
+    }
+    var next = last?.level ?? 1;
+    while (next <= stars.length && stars[next - 1] > 0) {
+      next++;
+    }
+    if (next > levels) {
+      // What was left out before.
+      final open = stars.indexOf(0);
+      if (open >= 0) next = open + 1;
     }
     return MateLadder(
       mateIn: mateIn,
       levels: levels,
-      nextLevel: stars.length + 1,
+      chapterLevels: levels ~/ PuzzleCatalog.chapters,
+      nextLevel: next,
       stars: stars,
       totalStars: stars.fold(0, (a, b) => a + b),
     );
   }
 
-  /// A level on the ladder of checkmates in [mateIn]. Solved levels can be
-  /// played again, and the first one after them.
+  /// A level on the ladder of checkmates in [mateIn]. Open are the first level
+  /// of every chapter, solved ones, and those that follow a solved one.
   Future<PuzzleInfo> mateLevel(Session session, int mateIn, int level) async {
     final userId = _user(session);
     final levels = PuzzleCatalog.instance.mateLevels[mateIn];
     if (levels == null || level < 1 || level > levels.length) {
       throw ChessGameException(message: 'There is no such level.');
     }
-    final solved = await MateLevelResult.db.count(
-      session,
-      where: (t) => t.userId.equals(userId) & t.mateIn.equals(mateIn),
-    );
-    if (level > solved + 1) {
-      throw ChessGameException(message: 'Solve the levels before it first.');
+    final near = {
+      for (final r in await MateLevelResult.db.find(
+        session,
+        where: (t) =>
+            t.userId.equals(userId) &
+            t.mateIn.equals(mateIn) &
+            t.level.between(level - 1, level),
+      ))
+        r.level,
+    };
+    final chapter = levels.length ~/ PuzzleCatalog.chapters;
+    if (near.isEmpty && (level - 1) % chapter != 0) {
+      throw ChessGameException(message: 'Solve the level before it first.');
     }
     final stats = await StatsService.load(session, userId);
     return _serve(
@@ -408,7 +425,7 @@ class LearnEndpoint extends Endpoint {
       playerRating: stats.puzzleRating,
       mateIn: mateIn,
       level: level,
-      rates: level == solved + 1,
+      rates: !near.contains(level),
     );
   }
 

@@ -319,7 +319,7 @@ class _LadderCard extends StatelessWidget {
                   Star(size: 15 * scale),
                   SizedBox(width: 5 * scale),
                   Label(
-                    '${ladder.totalStars} / ${ladder.levels * 3}',
+                    '${ladder.totalStars}',
                     size: 14.5 * scale,
                     color: Palette.parchment,
                   ),
@@ -398,7 +398,8 @@ class _Tile extends StatelessWidget {
   );
 }
 
-/// All levels of one ladder, as numbered stones with their stars.
+/// The levels of one ladder, as numbered stones with their stars, a chapter at
+/// a time.
 class LevelsDialog extends StatefulWidget {
   const LevelsDialog({super.key, required this.ladder});
 
@@ -409,13 +410,20 @@ class LevelsDialog extends StatefulWidget {
 }
 
 class _LevelsDialogState extends State<LevelsDialog> {
-  static const _cell = 66.0, _row = 74.0, _height = 400.0;
+  static const _cell = 66.0, _row = 74.0, _height = 380.0;
+  static const _chapters = ['Easy', 'Medium', 'Hard', 'Expert'];
 
-  ScrollController? _scroll;
+  late int _chapter =
+      (min(widget.ladder.nextLevel, widget.ladder.levels) - 1) ~/
+      widget.ladder.chapterLevels;
+
+  final _scrolls = <int, ScrollController>{};
 
   @override
   void dispose() {
-    _scroll?.dispose();
+    for (final scroll in _scrolls.values) {
+      scroll.dispose();
+    }
     super.dispose();
   }
 
@@ -423,40 +431,69 @@ class _LevelsDialogState extends State<LevelsDialog> {
   Widget build(BuildContext context) {
     final ladder = widget.ladder;
     final moves = ladder.mateIn >= 4 ? '4+' : '${ladder.mateIn}';
-    final height = min(_height, MediaQuery.sizeOf(context).height * 0.6);
+    final height = min(_height, MediaQuery.sizeOf(context).height * 0.5);
     return PaperDialog(
       title: 'Checkmate in $moves',
       width: 420,
-      child: SizedBox(
-        height: height,
-        child: LayoutBuilder(
-          builder: (context, c) {
-            final columns = (c.maxWidth / _cell).floor().clamp(3, 8);
-            final rows = (ladder.levels / columns).ceil();
-            _scroll ??= ScrollController(
-              initialScrollOffset:
-                  (((ladder.nextLevel - 1) ~/ columns) * _row - height / 3)
-                      .clamp(0, max(0, rows * _row - height))
-                      .toDouble(),
-            );
-            return GridView.builder(
-              controller: _scroll,
-              padding: EdgeInsets.zero,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                mainAxisExtent: _row,
-              ),
-              itemCount: ladder.levels,
-              itemBuilder: (context, i) => _LevelStone(
-                level: i + 1,
-                stars: i < ladder.stars.length ? ladder.stars[i] : 0,
-                next: i + 1 == ladder.nextLevel,
-                open: i + 1 <= ladder.nextLevel,
-              ),
-            );
-          },
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Segments(
+            labels: _chapters,
+            index: _chapter,
+            onChanged: (i) => setState(() => _chapter = i),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: height,
+            child: LayoutBuilder(
+              builder: (context, c) => _grid(ladder, c.maxWidth, height),
+            ),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _grid(MateLadder ladder, double width, double height) {
+    final before = _chapter * ladder.chapterLevels;
+    final columns = (width / _cell).floor().clamp(3, 8);
+    final rows = (ladder.chapterLevels / columns).ceil();
+    int stars(int level) => level >= 1 && level <= ladder.stars.length
+        ? ladder.stars[level - 1]
+        : 0;
+    // Where to go on in this chapter.
+    var next = ladder.nextLevel;
+    if (next <= before || next > before + ladder.chapterLevels) {
+      next = before + 1;
+      while (stars(next) > 0) {
+        next++;
+      }
+    }
+    return GridView.builder(
+      key: ValueKey(_chapter),
+      controller: _scrolls[_chapter] ??= ScrollController(
+        initialScrollOffset:
+            (((next - before - 1) ~/ columns) * _row - height / 3)
+                .clamp(0, max(0, rows * _row - height))
+                .toDouble(),
+      ),
+      padding: EdgeInsets.zero,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisExtent: _row,
+      ),
+      itemCount: ladder.chapterLevels,
+      itemBuilder: (context, i) {
+        final level = before + i + 1;
+        return _LevelStone(
+          level: level,
+          stars: stars(level),
+          next: level == next,
+          // The first of a chapter, solved ones, and what follows them.
+          open: i == 0 || stars(level) > 0 || stars(level - 1) > 0,
+        );
+      },
     );
   }
 }
@@ -492,7 +529,11 @@ class _LevelStone extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Label('$level', size: 20, weight: FontWeight.w700),
+                Label(
+                  '$level',
+                  size: level > 999 ? 17 : 20,
+                  weight: FontWeight.w700,
+                ),
                 const SizedBox(height: 5),
                 SizedBox(
                   height: 11,

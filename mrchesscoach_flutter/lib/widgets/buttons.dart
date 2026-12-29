@@ -576,7 +576,7 @@ class Segments extends StatelessWidget {
     final last = labels.length - 1;
     // Many names on a phone are all smaller, not only the longest.
     final narrow = MediaQuery.sizeOf(context).width < 480;
-    final size = labels.length > 4 && narrow ? 14.5 : 16.5;
+    final size = labels.length > 4 && narrow ? 13.6 : 16.0;
     return Container(
       height: height,
       padding: const EdgeInsets.all(3),

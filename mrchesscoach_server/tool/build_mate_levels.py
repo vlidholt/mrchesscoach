@@ -11,7 +11,7 @@ import csv, io, os, random, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "../lib/src/coach/content/mate_levels.dart")
 # Levels for checkmate in 1, 2, 3 and 4 or more; easiest and hardest rating.
-WANTED = {1: (500, 400, 1900), 2: (500, 500, 2300), 3: (400, 700, 2500), 4: (300, 900, 2800)}
+WANTED = {1: (3000, 400, 2000), 2: (3000, 500, 2400), 3: (2400, 700, 2600), 4: (1600, 900, 2700)}
 
 
 def kind(themes):
@@ -33,7 +33,7 @@ stream = subprocess.Popen(["zstd", "-dc", sys.argv[1]], stdout=subprocess.PIPE)
 for row in csv.DictReader(io.TextIOWrapper(stream.stdout)):
     themes = row["Themes"].split()
     n = kind(themes)
-    if n is None or int(row["Popularity"]) < 88 or int(row["NbPlays"]) < 800 or int(row["RatingDeviation"]) > 90:
+    if n is None or int(row["Popularity"]) < 92 or int(row["NbPlays"]) < 1000 or int(row["RatingDeviation"]) > 90:
         continue
     if len(row["Moves"].split()) // 2 < n:
         continue

@@ -87,6 +87,27 @@ void main() {
       expect(home.dailyStars, isNull);
     });
 
+    test('when a chapter begins then it is open before the others', () async {
+      final chapter =
+          PuzzleCatalog.instance.mateLevels[1]!.length ~/
+          PuzzleCatalog.chapters;
+      await expectLater(
+        endpoints.learn.mateLevel(guest, 1, chapter + 2),
+        throwsA(isA<ChessGameException>()),
+      );
+      await solve(guest, 1, chapter + 1);
+      await endpoints.learn.mateLevel(guest, 1, chapter + 2);
+      var home = await endpoints.learn.puzzleHome(guest);
+      expect(home.ladders.first.chapterLevels, chapter);
+      expect(home.ladders.first.nextLevel, chapter + 2);
+      expect(home.ladders.first.totalStars, 3);
+      // Going back to the start goes on from there.
+      await solve(guest, 1, 1);
+      home = await endpoints.learn.puzzleHome(guest);
+      expect(home.ladders.first.nextLevel, 2);
+      expect(home.ladders.first.stars.length, chapter + 1);
+    });
+
     test('when hinted or wrong then a star is missing', () async {
       final info = await endpoints.learn.mateLevel(guest, 2, 1);
       final puzzle = PuzzleCatalog.instance.mateLevels[2]!.first;

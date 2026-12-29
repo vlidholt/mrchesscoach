@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:math';
 
@@ -29,6 +30,43 @@ class Puzzle {
 
   /// The moves the solver has to find.
   int get solverMoves => moves.length ~/ 2;
+
+  static Puzzle? parse(String line) {
+    final f = line.split(',');
+    if (f.length < 6) return null;
+    return Puzzle(
+      id: f[0],
+      fen: f[1],
+      moves: f[2].split(' '),
+      rating: int.parse(f[3]),
+      themes: f[4].split(' '),
+      openingTags: f[5].isEmpty ? const [] : f[5].split(' '),
+    );
+  }
+}
+
+/// The levels of one ladder. There are thousands, so each is only read when
+/// it is played.
+class MateLevels extends ListBase<Puzzle> {
+  MateLevels(this._lines);
+
+  final List<String> _lines;
+
+  @override
+  int get length => _lines.length;
+
+  @override
+  set length(int value) => throw UnsupportedError('Levels do not change');
+
+  @override
+  Puzzle operator [](int index) => Puzzle.parse(_lines[index])!;
+
+  @override
+  void operator []=(int index, Puzzle value) =>
+      throw UnsupportedError('Levels do not change');
+
+  String idAt(int index) =>
+      _lines[index].substring(0, _lines[index].indexOf(','));
 }
 
 /// A named set of puzzles shown in the trainer.
@@ -229,11 +267,14 @@ const puzzleSetCatalog = [
 /// The puzzles compiled into the server (`content/puzzle_data.dart`).
 class PuzzleCatalog {
   PuzzleCatalog._(this.puzzles, this.mateLevels)
-    : _byId = {
-        for (final levels in mateLevels.values)
-          for (final p in levels) p.id: p,
-        for (final p in puzzles) p.id: p,
+    : _byId = {for (final p in puzzles) p.id: p},
+      _levelById = {
+        for (final MapEntry(key: mateIn, value: levels) in mateLevels.entries)
+          for (var i = 0; i < levels.length; i++) levels.idAt(i): (mateIn, i),
       };
+
+  /// How many chapters every ladder of checkmates has.
+  static const chapters = 4;
 
   static PuzzleCatalog? _instance;
 
@@ -242,39 +283,33 @@ class PuzzleCatalog {
 
   static PuzzleCatalog _load() => PuzzleCatalog._(_parse(puzzlesCsv), {
     for (final MapEntry(:key, :value) in mateLevelsCsv.entries)
-      key: _parse(value),
+      key: MateLevels(_lines(value)),
   });
 
-  static List<Puzzle> _parse(String csv) {
-    final puzzles = <Puzzle>[];
-    for (final line in const LineSplitter().convert(csv)) {
-      if (line.isEmpty || line.startsWith('#')) continue;
-      final f = line.split(',');
-      if (f.length < 6) continue;
-      puzzles.add(
-        Puzzle(
-          id: f[0],
-          fen: f[1],
-          moves: f[2].split(' '),
-          rating: int.parse(f[3]),
-          themes: f[4].split(' '),
-          openingTags: f[5].isEmpty ? const [] : f[5].split(' '),
-        ),
-      );
-    }
-    return puzzles;
-  }
+  static List<String> _lines(String csv) => [
+    for (final line in const LineSplitter().convert(csv))
+      if (line.isNotEmpty && !line.startsWith('#')) line,
+  ];
+
+  static List<Puzzle> _parse(String csv) => [
+    for (final line in _lines(csv)) ?Puzzle.parse(line),
+  ];
 
   final List<Puzzle> puzzles;
 
   /// The levels of the checkmate puzzles, by the number of moves (4 stands
   /// for four and more). Level 1 comes first.
-  final Map<int, List<Puzzle>> mateLevels;
+  final Map<int, MateLevels> mateLevels;
 
   final Map<String, Puzzle> _byId;
+  final Map<String, (int, int)> _levelById;
   final _random = Random();
 
-  Puzzle? byId(String id) => _byId[id];
+  Puzzle? byId(String id) {
+    if (_byId[id] case final puzzle?) return puzzle;
+    final level = _levelById[id];
+    return level == null ? null : mateLevels[level.$1]![level.$2];
+  }
 
   Iterable<Puzzle> inSet(String key) {
     if (key == 'mixed') return puzzles;

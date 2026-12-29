@@ -3,8 +3,12 @@ class: MateLadder
 fields:
   mateIn: int
   levels: int
-  ### The first level that is not solved yet, or one past the last.
+  ### Levels in each of its chapters, which get harder. The first level of every
+  ### chapter is open, the others open one after the other.
+  chapterLevels: int
+  ### Where to go on: the first unsolved level after the one played last, or
+  ### one past the last.
   nextLevel: int
-  ### Stars of the solved levels, from level 1.
+  ### Stars of every level from 1 to the last solved one, 0 for unsolved ones.
   stars: List<int>
   totalStars: int
