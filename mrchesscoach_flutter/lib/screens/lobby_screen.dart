@@ -6,6 +6,7 @@ import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../account.dart';
 import '../client.dart';
+import '../play/invites.dart';
 import '../theme.dart';
 import '../widgets/art.dart';
 import '../widgets/chess_board.dart';
@@ -67,11 +68,39 @@ class _LobbyScreenState extends State<LobbyScreen> {
     super.initState();
     _load();
     if (!Account.instance.isGuest) _watchMatches();
+    Account.instance.addListener(_accountChanged);
+    Invites.instance.addListener(_takeInvite);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _takeInvite());
+  }
+
+  int _player = Account.instance.player;
+
+  /// Someone signed in or out: everything starts over, in place, so that what
+  /// asked for the sign-in can go on.
+  void _accountChanged() {
+    if (!mounted || _player == Account.instance.player) return;
+    _player = Account.instance.player;
+    _watch?.cancel();
+    _matches = const [];
+    if (!Account.instance.isGuest) _watchMatches();
+    _load();
+  }
+
+  /// Someone followed an invitation to this game.
+  Future<void> _takeInvite() async {
+    if (!mounted) return;
+    final code = Invites.instance.take();
+    if (code == null) return;
+    await takeInvite(context, code);
+    _afterMeeting();
   }
 
   @override
   void dispose() {
     _watch?.cancel();
+    _again?.cancel();
+    Account.instance.removeListener(_accountChanged);
+    Invites.instance.removeListener(_takeInvite);
     super.dispose();
   }
 
@@ -84,12 +113,17 @@ class _LobbyScreenState extends State<LobbyScreen> {
       },
       onError: (Object _) => _rewatch(),
       onDone: _rewatch,
+      cancelOnError: true,
     );
   }
 
-  void _rewatch() => Future<void>.delayed(const Duration(seconds: 8), () {
-    if (mounted) _watchMatches();
-  });
+  Timer? _again;
+  void _rewatch() {
+    _again?.cancel();
+    _again = Timer(const Duration(seconds: 8), () {
+      if (mounted && !Account.instance.isGuest) _watchMatches();
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -317,7 +351,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     if (_error case final error?) {
       return _ErrorState(message: error, onRetry: _load);
     }
-    return switch (_page) {
+    final page = switch (_page) {
       HomePage.play => HomeTab(
         active: _active,
         activeLevel: _active == null ? null : _levelOf(_active!),
@@ -342,6 +376,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
         ),
       ),
     };
+    return KeyedSubtree(key: ValueKey((_page, _player)), child: page);
   }
 
   @override

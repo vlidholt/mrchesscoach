@@ -87,7 +87,6 @@ class _StartScreenState extends State<StartScreen> with WidgetsBindingObserver {
             listenable: Account.instance,
             // Someone else plays now, so every screen starts over.
             builder: (context, _) => KeyedSubtree(
-              key: ValueKey(Account.instance.player),
               child: widget.child,
             ),
           )

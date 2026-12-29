@@ -280,14 +280,18 @@ class _Slice {
   /// Ribbons stretch sideways only.
   bool get fixedHeight => center.top == 0 && center.bottom == height;
 
+  /// Leaves something of the middle, which shows as a seam when it is less
+  /// than a pixel wide.
+  static const _slack = 1.05;
+
   /// Logical pixels for each pixel of the image when drawn at [size], if one
   /// design point is [scale] logical pixels.
   double pixel(Size size, double scale) {
     if (fixedHeight) return size.height / (height - pad.vertical);
     // Corners shrink together when there is too little room for them.
     final fit = math.min(
-      size.width / math.max(1, minimum.width * scale),
-      size.height / math.max(1, minimum.height * scale),
+      size.width / math.max(1, minimum.width * scale * _slack),
+      size.height / math.max(1, minimum.height * scale * _slack),
     );
     return scale * math.min(1, fit) / density;
   }

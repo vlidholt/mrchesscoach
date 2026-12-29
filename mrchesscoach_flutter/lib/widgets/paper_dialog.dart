@@ -77,7 +77,7 @@ ThemeData paperTheme(BuildContext context) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Palette.paperShade.withValues(alpha: 0.6),
+      fillColor: const Color(0xFFF1E6CB),
       enabledBorder: border(Palette.goldDeep, 1),
       focusedBorder: border(Palette.goldDeep, 2),
       errorBorder: border(const Color(0xFFA83A2A), 1.5),

@@ -119,9 +119,8 @@ class BoardState {
     return BoardState._(Map.unmodifiable(pieces), turn);
   }
 
-  static final initial = BoardState.fromFen(
-    'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w',
-  );
+  static const initialFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w';
+  static final initial = BoardState.fromFen(initialFen);
 
   final Map<Square, Piece> pieces;
   final Side turn;

@@ -303,7 +303,7 @@ abstract final class MatchService {
     }
     return _finish(
       session,
-      match,
+      _stopped(match),
       winner: _sideOf(match, userId).opposite,
       reason: MatchEndReason.resignation,
       transaction: transaction,
@@ -323,7 +323,7 @@ abstract final class MatchService {
     if (!offered) return match.copyWith(drawOfferBy: userId);
     return _finish(
       session,
-      match,
+      _stopped(match),
       winner: null,
       reason: MatchEndReason.agreement,
       transaction: transaction,
@@ -791,6 +791,16 @@ abstract final class MatchService {
     return (
       white: match.whiteMs - (whiteTurn ? spent : 0),
       black: match.blackMs - (whiteTurn ? 0 : spent),
+    );
+  }
+
+  /// [match] with the time of this turn taken off the clock.
+  static PlayerMatch _stopped(PlayerMatch match) {
+    if (match.tempo == Tempo.relaxed) return match;
+    final left = _leftOf(match, DateTime.now().toUtc());
+    return match.copyWith(
+      whiteMs: max(0, left.white),
+      blackMs: max(0, left.black),
     );
   }
 

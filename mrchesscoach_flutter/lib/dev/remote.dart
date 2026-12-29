@@ -140,9 +140,19 @@ abstract final class DevRemote {
     });
     on('enter', (args) async {
       final focus = FocusManager.instance.primaryFocus?.context;
-      final field = focus?.findAncestorStateOfType<EditableTextState>();
-      if (field == null) throw StateError('No field has the focus');
-      field.userUpdateTextEditingValue(
+      var field = focus?.findAncestorStateOfType<EditableTextState>();
+      // Without the focus, the topmost field.
+      void visit(Element element) {
+        if (element is StatefulElement && element.state is EditableTextState) {
+          field = element.state as EditableTextState;
+        }
+        element.debugVisitOnstageChildren(visit);
+      }
+
+      if (field == null)
+        (screen.currentContext! as Element).visitChildren(visit);
+      if (field == null) throw StateError('No text field on screen');
+      field!.userUpdateTextEditingValue(
         TextEditingValue(
           text: args['text']!,
           selection: TextSelection.collapsed(offset: args['text']!.length),

@@ -42,7 +42,7 @@ class SettingsDialog extends StatelessWidget {
             ),
             _Row(
               label: 'Sound',
-              child: _OnOff(
+              child: OnOff(
                 label: 'Sound',
                 value: settings.sound,
                 onChanged: (on) => settings.sound = on,
@@ -50,7 +50,7 @@ class SettingsDialog extends StatelessWidget {
             ),
             _Row(
               label: 'Music',
-              child: _OnOff(
+              child: OnOff(
                 label: 'Music',
                 value: settings.music,
                 onChanged: (on) => settings.music = on,
@@ -81,39 +81,6 @@ class _Row extends StatelessWidget {
         ),
         child,
       ],
-    ),
-  );
-}
-
-class _OnOff extends StatelessWidget {
-  const _OnOff({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) => PressButton(
-    label: label,
-    selected: value,
-    onPressed: () => onChanged(!value),
-    builder: (context, pressed) => SizedBox(
-      width: 84,
-      height: 46,
-      child: Plate(
-        'ui/${value ? 'button_gold' : 'button_dark'}${pressed ? '_down' : ''}',
-        scale: 46 / 60,
-        child: Label(
-          value ? 'On' : 'Off',
-          size: 18,
-          color: value ? Palette.ink : Palette.parchment,
-          weight: FontWeight.w800,
-        ),
-      ),
     ),
   );
 }

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'client.dart';
 import 'dev/remote.dart';
+import 'play/invites.dart';
 import 'screens/lobby_screen.dart';
 import 'screens/start_screen.dart';
 import 'theme.dart';
@@ -13,6 +14,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(_fontLicenses);
   await initializeClient();
+  Invites.instance.start();
   runApp(const ChessCoachApp());
 }
 

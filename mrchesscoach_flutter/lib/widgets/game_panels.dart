@@ -728,6 +728,42 @@ class MaterialRow extends StatelessWidget {
   }
 }
 
+/// What [side] has taken, and by how much it leads.
+class TakenPieces extends StatelessWidget {
+  const TakenPieces({
+    super.key,
+    required this.balance,
+    required this.side,
+    required this.size,
+  });
+
+  final MaterialBalance balance;
+  final Side side;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final lead = balance.advantage(side);
+    return SizedBox(
+      height: size,
+      child: Row(
+        children: [
+          _CapturedPieces(
+            roles: balance.capturedBy(side),
+            color: side.opposite,
+            size: size,
+          ),
+          if (lead > 0)
+            Text(
+              ' +$lead',
+              style: Typo.plain(size * 0.8, color: Palette.gold, height: 1),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The moves as a horizontal strip with ‹ › to step through the game.
 ///
 /// [selectedPly] is the ply whose position is shown (−1 for the starting

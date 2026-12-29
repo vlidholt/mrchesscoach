@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
+import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
+    show
+        EmailAccountRequestException,
+        EmailAccountRequestExceptionReason,
+        UuidValue;
 
 import '../account.dart';
-import '../client.dart';
 import '../theme.dart';
 
 /// Makes sure that the player can meet others: signs in a guest, and asks for
@@ -56,49 +59,153 @@ class _SignInDialog extends StatefulWidget {
 }
 
 class _SignInDialogState extends State<_SignInDialog> {
-  bool _moving = false;
+  final _email = TextEditingController();
+  final _code = TextEditingController();
 
-  Future<void> _done() async {
-    setState(() => _moving = true);
-    final navigator = Navigator.of(context);
-    await Account.instance.completeSignIn();
-    navigator.pop(true);
-  }
+  /// The code that is on its way, once the email address is known.
+  UuidValue? _request;
+  bool _busy = false;
+  String? _error;
 
   @override
-  Widget build(BuildContext context) => PaperDialog(
-    title: widget.title,
-    child: _moving
-        ? const Padding(
-            padding: EdgeInsets.all(40),
-            child: CircularProgressIndicator(color: Palette.goldDeep),
-          )
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Your progress is saved and comes along.',
-                textAlign: TextAlign.center,
-                style: Typo.body(14, color: Palette.inkMuted),
-              ),
-              const SizedBox(height: 8),
-              Theme(
-                data: paperTheme(context),
-                child: SignInWidget(
-                  client: client,
-                  disableAnonymousSignInWidget: true,
-                  onAuthenticated: _done,
-                  onError: (error) =>
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('That did not work. Try again.'),
-                        ),
-                      ),
+  void dispose() {
+    _email.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() step) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await step();
+    } catch (error) {
+      if (!mounted) return;
+      _error = switch (error) {
+        EmailAccountRequestException(:final reason) => switch (reason) {
+          EmailAccountRequestExceptionReason.expired =>
+            'This code is too old. Ask for a new one.',
+          EmailAccountRequestExceptionReason.tooManyAttempts =>
+            'Too many tries. Wait a little.',
+          EmailAccountRequestExceptionReason.policyViolation =>
+            'That is not an email address.',
+          _ => 'That is not the code I sent.',
+        },
+        _ => messageOf(error),
+      };
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _send() => _run(() async {
+    final email = _email.text.trim();
+    if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email)) {
+      _error = 'That is not an email address.';
+      return;
+    }
+    _request = await Account.instance.sendCode(email);
+    _code.clear();
+  });
+
+  Future<void> _verify() => _run(() async {
+    final navigator = Navigator.of(context);
+    await Account.instance.signIn(_request!, _code.text.trim());
+    navigator.pop(true);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final code = _request != null;
+    return PaperDialog(
+      title: code ? 'Check your email' : widget.title,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            code
+                ? 'I sent a code to ${_email.text.trim()}.'
+                : 'I send you a code, so there is no password. '
+                      'Your progress comes along.',
+            textAlign: TextAlign.center,
+            style: Typo.body(15, color: Palette.inkMuted),
+          ),
+          const SizedBox(height: 16),
+          Theme(
+            data: paperTheme(context),
+            child: code
+                ? TextField(
+                    key: const ValueKey('code'),
+                    controller: _code,
+                    autofocus: true,
+                    maxLength: 6,
+                    keyboardType: TextInputType.number,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    textAlign: TextAlign.center,
+                    style: Typo.plain(
+                      34,
+                      color: Palette.ink,
+                    ).copyWith(letterSpacing: 10),
+                    onChanged: (text) {
+                      if (text.trim().length == 6) _verify();
+                    },
+                    onSubmitted: (_) => _verify(),
+                    decoration: InputDecoration(
+                      counterText: '',
+                      errorText: _error,
+                    ),
+                  )
+                : TextField(
+                    key: const ValueKey('email'),
+                    controller: _email,
+                    autofocus: true,
+                    autocorrect: false,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    textInputAction: TextInputAction.go,
+                    textAlign: TextAlign.center,
+                    style: Typo.plain(20, color: Palette.ink),
+                    onChanged: (_) {
+                      if (_error != null) setState(() => _error = null);
+                    },
+                    onSubmitted: (_) => _send(),
+                    decoration: InputDecoration(
+                      hintText: 'Your email',
+                      errorText: _error,
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 18),
+          GameButton.play(
+            label: code ? 'Sign in' : 'Send code',
+            width: 230,
+            height: 66,
+            busy: _busy,
+            onPressed: code ? _verify : _send,
+          ),
+          if (code)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: TextButton(
+                onPressed: () => setState(() {
+                  _error = null;
+                  _request = null;
+                }),
+                child: Text(
+                  'Another email or a new code',
+                  style: Typo.body(
+                    14,
+                    color: Palette.inkMuted,
+                  ).copyWith(decoration: TextDecoration.underline),
                 ),
               ),
-            ],
-          ),
-  );
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Asks for the name that other players see.
@@ -162,7 +269,13 @@ class _NameDialogState extends State<NameDialog> {
           ),
         ),
         const SizedBox(height: 18),
-        GoldButton(label: 'Continue', busy: _busy, onPressed: _save),
+        GameButton.play(
+          label: 'Continue',
+          width: 230,
+          height: 66,
+          busy: _busy,
+          onPressed: _save,
+        ),
       ],
     ),
   );

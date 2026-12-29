@@ -51,6 +51,31 @@ class Account extends ChangeNotifier {
     if (isGuest) _ticket = await client.account.guestTicket();
   }
 
+  /// The server signs nobody in who is already signed in, and a guest is. So
+  /// the codes go over a connection of their own, and the guest stays as they
+  /// are until it has worked.
+  Future<Client> _outside() async => Client(await serverUrl);
+
+  /// Sends a one-time code to [email].
+  Future<UuidValue> sendCode(String email) async =>
+      (await _outside()).emailIdp.startOtpLogin(email: email);
+
+  /// Signs in with the [code] that was sent, or creates the account.
+  Future<void> signIn(UuidValue request, String code) async {
+    final outside = await _outside();
+    final result = await outside.emailIdp.verifyOtpLoginCode(
+      otpLoginRequestId: request,
+      verificationCode: code,
+    );
+    final user = result.accountExists
+        ? await outside.emailIdp.finishOtpLogin(otpLoginToken: result.token)
+        : await outside.emailIdp.finishOtpRegistration(
+            otpLoginToken: result.token,
+          );
+    await client.auth.updateSignedInUser(user);
+    await completeSignIn();
+  }
+
   /// Takes the guest's progress along after a sign-in.
   Future<void> completeSignIn() async {
     final ticket = _ticket;

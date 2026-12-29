@@ -444,3 +444,38 @@ class CloseStone extends StatelessWidget {
         ArtImage('ui/close${pressed ? '_down' : ''}', width: size),
   );
 }
+
+/// A stone that says On or Off.
+class OnOff extends StatelessWidget {
+  const OnOff({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => PressButton(
+    label: label,
+    selected: value,
+    onPressed: () => onChanged(!value),
+    builder: (context, pressed) => SizedBox(
+      width: 84,
+      height: 46,
+      child: Plate(
+        'ui/${value ? 'button_gold' : 'button_dark'}${pressed ? '_down' : ''}',
+        scale: 46 / 60,
+        child: Label(
+          value ? 'On' : 'Off',
+          size: 18,
+          color: value ? Palette.ink : Palette.parchment,
+          weight: FontWeight.w800,
+        ),
+      ),
+    ),
+  );
+}
