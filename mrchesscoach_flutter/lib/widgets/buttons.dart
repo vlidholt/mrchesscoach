@@ -250,6 +250,12 @@ class GameButton extends StatelessWidget {
     final raised = height >= _raised;
     final lip = raised ? (height * 0.075).clamp(3.5, 6.0) : 0.0;
     final sunk = pressed ? lip * 0.7 : 0.0;
+    final under = switch (color) {
+      // Light on light: a warm edge, not a grey one.
+      ButtonColor.dark when OnPaper.of(context) => const Color(0xFFBDA67E),
+      ButtonColor.dark => Color.lerp(fill, Colors.black, 0.62)!,
+      _ => Color.lerp(fill, Colors.black, 0.42)!,
+    };
     final lettered = size >= _lettered;
     Color shade(Color c) => pressed ? Color.lerp(c, Colors.black, 0.1)! : c;
     final face = CustomPaint(
@@ -300,13 +306,6 @@ class GameButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: ShapeDecoration(
           shape: shape,
-          color: raised
-              ? Color.lerp(
-                  fill,
-                  Colors.black,
-                  color == ButtonColor.dark ? 0.62 : 0.42,
-                )
-              : null,
           shadows: [
             if (color == ButtonColor.play && !off && !pressed)
               const BoxShadow(
@@ -316,9 +315,12 @@ class GameButton extends StatelessWidget {
               ),
           ],
         ),
-        child: Padding(
-          padding: EdgeInsets.only(top: sunk, bottom: lip - sunk),
-          child: face,
+        child: CustomPaint(
+          painter: raised ? _LipPainter(shape, under, lip) : null,
+          child: Padding(
+            padding: EdgeInsets.only(top: sunk, bottom: lip - sunk),
+            child: face,
+          ),
         ),
       ),
     );
@@ -347,6 +349,26 @@ class GameButton extends StatelessWidget {
     );
     return width == null ? IntrinsicWidth(child: button) : button;
   }
+}
+
+/// The side of a raised button, seen below its face. It starts under the face,
+/// so that it cannot shine through along the upper edge.
+class _LipPainter extends CustomPainter {
+  const _LipPainter(this.shape, this.color, this.lip);
+
+  final ShapeBorder shape;
+  final Color color;
+  final double lip;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+    shape.getOuterPath(Rect.fromLTRB(0, lip, size.width, size.height)),
+    Paint()..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_LipPainter old) =>
+      old.shape != shape || old.color != color || old.lip != lip;
 }
 
 /// The top of a button. A raised one catches the light along its upper edge

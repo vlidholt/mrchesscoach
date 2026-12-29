@@ -38,8 +38,8 @@ class ResultCard extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onClose,
-      child: ColoredBox(
-        color: Palette.veil,
+      child: CustomPaint(
+        painter: const _Veil(),
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -133,4 +133,19 @@ class ResultCard extends StatelessWidget {
           )
         : words;
   }
+}
+
+/// Darkens everything behind the card, also the edges of the screen that the
+/// page itself keeps clear.
+class _Veil extends CustomPainter {
+  const _Veil();
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    (Offset.zero & size).inflate(200),
+    Paint()..color = Palette.veil,
+  );
+
+  @override
+  bool shouldRepaint(_Veil old) => false;
 }

@@ -1894,7 +1894,6 @@ class _Ideas extends StatelessWidget {
                       style: Typo.body(
                         13.5,
                         color: Palette.ink,
-                        weight: FontWeight.w600,
                       ).copyWith(height: 1.35),
                     ),
                   ),

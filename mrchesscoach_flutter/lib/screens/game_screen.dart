@@ -460,7 +460,9 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ),
             _board(boardSize),
-            Padding(
+            Container(
+              // In line with the board, which is narrower on a tablet.
+              width: boardSize,
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
               child: MaterialRow(
                 balance: MaterialBalance(
