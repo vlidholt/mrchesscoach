@@ -1186,7 +1186,12 @@ class _OpeningScreenState extends State<OpeningScreen> {
           ),
         ],
         const SizedBox(height: 10),
-        GameButton(label: 'Drill again', width: 190, onPressed: _startDrill),
+        GameButton(
+          label: 'Drill again',
+          color: ButtonColor.dark,
+          width: 190,
+          onPressed: _startDrill,
+        ),
       ],
     );
   }

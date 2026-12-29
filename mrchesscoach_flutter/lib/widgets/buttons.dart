@@ -173,6 +173,8 @@ class _PressButtonState extends State<PressButton>
 enum ButtonColor {
   play(Color(0xFF2FA56E), Color(0xFF1E8454), Palette.paper),
   gold(Color(0xFFE8C684), Color(0xFFD9B167), Palette.ink),
+
+  /// The quiet one, dark in the dark room and pale on paper.
   dark(Color(0xFF39322A), Color(0xFF332D25), Palette.ivory),
   red(Color(0xFFC4503F), Color(0xFFAE4031), Palette.paper);
 
@@ -220,7 +222,10 @@ class GameButton extends StatelessWidget {
   final double height;
   final bool busy;
 
-  Widget _face(bool pressed, Animation<double>? sweep) {
+  Widget _face(BuildContext context, bool pressed, Animation<double>? sweep) {
+    final (light, fill, ink) = color == ButtonColor.dark && OnPaper.of(context)
+        ? (const Color(0xFFEEE2C8), const Color(0xFFEBDDC0), Palette.ink)
+        : (color.light, color.fill, color.ink);
     final size = height * (color == ButtonColor.play ? 0.38 : 0.36);
     final shape = softShape((height * 0.34).clamp(12, 22));
     final off = onPressed == null && !busy;
@@ -233,7 +238,7 @@ class GameButton extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [shade(color.light), shade(color.fill)],
+            colors: [shade(light), shade(fill)],
           ),
           shadows: [
             if (color == ButtonColor.play && !off && !pressed)
@@ -259,19 +264,19 @@ class GameButton extends StatelessWidget {
                         dimension: size * 0.8,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: color.ink,
+                          color: ink,
                         ),
                       )
                     else if (picture case final picture?)
                       ArtImage(picture, height: size * 1.5)
                     else if (icon case final icon?)
-                      Icon(icon, size: size * 1.05, color: color.ink),
+                      Icon(icon, size: size * 1.05, color: ink),
                     if (busy || icon != null || picture != null)
                       SizedBox(width: size * 0.4),
                     Label(
                       label,
                       size: size,
-                      color: color.ink,
+                      color: ink,
                       weight: FontWeight.w800,
                     ),
                   ],
@@ -299,10 +304,10 @@ class GameButton extends StatelessWidget {
                 builder: (context, t, child) =>
                     Transform.scale(scale: 1 + 0.01 * t, child: child),
                 child: Sweeping(
-                  builder: (context, sweep) => _face(pressed, sweep),
+                  builder: (context, sweep) => _face(context, pressed, sweep),
                 ),
               )
-            : _face(pressed, null),
+            : _face(context, pressed, null),
       ),
     );
     return width == null ? IntrinsicWidth(child: button) : button;

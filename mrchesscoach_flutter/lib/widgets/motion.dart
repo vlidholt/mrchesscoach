@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 
 import 'art.dart';
 import '../theme.dart';
-import 'lettering.dart';
 
 /// Whether the player asked their device for less movement.
 bool calm(BuildContext context) => MediaQuery.disableAnimationsOf(context);
@@ -390,7 +389,7 @@ class _SparklesState extends State<Sparkles>
     foregroundPainter: SparklePainter(
       time: _controller,
       count: widget.count,
-      size: widget.size * UiScale.of(context),
+      size: widget.size,
       color: widget.color,
     ),
     child: widget.child,

@@ -10,9 +10,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit
 from kit import *
 
-SKIN, SKIN_D, SKIN_L, SKIN_S = "#EDA675", "#BF6A42", "#F4B788", "#D98B5C"  # front, deep, light, side
-HAIR, HAIR_L, HAIR_D = "#293250", "#46506F", "#171E38"
-BEARD = "#3A4562"
+SKIN, SKIN_D, SKIN_L, SKIN_S = "#F6B984", "#B45A40", "#FAC48F", "#E08C5A"  # front, deep, light, side
+HAIR, HAIR_L, HAIR_D = "#26335A", "#4B5A7C", "#101935"
+HAIR_DD = "#080E22"                                    # the front of the quiff, in its own shade
+BEARD, BEARD_L = "#474F6C", "#666B86"
 SUIT, SUIT_L, SUIT_D = "#1A2648", "#223056", "#0F1730"
 SHIRT, TIE = "#F3EDE2", "#B01E2C"
 FRAME = "#10162C"
@@ -21,20 +22,57 @@ BROW = "#1D2440"
 NEUTRAL = dict(
     turn=33.0, nod=0.0, tilt=0.0, hx=0.0, hy=0.0,                 # the head
     bturn=22.0, lean=0.0, by=0.0, breath=0.0, shrug=0.0,         # the body
-    up_l=.32, up_r=.32, low_l=-.62, low_r=-.62, bend=.0,          # the lids: heights at their middle
-    look_x=.18, look_y=-.02, pupil=1.0,
+    up_l=.46, up_r=.46, low_l=-.40, low_r=-.40, bend=.0,          # the lids: heights at their middle
+    look_x=.30, look_y=.06, pupil=1.0,
     brow_l=0.0, brow_r=0.0, btilt_l=0.0, btilt_r=0.0, barch=0.0,  # height, inner end up, bow
-    mw=1.0, smile=.34, smirk=.07, open=0.0, round_=0.0, teeth=1.0, tongue=0.0, press=0.0,
+    mw=1.0, smile=.22, smirk=.06, open=0.0, round_=0.0, teeth=1.0, tongue=0.0, press=0.0,
     jaw=0.0, cheek=0.0,
     hand=0.0)
 
 
 def head_matrix(p):
-    return about((0, -330, -40), Matrix.Translation((p["hx"], p["hy"], 0)) @ rot(p["turn"], p["nod"], p["tilt"])) @ Matrix.Diagonal((1.05, 1, 1, 1))
+    return about((0, -330, -40), Matrix.Translation((p["hx"], p["hy"], 0)) @ rot(p["turn"], p["nod"], p["tilt"]))
 
 
 def body_matrix(p):
     return Matrix.Translation((0, p["by"], 0)) @ about((0, -900, -60), rot(p["bturn"], p["lean"] * .5, p["lean"]))
+
+
+# The head is measured on the reference picture (coach_heads.webp, top left), in
+# units of 1060 to its height. A point seen on both sides of the face gives its
+# width and its depth; one seen on the near side needs one of the two.
+EYE = 3500.0                                           # from the camera to z = 0
+
+
+def flat(X, Y, d=120.0):
+    """From the picture to the plane at the depth [d]: takes the perspective away."""
+    k = (EYE - d) / EYE
+    return (X + 28) * k - 28, (Y + 132) * k - 132
+
+
+def pair(near, far, y):
+    """x, y and z of a point of the right half that the picture shows at [near] and [far]."""
+    t = math.radians(NEUTRAL["turn"])
+    a, b = flat(near, y, 150)[0], flat(far, y, 90)[0]
+    return ((b - a) / 2 / math.cos(t), flat(0, y)[1], (a + b) / 2 / math.sin(t) - 40)
+
+
+def side(X, Y, x):
+    """A point of the near side, mirrored to the right half, whose width [x] is known."""
+    t = math.radians(NEUTRAL["turn"])
+    X, Y = flat(X, Y, 60)
+    return (x, Y, (X + x * math.cos(t)) / math.sin(t) - 40)
+
+
+def ridge(X, Y, out=0.0):
+    """A point on the middle of the face."""
+    t = math.radians(NEUTRAL["turn"])
+    X, Y = flat(X, Y, 150)
+    return (0, Y, X / math.sin(t) - 40 + out)
+
+
+def moved(q, x=0.0, y=0.0, z=0.0):
+    return (q[0] + x, q[1] + y, q[2] + z)
 
 
 def mirror(v):
@@ -45,25 +83,25 @@ def mirror(v):
 
 def face_points(p):
     """The right half (x >= 0) of the face, named."""
-    j, c = p["jaw"] * 46, p["cheek"] * 10
+    j, c = p["jaw"] * 40, p["cheek"] * 9
     d = dict(
-        c0=(0, 235, 128), c1=(0, 150, 178), c2=(0, 78, 192), c3=(0, 18, 176),
-        c4=(0, -120, 188), c5=(0, -160, 196), c6=(0, -205 - j * .5, 192), c7=(0, -262 - j, 196), c8=(0, -345 - j, 176), c9=(0, -352 - j * .9, 80), c10=(0, -320, -30),
-        i1=(62, 84, 184), i2=(52, 6, 158), i3=(50, -108 + c * .5, 176),
-        f1=(112, 232, 92), f2=(138, 146, 138), b1=(150, 78, 146), e1=(152, 0, 128),
-        k1=(150, -66 + c, 142 + c * .6), k2=(92, -88 + c, 172 + c * .5), m1=(84, -168 - j * .3, 170 + c * .3), j1=(108, -240 - j * .8, 142), h1=(62, -262 - j, 184), h2=(66, -338 - j, 158),
-        t1=(180, 205, 0), t2=(192, 74, 40), s1=(194, -50, 26), s2=(176, -190 - j * .3, 6), s3=(150, -268 - j * .7, 10), s4=(104, -330 - j * .8, 60),
-        r1=(182, 200, -130), r2=(190, 0, -120), r3=(150, -170, -110), r4=(105, -270, -90))
+        c0=(0, 250, 92), c1=(0, 150, 136), c2=(0, 98, 154), d1=(74, 246, 88), d2=(76, 150, 130), c3=(0, 26, 156),
+        c4=(0, -118, 170), c5=(0, -162, 180), c6=(0, -198 - j * .5, 168), c7=(0, -214 - j, 166), c8=(0, -318 - j, 150), c9=(0, -322 - j * .9, 60), c10=(0, -290, -40),
+        i1=(66, 90, 150), i2=(50, 14, 128), i3=(50, -96 + c * .5, 154),
+        f1=pair(-62, 193, 182), f2=pair(-40, 221, 98), b1=(140, 52, 116), e1=(146, -2, 108), eo=(94, -2, 92),
+        k1=moved(pair(-43, 230, -86), y=c, z=c * .6), k2=(92, -76 + c, 140 + c * .5), m1=moved(pair(33, 170, -170), y=-j * .3, z=c * .3), j1=moved(pair(8, 187, -238), y=-j * .8), h1=moved(pair(60, 158, -256), y=-j, z=-4), h2=(58, -312 - j, 96),
+        t1=side(-100, 215, 166), t2=side(-112, 100, 174), s1=side(-142, -8, 178), s2=moved(side(-128, -120, 174), y=-j * .3), s3=moved(side(-112, -205, 150), y=-j * .7, z=-14), s4=(88, -285 - j * .8, 40),
+        r1=(176, 200, -130), r2=(186, 0, -130), r3=(152, -160, -120), r4=(105, -250, -100))
     return d
 
 
-FACE = [("c0", "c1", "f2", "f1"), ("c1", "c2", "i1", "f2"), ("i1", "b1", "f2"), ("c2", "c3", "i2", "i1"), ("i1", "i2", "e1", "b1"),
+FACE = [("c0", "c1", "d2", "d1"), ("d1", "d2", "f2", "f1"), ("c1", "c2", "i1", "d2"), ("d2", "i1", "f2"), ("i1", "b1", "f2"), ("c2", "c3", "i2", "i1"), ("i1", "i2", "eo"), ("i2", "e1", "eo"), ("e1", "b1", "eo"), ("b1", "i1", "eo"),
         ("c3", "c4", "i3", "i2"), ("i2", "i3", "k2"), ("i2", "k2", "e1"), ("k2", "k1", "e1"),
         ("c4", "c5", "m1", "i3"), ("i3", "m1", "k2"), ("k2", "m1", "k1"), ("c5", "c6", "m1"), ("c6", "h1", "m1"), ("c6", "c7", "h1"), ("m1", "h1", "j1"), ("m1", "j1", "k1"),
         ("c7", "c8", "h2", "h1"), ("h1", "h2", "j1"), ("c8", "c9", "s4", "h2"), ("h2", "s4", "j1"), ("c9", "c10", "r4", "s4"),
         ("f1", "f2", "t2", "t1"), ("f2", "b1", "t2"), ("b1", "e1", "t2"), ("e1", "s1", "t2"), ("e1", "k1", "s1"), ("k1", "s2", "s1"), ("k1", "j1", "s2"), ("j1", "s3", "s2"), ("j1", "s4", "s3"),
         ("t1", "t2", "r1"), ("t2", "r2", "r1"), ("t2", "s1", "r2"), ("s1", "s2", "r3", "r2"), ("s2", "s3", "r4", "r3"), ("s3", "s4", "r4")]
-FACE_TONE = {("c1", "c2", "i1", "f2"): SKIN_L, ("c0", "c1", "f2", "f1"): SKIN_L}
+FACE_TONE = {}
 # The planes that turn away to the side are a shade deeper: the face has a front and a side.
 FACE_TONE.update({q: SKIN_S for q in FACE if {"t1", "t2", "s1", "s2", "s3", "s4"} & set(q)})
 
@@ -94,27 +132,26 @@ def on_faces(v, fs):
 
 
 def head(p, M):
-    skin = mat("skin", .46, coat=.10, sss=.22, spec=.35, ao=.45, dark="#7A2A1E")
+    skin = mat("skin", .62, sss=.12, spec=.18, ao=.28, dark="#8A3A26")
     v, fs = full(face_points(p), FACE)
     cols = [FACE_TONE.get(q) for q in FACE for _ in (0, 1)]
     faces(v, fs, skin, SKIN, M, bevel=2.4, vary=.035, seed=4, name="face", colours=cols)
     z = on_faces(v, fs)
     # The nose: a narrow ridge, two flanks and a darker underside.
-    nose = [(-15, 52, 182), (15, 52, 182), (-20, 0, 202), (20, 0, 202), (-26, -80, 262), (26, -80, 262), (-18, -107, 254), (18, -107, 254),
-            (-46, -104, 206), (46, -104, 206), (-40, -122, 190), (40, -122, 190), (0, -124, 206), (-40, 10, 158), (40, 10, 158), (-42, -90, 180), (42, -90, 180)]
+    nose = [(-14, 80, 147), (14, 80, 147), (-17, 8, 166), (17, 8, 166), (-23, -84, 226), (23, -84, 226), (-22, -99, 222), (22, -99, 222),
+            (-60, -101, 176), (60, -101, 176), (-46, -110, 160), (46, -110, 160), (0, -124, 184), (-34, 16, 126), (34, 16, 126), (-52, -84, 150), (52, -84, 150)]
     faces(nose, [(0, 1, 3, 2), (2, 3, 5, 4), (4, 5, 7, 6), (6, 7, 12), (6, 12, 8), (7, 9, 12), (8, 12, 10), (9, 11, 12), (4, 6, 8), (5, 9, 7),
                  (0, 2, 13), (1, 14, 3), (2, 4, 8, 13), (3, 14, 9, 5), (13, 8, 15), (14, 16, 9), (8, 10, 15), (9, 16, 11)],
           skin, SKIN, M, bevel=2.6, vary=.02, seed=2, name="nose",
-          colours=[SKIN_L, SKIN_L, SKIN_L, SKIN_D, SKIN_D, SKIN_D, SKIN_D, SKIN_D] + [None] * 10)
+          colours=[SKIN_L, SKIN_L, SKIN_L, SKIN_D, SKIN_D, SKIN_D, SKIN_D, SKIN_D] + [SKIN_S] * 10)
     # Ears.
     for s in (-1, 1):
-        e = [(190, 6, -4), (222, 22, -32), (252, -6, -60), (250, -74, -64), (222, -146, -40), (190, -142, -6), (184, -60, 8)]
-        back = [(178, 0, -40), (190, 10, -70), (212, -14, -92), (210, -76, -92), (190, -134, -66), (170, -124, -40)]
-        pts = [(s * x, y, zz) for x, y, zz in e + back]
-        hull(pts, skin, SKIN, M, bevel=3, vary=.02, seed=6, name="ear")
-        inner = [(202, -22, -4), (220, -6, -24), (238, -26, -44), (230, -62, -42), (216, -70, -22), (221, -106, -30), (204, -108, -10), (198, -64, 1)]
-        q = [(s * (x - 1), y, zz + 4) for x, y, zz in inner]
-        faces(q, [list(range(8)) if s > 0 else list(range(7, -1, -1))], skin, SKIN_D, M, bevel=0, name="ear_in")
+        e = [side(-183, -22, 186), side(-217, 0, 210), side(-247, -17, 236), side(-270, -77, 246), side(-237, -130, 228), side(-186, -163, 198), side(-148, -150, 180), side(-166, -80, 184)]
+        back = [(x - 16, y * .96 - 3, zz - 34) for x, y, zz in e]
+        hull([(s * x, y, zz) for x, y, zz in e + back], skin, SKIN, M, bevel=3, vary=.02, seed=6, name="ear")
+        inner = [side(X, Y, x) for X, Y, x in ((-223, -29, 218), (-236, -36, 226), (-246, -70, 234), (-227, -50, 223), (-208, -58, 211), (-220, -90, 220), (-207, -117, 212), (-173, -120, 193), (-194, -93, 204), (-184, -65, 194))]
+        q = [(s * (x + 5), y, zz + 6) for x, y, zz in inner]
+        faces(q, [list(range(len(q))) if s > 0 else list(range(len(q) - 1, -1, -1))], skin, SKIN_D, M, bevel=0, name="ear_in")
     neck(p, M)
     return z
 
@@ -125,22 +162,22 @@ def neck(p, M):
 
 def eyes(p, M, z):
     white = mat("white", .12, coat=.8, spec=.5, ao=.12, dark="#4A4A78", emit=.22)
-    skin = mat("lid", .5, sss=.18, spec=.3, ao=.4, dark="#7A2A1E")
+    skin = mat("lid", .62, sss=.12, spec=.18, ao=.12, dark="#7A2A1E")
     dark = mat("lash", .45, spec=.4, ao=0)
     shine = mat("shine", .5, emit=1.6, ao=0)
     for s, up, low in ((-1, p["up_l"], p["low_l"]), (1, p["up_r"], p["low_r"])):
-        R = np.array((61, 54, 40))
-        c = np.array((s * 97, -8, 130))
+        R = np.array((43, 43, 27))
+        c = np.array((s * 94, -3, 104))
         turn = np.array(Matrix.Rotation(math.radians(s * 9), 3, "Y"))
         put = lambda q: (q * R) @ turn.T + c
         rr, a = np.meshgrid(np.sin(np.linspace(.0005, PI / 2, 60)), np.linspace(0, 2 * PI, 96, endpoint=False), indexing="ij")
         x, y = rr * np.cos(a), rr * np.sin(a)
         lx, ly = p["look_x"], p["look_y"]
         d = np.hypot((x - lx) * 1.16, y - ly)
-        I, Q = .53, .335 * p["pupil"]
+        I, Q = .47, .30 * p["pupil"]
         up_ = smooth(.45, -.45, y - ly)[..., None]
         col = np.ones(x.shape + (3,)) * np.array(rgb("#F8F4EE"))
-        iris = np.array(rgb("#16234E")) * (1 - up_) + np.array(rgb("#4A6EB4")) * up_
+        iris = np.array(rgb("#0D1630")) * (1 - up_) + np.array(rgb("#17234A")) * up_
         lay = lambda A, B, t: A * (1 - t[..., None]) + B * t[..., None]
         col = lay(col, iris, smooth(I + .02, I - .02, d))
         col = lay(col, np.array(rgb("#0E1530")), smooth(I - .10, I - .02, d) * smooth(I + .02, I - .01, d) * .95)
@@ -151,14 +188,14 @@ def eyes(p, M, z):
         gap = up - low
         lit = float(smooth(.22, .62, gap))
         if lit > .05:
-            for px, py, q in ((lx - .17, ly + .20, .125), (lx + .20, ly - .20, .055)):
+            for px, py, q in ((lx - .15, ly + .17, .085),):
                 q *= lit
                 py = min(py, up * (1 - .75 * abs(px) ** 2.4) - q * 1.25)
                 u, w = np.meshgrid(np.linspace(0.01, 1, 5), np.linspace(0, 2 * PI, 20, endpoint=False), indexing="ij")
                 hx, hy = px + q * u * np.cos(w), py + q * 1.15 * u * np.sin(w)
                 sheet(put(np.stack([hx, hy, np.sqrt(np.maximum(0, 1 - hx * hx - hy * hy)) + .05], -1)), shine, "#FFFFFF", M, True, "shine")
         # The lids: sheets that slide over the ball.
-        X = np.array((-.985, -.82, -.55, -.22, .15, .5, .8, .985))
+        X = np.sin(np.linspace(-1, 1, 15) * 1.40)
         rho = np.sqrt(1 - X * X)
         inn = -s * X                                   # 1 at the nose
         for e, side, tone in ((up, 1, SKIN), (low, -1, SKIN)):
@@ -168,11 +205,11 @@ def eyes(p, M, z):
             else:
                 line = mid + (e - mid) * (1 - np.abs(X) ** 2.2)
             ph = np.arcsin(np.clip(line / np.maximum(rho, .2), -1, 1))
-            t = np.linspace(0, 1, 5)[:, None]
+            t = np.linspace(0, 1, 10)[:, None]
             g = ph + (side * PI * .62 - ph) * t
-            k = 1.05 + .05 * (1 - t)
+            k = 1.05 + .05 * (1 - t) if side > 0 else 1.05 + 0 * t
             L = np.stack([np.broadcast_to(X, g.shape) * k * 1.03, rho * np.sin(g) * k, rho * np.cos(g) * k], -1)
-            c0 = np.array(rgb(SKIN)) * (.93 if side > 0 else 1.0)
+            c0 = np.array(rgb("#D9875C" if side > 0 else SKIN))
             sheet(put(L), skin, c0, M, name="lid")
             Lx = np.linspace(-.99, .99, 26)
             Ly = np.interp(Lx, X, line)
@@ -181,7 +218,7 @@ def eyes(p, M, z):
                 rh = np.sqrt(np.maximum(.02, 1 - Lx * Lx))
                 pz = np.sqrt(np.maximum(.01, 1 - Lx ** 2 - Ly ** 2))
                 P = put(np.stack([Lx * 1.08, Ly * 1.09 + .02, pz * 1.13], -1))
-                w = (6.8 + 2.4 * shut) * (1 if side > 0 else shut) * (.40 + .65 * np.sin(np.linspace(0, PI, 26)) ** .5) * (.85 + .25 * np.linspace(1, 0, 26) if s < 0 else .85 + .25 * np.linspace(0, 1, 26))
+                w = (7.4 + 2.2 * shut) * (1 if side > 0 else shut) * (.40 + .65 * np.sin(np.linspace(0, PI, 26)) ** .5) * (.85 + .25 * np.linspace(1, 0, 26) if s < 0 else .85 + .25 * np.linspace(0, 1, 26))
                 tube(P, w, dark, "#141A34", M, 6, name="lash")
 
 
@@ -190,14 +227,14 @@ def brows(p, M, z):
     for s, y, t in ((-1, p["brow_l"], p["btilt_l"]), (1, p["brow_r"], p["btilt_r"])):
         a = math.radians(t)
         # From the nose outwards: thick, then tapering.
-        up = [(-56, 17), (-18, 22), (34, 18), (74, -14)]
-        lo = [(70, -21), (30, -9), (-18, -14), (-60, -18)]
+        up = [(-61, 19), (-10, 20), (35, 20), (74, -24)]
+        lo = [(70, -33), (30, -24), (-14, -19), (-68, -17)]
         def at(u, v):
             v = v + p["barch"] * 12 * (1 - (u / 55) ** 2)
             u, v = u * math.cos(a) + v * math.sin(a), v * math.cos(a) - u * math.sin(a)
-            return s * (100 + u), 80 + y + v
+            return s * (102 + u), 72 + y + v
         ring = [at(*q) for q in up + lo]
-        f = [(x, yy, z(np.clip(x, -148, 148), min(yy, 140), 21)) for x, yy in ring]
+        f = [(x, yy, z(np.clip(x, -140, 140), min(yy, 140), 15)) for x, yy in ring]
         b = [(x, yy, zz - 30) for x, yy, zz in f]
         n = len(f)
         polys = [(0, 7, 6, 1), (1, 6, 5, 2), (2, 5, 4, 3)] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
@@ -207,14 +244,14 @@ def brows(p, M, z):
 
 
 def mouth(p, M, z):
-    lip = mat("lip", .42, sss=.15, spec=.4, ao=.2, dark="#5A1420")
+    lip = mat("lip", .6, sss=.1, spec=.2, ao=.2, dark="#5A1420")
     ins = mat("inside", .6, spec=.2, ao=0)
     teeth = mat("teeth", .2, coat=.6, spec=.5, ao=.25, dark="#5A4A60")
     n = 13
     t = np.linspace(-1, 1, n)
-    w = 62 * p["mw"] * (1 - .35 * p["round_"])
-    x = 4 + w * t
-    y0 = -172 - p["jaw"] * 8
+    w = 74 * p["mw"] * (1 - .35 * p["round_"])
+    x = w * t
+    y0 = -168 - p["jaw"] * 8
     line = y0 + 34 * p["smile"] * (np.abs(t) ** 1.8 - .4) + 16 * p["smirk"] * t
     line = line + (1 - abs(p["round_"])) * 1.8 * (np.exp(-((np.abs(t) - .22) / .16) ** 2) - np.exp(-(t / .10) ** 2) * .6)
     o = 74 * p["open"]
@@ -225,7 +262,7 @@ def mouth(p, M, z):
     top, low = line + o * share * shape, line - o * (1 - share) * shape
     Z = lambda xs, ys, k: np.array([z(a, b, k) for a, b in zip(xs, ys)])
     # The surface bends at the middle, so take it smooth across.
-    zt = np.maximum(Z(x, np.full(n, y0), 0), 160)
+    zt = np.maximum(Z(x, np.full(n, y0), 0), 122)
     P = lambda ys, k: np.stack([x, ys, zt + k], -1)
     if o > 2:
         rows = [P(top + (low - top) * k, 3.0) for k in np.linspace(0, 1, 6)]
@@ -251,9 +288,9 @@ def mouth(p, M, z):
     else:
         tube(P(line, 3), r, lip, dk, M, 6, name="lips")
     yb = low - 24 - 6 * p["open"]
-    X = np.array((-30, -20, 20, 30)) * (1 - .2 * p["round_"]) + 4 + 14 * p["smirk"] * .3
-    lo = float(np.interp(4, x, low))
-    zz = lambda a, b: max(z(a, b), 150) + 2.6
+    X = np.array((-30, -20, 20, 30)) * (1 - .2 * p["round_"]) + 14 * p["smirk"] * .3
+    lo = float(np.interp(0, x, low))
+    zz = lambda a, b: max(z(a, b), 140) + 2.6
     q = [(X[0], lo - 21), (0, lo - 21), (X[3], lo - 21), (X[2], lo - 36), (0, lo - 36), (X[1], lo - 36)]
     faces([(a, b, zz(a, b) + (1.5 if a == 0 else 0)) for a, b in q], [(0, 5, 4, 1), (1, 4, 3, 2)], lip, "#C06A44", M, bevel=0, name="underlip")
 
@@ -261,47 +298,59 @@ def mouth(p, M, z):
 def beard(p, M):
     m = mat("beard", .62, spec=.35, sheen=.25, ao=.4, dark="#0B1024")
     j = p["jaw"] * 46
-    # A band from the ear along the jaw to the chin.
+    # A band from the ear along the jaw to the chin: outer edge, ridge, inner edge.
+    f = face_points(p)
+    o = [side(-166, -80, 184), moved(side(-150, -160, 176), y=-j * .3), moved(side(-131, -229, 162), y=-j * .6), moved(side(-45, -286, 124), y=-j * .8), moved(pair(48, 163, -338), y=-j)]
+    q = [side(-152, -78, 185), moved(side(-134, -152, 180), y=-j * .3), moved(side(-108, -218, 164), y=-j * .6), moved(side(-28, -262, 122), y=-j * .85), moved(pair(55, 181, -304), y=-j)]
+    e = [moved(side(-139, -76, 180), z=3), moved(side(-120, -132, 175), y=-j * .3, z=3), moved(side(-88, -202, 154), y=-j * .6, z=3), moved(f["j1"], x=1, z=5), moved(f["h1"], z=8)]
     for s in (-1, 1):
-        a = [(192, -70, -4), (196, -110, 0), (187, -196 - j * .3, 14), (160, -278 - j * .7, 20), (108, -346 - j * .85, 66)]  # outer lower edge
-        b = [(188, -70, 52), (178, -112, 66), (166, -190 - j * .3, 74), (128, -254 - j * .8, 132), (66, -276 - j, 192)]      # inner upper edge
-        c = [(200, -72, 26), (199, -116, 34), (190, -204 - j * .3, 48), (154, -280 - j * .75, 84), (84, -350 - j * .95, 162)]  # ridge between
-        v = [(s * x, y, z) for q in zip(a, c, b) for x, y, z in q]
-        f = []
+        v = [(s * x, y, z) for r in zip(o, q, e) for x, y, z in r]
+        g = []
         for i in range(4):
             k = i * 3
-            f += [(k, k + 3, k + 4, k + 1), (k + 1, k + 4, k + 5), (k + 1, k + 5, k + 2)]
-        f.append((0, 1, 2))
+            g += [(k, k + 3, k + 4, k + 1), (k + 1, k + 4, k + 5), (k + 1, k + 5, k + 2)]
+        g.append((0, 1, 2))
+        # Under the jaw it folds in to the neck.
+        n = len(v)
+        for x, y, z in o:
+            v.append((s * x * .80, y + 8, z - 34))
+        g += [(i * 3, n + i, n + i + 1, i * 3 + 3) for i in range(4)]
         if s > 0:
-            f = [tuple(reversed(q)) for q in f]
-        faces(v, [tuple(reversed(q)) for q in f], m, BEARD, M, bevel=2.6, vary=.14, seed=11 + s, name="band")
-    # The goatee, with its point below the lip.
-    g = [(0, -224 - j * .8, 208), (-22, -230 - j * .8, 205), (22, -230 - j * .8, 205), (-40, -272 - j, 206), (40, -272 - j, 206), (0, -286 - j, 228), (-74, -284 - j, 186), (74, -284 - j, 186),
-         (-56, -350 - j, 196), (56, -350 - j, 196), (0, -368 - j, 206), (-88, -346 - j, 150), (88, -346 - j, 150), (0, -366 - j, 90), (-80, -350 - j, 90), (80, -350 - j, 90)]
-    f = [(0, 1, 5), (0, 5, 2), (1, 3, 5), (2, 5, 4), (3, 8, 5), (4, 5, 9), (5, 8, 10), (5, 10, 9), (3, 6, 8), (4, 9, 7), (6, 11, 8), (7, 9, 12), (8, 11, 14, 13, 10), (9, 10, 13, 15, 12)]
-    faces(g, f, m, BEARD, M, bevel=2.6, vary=.13, seed=15, name="goatee")
+            g = [tuple(reversed(a)) for a in g]
+        tone = [t for _ in range(4) for t in (HAIR_D, BEARD, BEARD_L)] + [BEARD] + [HAIR_D] * 4
+        tone[0] = tone[1] = BEARD_L; tone[3] = tone[4] = BEARD_L
+        faces(v, [tuple(reversed(a)) for a in g], m, BEARD, M, bevel=2.2, vary=.10, seed=11 + s, name="band", colours=tone)
+    # The goatee: a point below the lip, and a ridge down its middle.
+    t0, va, co, bo = moved(pair(97, 133, -214), y=-j * .8, z=7), moved(pair(60, 158, -257), y=-j, z=9), moved(pair(55, 181, -302), y=-j, z=2), moved(pair(60, 165, -337), y=-j)
+    mi, dn = moved(ridge(128, -284), y=-j, z=4), moved(ridge(127, -340), y=-j, z=-14)
+    up = moved(ridge(119, -213), y=-j * .8, z=8)
+    ne = lambda a: (-a[0], a[1], a[2])
+    g = [up, ne(t0), t0, ne(va), va, mi, ne(co), co, ne(bo), bo, dn, (0, dn[1] + 4, 60), (-bo[0], bo[1] + 4, 60), (bo[0], bo[1] + 4, 60)]
+    f = [(0, 1, 5), (0, 5, 2), (1, 3, 5), (2, 5, 4), (3, 6, 5), (4, 5, 7), (6, 8, 10, 5), (7, 5, 10, 9), (8, 12, 11, 10), (9, 10, 11, 13)]
+    faces(g, f, m, BEARD, M, bevel=2.2, vary=.06, seed=15, name="goatee", colours=[BEARD, BEARD_L, BEARD, BEARD_L, BEARD, BEARD_L, HAIR_D, HAIR, HAIR_D, HAIR_D])
     # A shadow of a moustache.
-    q = [(-40, -132, 196), (40, -132, 196), (24, -146, 204), (0, -154, 207), (-24, -146, 204)]
-    faces([(x, y, z + 2) for x, y, z in q], [(0, 4, 3, 2, 1)], m, "#80747C", M, bevel=0, name="stubble")
+    z = on_faces(*full(face_points(p), FACE))
+    rows = []
+    for k in np.linspace(0, 1, 7):
+        w, y = 50 + (6 - 50) * k, -106 - 38 * k
+        rows.append([(x, y - (1 - abs(x) / 54) * 3, z(x, y) + 3.5) for x in np.linspace(-w, w, 13)])
+    sheet(rows, mat("stubble", .8, spec=.1, ao=0, emit=.2), "#91868A", M, name="stubble")
 
 
-# The hair as it was drawn: x and y in the reference picture and the depth.
+# The hair as it was drawn: where it is in the picture, and the depth.
 HAIR_POINTS = dict(
-    A=(238, 280, -30), B=(230, 470, -60), C=(306, 584, -30), D=(404, 655, -20), E=(396, 100, 50), F=(682, 26, 20), G=(806, 86, 0), H=(838, 158, 20), I=(790, 222, 62),
-    J=(731, 180, 122), K=(636, 208, 204), L=(552, 184, 200), M=(516, 230, 186), N=(474, 230, 172), O=(464, 312, 166), P=(436, 380, 158),
-    Q=(362, 276, 158), R=(420, 204, 178), S=(480, 122, 172), T=(576, 122, 204), U=(694, 108, 150), V=(766, 98, 78), W=(352, 424, 66), X=(262, 384, 0), Y=(322, 200, 70), Z=(330, 340, 120))
-HAIR_FACES = [("E", "T", "F", HAIR_L), ("E", "S", "T", HAIR_L), ("S", "L", "T", HAIR), ("S", "M", "L", HAIR), ("R", "M", "S", HAIR), ("R", "N", "M", HAIR_D), ("E", "R", "S", HAIR), ("T", "U", "F", HAIR_L),
-              ("T", "K", "U", HAIR), ("T", "L", "K", HAIR_D), ("U", "V", "G", "F", HAIR_L), ("U", "J", "V", HAIR), ("U", "K", "J", HAIR_D), ("V", "I", "H", HAIR_D), ("V", "H", "G", HAIR), ("V", "J", "I", HAIR_D),
-              ("Y", "R", "E", HAIR), ("A", "Q", "Y", HAIR_L), ("Y", "Q", "R", HAIR), ("R", "Q", "O", "N", HAIR), ("Q", "P", "O", HAIR_L), ("Q", "Z", "P", HAIR), ("A", "X", "Q", HAIR), ("X", "Z", "Q", HAIR_L), ("Z", "W", "P", HAIR_D),
-              ("X", "B", "Z", HAIR), ("B", "W", "Z", HAIR_L), ("B", "C", "W", HAIR), ("C", "D", "W", HAIR_D)]
+    A=(-327, 128, -30), B=(-333, -52, -90), C=(-259, -140, -130), D=(-172, -227, -120), E=(-175, 297, 40), F=(99, 362, 10), G=(213, 310, -10), H=(243, 243, 0), I=(193, 186, 26),
+    J=(145, 226, 70), K=(53, 200, 128), L=(-25, 220, 146), M=(-58, 177, 142), N=(-95, 178, 134), O=(-110, 152, 122), P=(-142, 26, 100),
+    Q=(-205, 132, 118), R=(-146, 216, 140), S=(-93, 277, 128), T=(-3, 280, 150), U=(110, 293, 104), V=(178, 303, 40), W=(-218, 2, 0), X=(-308, 25, -40), Y=(-250, 214, 50), Z=(-232, 52, 60))
+HAIR_FACES = [("E", "T", "F", HAIR_L), ("E", "S", "T", HAIR_L), ("S", "L", "T", HAIR), ("S", "M", "L", HAIR), ("R", "M", "S", HAIR), ("R", "N", "M", HAIR_DD), ("E", "R", "S", HAIR), ("T", "U", "F", HAIR),
+              ("T", "K", "U", HAIR), ("T", "L", "K", HAIR_D), ("U", "V", "G", "F", HAIR_L), ("U", "J", "V", HAIR_DD), ("U", "K", "J", HAIR_DD), ("V", "I", "H", HAIR_DD), ("V", "H", "G", HAIR), ("V", "J", "I", HAIR_DD),
+              ("Y", "R", "E", HAIR), ("A", "Q", "Y", HAIR), ("Y", "Q", "R", HAIR_L), ("R", "Q", "O", "N", HAIR), ("Q", "P", "O", HAIR_L), ("Q", "Z", "P", HAIR), ("A", "X", "Q", HAIR_D), ("X", "Z", "Q", HAIR), ("Z", "W", "P", HAIR_D),
+              ("X", "B", "Z", HAIR), ("B", "W", "Z", HAIR), ("B", "C", "W", HAIR_D), ("C", "D", "W", HAIR_D)]
 
 
-def drawn(u, v, d):
-    """From the reference picture to the space of the head."""
-    x, y = u - 578, 408 - v
-    k = .955
-    q = head_matrix(NEUTRAL).inverted() @ Vector(((x + 20) * k - 20, y * (k if y > 0 else 1), d))
-    return (q.x, q.y, q.z)
+def drawn(X, Y, d):
+    """From the picture, at the depth [d] towards the viewer, to the space of the head."""
+    return tuple(head_matrix(NEUTRAL).inverted() @ Vector((*flat(X, Y, d), d)))
 
 
 def hair(p, M):
@@ -323,11 +372,14 @@ def hair(p, M):
     # What is behind it closes the head.
     hull([(-196, 180, 0), (190, 215, 60), (-196, 40, -70), (205, 60, -60), (200, 90, 10), (150, 262, 60), (-120, 262, 40), (-120, 290, -120), (120, 290, -140),
           (212, 150, -150), (-196, 0, -230), (190, -20, -250), (-120, 200, -290), (120, 200, -300), (-120, -60, -290), (120, -60, -300), (0, 90, -320), (190, -30, -110)], m, HAIR_D, M, 3, .1, 3, "cap")
-    hull([(-160, -40, -120), (172, -20, -120), (-140, -150, -120), (150, -150, -130), (-150, -30, -240), (150, -30, -270), (-110, -170, -200), (120, -170, -220), (0, -190, -170)], m, HAIR_D, M, 3, .1, 5, "nape")
+    hull([(-150, -40, -150), (160, -20, -150), (-132, -150, -140), (140, -150, -140), (-150, -30, -240), (150, -30, -270), (-110, -170, -200), (120, -170, -220), (0, -190, -170)], m, HAIR_D, M, 3, .1, 5, "nape")
     # The sideburn on the far side, where the picture shows none.
-    hull([(180, 215, 60), (196, 60, 40), (206, 100, -30), (196, 10, 30), (212, 160, -20), (204, 20, -20), (176, 230, 20)], m, HAIR, M, 3, .1, 7, "far")
+    hull([drawn(193, 186, 20), drawn(221, 207, -10), drawn(229, 182, -20), drawn(219, 108, -20), (178, 60, 20), (182, 10, -10), (186, 40, -60), (184, 190, -60), (170, 230, 0)], m, HAIR, M, 3, .1, 7, "far")
+    # The volume on the far side, which only shows when he faces you.
+    far = [(168, 262, 0), (204, 226, 4), (236, 150, -44), (241, 62, -66), (226, 6, -84), (186, 70, 22), (184, 170, 38), (190, -4, -40), (190, 220, -160), (226, 70, -170), (200, -20, -150)]
+    hull(far, m, HAIR, M, 3, .16, 21, "far_side")
     for s in (-1, 1):
-        hull([(s * 188, 66, 44), (s * 187, -78, 56), (s * 200, -76, 26), (s * 202, 40, 24), (s * 194, -76, -4), (s * 196, 50, -10), (s * 180, 0, 10)], m, HAIR_D, M, 2.4, .1, 8, "burn")
+        hull([(s * x, y, z) for x, y, z in (side(-138, 34, 178), side(-141, -76, 180), side(-166, -80, 185), side(-186, -20, 190), side(-200, 30, 186), side(-150, -78, 187), side(-160, 20, 189), (168, -20, -20))], m, HAIR_D, M, 2.4, .1, 8, "burn")
 
 
 def streak():
@@ -342,31 +394,33 @@ def streak():
 
 
 def glasses(p, M):
-    f = mat("frame", .38, coat=.25, spec=.4, ao=.15)
-    a = np.linspace(0, 2 * PI, 14, endpoint=False) + PI / 14
+    f = mat("frame", .60, spec=.16, ao=.15)
+    a = np.linspace(0, 2 * PI, 16, endpoint=False) + PI / 16
     G = {}
     for s in (-1, 1):
-        cx, cy, cz = s * 111, -14, 215
-        r = 79
+        cx, cy, cz = s * 102, -10, 170
+        r = 60
         def at(k, dz=0):
-            x, y = k * r * np.cos(a) * 1.02, k * r * np.sin(a) * .98
+            x, y = np.cos(a), np.sin(a)
+            # Wider than tall, and a little square.
+            x, y = k * 76 * np.sign(x) * np.abs(x) ** .82, k * r * np.sign(y) * np.abs(y) ** .86
             return np.stack([cx + x, cy + y, cz + dz - np.abs(cx + x) ** 2 * .0009 + 8], -1)
         rows = [at(1.07, 7), at(.93, 7), at(.92, -7), at(1.08, -7), at(1.07, 7)]
         sheet(rows, f, FRAME, M, True, name="rim")
         q = at(.94, 1)
-        faces([tuple(v) for v in q], [list(range(14))], lens_mat(), "#FFFFFF", M, bevel=0, name="lens").visible_shadow = False
+        faces([tuple(v) for v in q], [list(range(16))], lens_mat(), "#FFFFFF", M, bevel=0, name="lens").visible_shadow = False
         # A soft streak of light on the glass.
-        for w0, w1 in ((26, 44), (52, 59)):
-            u = np.array([(w0 - 34, -52), (w1 - 34, -52), (w1 + 34, 52), (w0 + 34, 52)], float) if s > 0 else np.array([(-w1 - 34, -52), (-w0 - 34, -52), (-w0 + 34, 52), (-w1 + 34, 52)], float)
-            d = np.hypot(u[:, 0], u[:, 1]); u *= np.minimum(1, 62 / d)[:, None]
+        for w0, w1 in ((26, 40), (47, 53)):
+            u = np.array([(w0 - 30, -42), (w1 - 30, -42), (w1 + 30, 42), (w0 + 30, 42)], float) if s > 0 else np.array([(-w1 - 30, -42), (-w0 - 30, -42), (-w0 + 30, 42), (-w1 + 30, 42)], float)
+            d = np.hypot(u[:, 0], u[:, 1]); u *= np.minimum(1, 54 / d)[:, None]
             v = [(cx + x, cy + y, cz + 10.5 - (cx + x) ** 2 * .0009) for x, y in u]
             o = faces(v, [(0, 1, 2, 3)], streak(), "#FFFFFF", M, bevel=0, name="streak")
             o.visible_shadow = False
         # The arm of the glasses runs to the ear.
-        e = [(s * 180, 6, cz - 18), (s * 198, 10, 150), (s * 206, 14, 40), (s * 212, 22, -30)]
-        tube(e, (8.5, 8, 7.5, 7), f, FRAME, M, 4, name="temple")
-        hull([(s * 172, 22, cz - 8), (s * 172, -12, cz - 8), (s * 192, 22, cz - 22), (s * 192, -10, cz - 22), (s * 176, 20, cz - 30), (s * 176, -10, cz - 30)], f, FRAME, M, 2, .05, name="hinge")
-    tube([(-36, 2, 222), (-20, 12, 229), (0, 15, 231), (20, 12, 229), (36, 2, 222)], 7, f, FRAME, M, 6, name="bridge")
+        e = [(s * 176, 20, cz - 24), (s * 190, 16, 80), (s * 192, 8, -20), (s * 196, 0, -90)]
+        tube(e, (12, 11, 11, 10), f, FRAME, M, 4, name="temple")
+        hull([(s * 162, 44, cz - 8), (s * 168, 2, cz - 8), (s * 194, 36, cz - 18), (s * 194, 8, cz - 18), (s * 172, 34, cz - 38), (s * 172, 6, cz - 38)], f, FRAME, M, 2, .05, name="hinge")
+    tube([(-32, 4, 174), (-19, 17, 182), (0, 21, 186), (19, 17, 182), (32, 4, 174)], 8, f, FRAME, M, 6, name="bridge")
 
 
 # ------------------------------------------------------------------ Body
@@ -375,14 +429,14 @@ def body(p, M, MH, jacket=True):
     skin = mat("skin", .46)
     suit = mat("suit", .68, spec=.3, sheen=.12, ao=.45, dark="#050818")
     shirt = mat("shirt", .6, spec=.3, ao=.45, dark="#5A5A80")
-    tie = mat("tie", .34, coat=.25, spec=.4, ao=.35, dark="#2A0410")
+    tie = mat("tie", .55, coat=.05, spec=.3, ao=.35, dark="#2A0410")
     b = p["breath"] * 5
     u = p["shrug"] * 26
     # The neck belongs to both: its top follows the head.
     up = [(-112, -262, -30), (112, -262, -30), (96, -300, 70), (-96, -300, 70), (-90, -240, -130), (90, -240, -130)]
     lo = [(-116, -520, -50), (116, -520, -50), (92, -520, 60), (-92, -520, 60), (-96, -520, -150), (96, -520, -150)]
     T = M.inverted() @ MH
-    hull([tuple(T @ Vector(q)) for q in up] + lo, skin, SKIN, M, 3, .03, 3, "neck")
+    hull([tuple(T @ Vector(q)) for q in up] + lo, skin, SKIN_S, M, 3, .03, 3, "neck")
     # The shirt with its open collar points.
     hull([(-150, -480, 60), (150, -480, 60), (-130, -470, -40), (130, -470, -40), (-150, -800, 128), (150, -800, 128), (0, -480, 90), (0, -800, 150)], shirt, SHIRT, M, 2, .02, 3, "shirt")
     for s in (-1, 1):
@@ -404,7 +458,7 @@ def body(p, M, MH, jacket=True):
         return
     # The jacket: shoulders, chest and the two lapels.
     for s in (-1, 1):
-        hull([(s * 118, -428 + u * .5, -40), (s * 120, -430 + u * .5, -120), (s * 330, -520 + u, -20), (s * 336, -524 + u, -120), (s * 392, -600 + u, -30), (s * 392, -600 + u, -130), (s * 420, -1000, 20), (s * 420, -1000, -160),
+        hull([(s * 118, -428 + u * .5, -40), (s * 120, -430 + u * .5, -120), (s * 300, -530 + u, -20), (s * 306, -532 + u, -120), (s * 408, -596 + u, -30), (s * 408, -596 + u, -130), (s * 372, -1000, 20), (s * 372, -1000, -160),
               (s * 150, -520, 90), (s * 300, -600, 108 + b), (s * 60, -1000, 170 + b), (s * 250, -1000, 160 + b), (s * 100, -800, 160 + b), (s * 30, -500, -190), (s * 30, -1000, -220), (s * 300, -560 + u, -170)],
              suit, SUIT, M, 4, .09, 13 + s, "jacket")
         L = [(s * 134, -424 + u * .4, -30), (s * 190, -462 + u * .5, 40), (s * 262, -528, 122 + b), (s * 192, -552, 142 + b), (s * 256, -596, 146 + b), (s * 70, -1000, 206 + b), (s * 26, -1000, 200 + b), (s * 106, -640, 172 + b), (s * 134, -490, 104)]
@@ -440,7 +494,7 @@ def hand(p, MH):
         return
     follow = MH @ head_matrix(NEUTRAL).inverted()
     k = h
-    M = follow @ Matrix.Translation((22 - 80 * (1 - k), 62 - 500 * (1 - k), 14)) @ about((10, -560, 170), rot(-8, 0, 7 - 34 * (1 - k)) @ Matrix.Scale(1.2, 4))
+    M = follow @ Matrix.Translation((14 - 80 * (1 - k), 112 - 540 * (1 - k), 6)) @ about((10, -560, 170), rot(-8, 0, 7 - 34 * (1 - k)) @ Matrix.Scale(1.2, 4))
     skin, suit, shirt = mat("skin", .46), mat("suit", .68), mat("shirt", .6)
     hull([(-46, -520, 150), (44, -530, 150), (-46, -520, 214), (44, -530, 220), (-34, -418, 160), (74, -424, 176), (-30, -416, 232), (70, -426, 250), (20, -470, 256)], skin, SKIN, M, 4, .03, 3, "palm")
     # Three fingers curl in front of the chin, the first one lies along the cheek.
@@ -455,10 +509,13 @@ def hand(p, MH):
 
 # ------------------------------------------------------------------ All of him
 
+LIFT = 62                                              # the body, nearer to the head
+
+
 def figure(p, W=Matrix.Identity(4), jacket=True):
     """Builds him in the pose [p], in the world [W]; gives the matrix of the body."""
-    MH = W @ body_shift(p) @ Matrix.Translation((0, -34, 0)) @ head_matrix(p)
-    MB = W @ body_matrix(p)
+    MH = W @ body_shift(p) @ head_matrix(p)
+    MB = W @ Matrix.Translation((0, LIFT, 0)) @ body_matrix(p) @ Matrix.Diagonal((1.10, 1, 1, 1))
     z = head(p, MH)
     eyes(p, MH, z); brows(p, MH, z); mouth(p, MH, z); beard(p, MH); hair(p, MH); glasses(p, MH)
     body(p, MB, MH, jacket)
@@ -478,11 +535,11 @@ CENTRE, HEIGHT = (-28, -132, 0), 1060
 
 def lights():
     world("#A9B4D8", .55)
-    area("key", (-500, 1500, 2100), (60, -100, 60), 1.5, 285, "#FFEBD2")
-    F = area("fill", (1900, 350, 1500), (40, -80, 60), 2.2, 120, "#FFDDB8")
+    K = area("key", (900, 1250, 2300), (40, -80, 60), 1.4, 270, "#FFEFD8")
+    F = area("fill", (-1500, 500, 1900), (0, -80, 60), 2.4, 95, "#FFE2C4")
     area("rim", (1500, 900, -1500), (0, 0, 0), 1.2, 90, "#9CC4FF")
     area("rim2", (-1700, 700, -1200), (0, 0, 0), 1.4, 60, "#B4CCFF")
-    F.visible_glossy = False
+    F.visible_glossy = K.visible_glossy = False
 
 
 def frame_size(size, samples):

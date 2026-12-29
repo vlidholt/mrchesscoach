@@ -167,6 +167,11 @@ class _RulesScreenState extends State<RulesScreen> {
         _mood = CoachMood.neutral;
         // Nothing leads on from here.
         if (_task.goal != Goal.move && _stuck) _begin(again: true);
+        // Back to what this is about, once the reason has been read.
+        final said = _said;
+        _later(4500, _round, () {
+          if (said == _said) _say(_task.say, CoachMood.neutral);
+        });
       });
     }
   }
@@ -569,6 +574,7 @@ class _RulesScreenState extends State<RulesScreen> {
         const SizedBox(height: 10),
         GameButton(
           label: last ? 'Not now' : 'Enough for now',
+          color: ButtonColor.dark,
           width: 190,
           onPressed: () => Navigator.of(context).pop(false),
         ),

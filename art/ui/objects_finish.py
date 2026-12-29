@@ -71,9 +71,6 @@ for a, end in ((on, "on"), (off, "off")):
     picture(a, box, (148, 144), (118, 116), name=f"star_{end}", glow=gl(4.5), shadow=.7)
     picture(a, box, (312, 304), (256, 250), name=f"star_big_{end}", glow=gl(9), line=1.6, shadow=.7)
 one("check", (140, 120), (118, 98), shadow=.8)
-one("gear", (140, 140), (116, 116), shadow=.8)
-one("badge_lock", (160, 160), (138, 138), shadow=.8)
-one("coach_ring", (400, 400), (372, 372), shadow=.5, line=1.4)
 one("flame", (425, 512), (363, 450), line=2.0, shadow=.6)
 for n in ("daily", "tactics", "mistakes", "play_coach", "play_friend", "quick_match", "learn", "progress"):
     one(n, (256, 256), (222, 222), line=1.3, thread=1.3 if n == "play_friend" else 0)
@@ -96,7 +93,7 @@ json.dump(dict(sorted(old.items())), open(INDEX, "w"), indent=1)
 
 # A sheet of everything, large and at the size of a phone.
 names = [f"trophy_{i}" for i in range(1, 9)] + [f"mate_{i}" for i in range(1, 5)] + ["daily", "tactics", "mistakes", "play_coach", "play_friend", "quick_match", "learn", "progress"]
-small = ["star_big_on", "star_big_off", "star_on", "star_off", "flame", "badge_lock", "gear", "check", "coach_ring", "glow_soft"]
+small = ["star_big_on", "star_big_off", "star_on", "star_off", "flame", "check", "glow_soft"]
 s = Image.new("RGBA", (1640, 1500), "#1E1B16")
 get = lambda n: Image.open(f"{OUT}/{n}.webp").convert("RGBA")
 

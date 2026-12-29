@@ -19,7 +19,7 @@ FLOOR = -2450
 
 LOOK = rot(0, 15, 0)                                   # from a little above
 CHAIR = LOOK @ about((0, 0, -60), rot(31, 0, 0))       # the chair stands turned
-SIT = dict(turn=13, nod=-9, tilt=-2, bturn=25, smile=.62, smirk=.08, look_x=.02, look_y=-.02, up_l=.36, up_r=.36, brow_l=5, brow_r=5)
+SIT = dict(turn=5, nod=-7, tilt=-2, hy=-26, bturn=25, smile=.72, smirk=.05, look_x=.03, look_y=.04, up_l=.50, up_r=.50, brow_l=3, brow_r=3)
 
 
 def leather():
@@ -254,7 +254,7 @@ def shadow(M):
 
 def scene(p, floor=False):
     p = {**NEUTRAL, **SIT, **p}
-    B = figure(p, LOOK, jacket=False)
+    B = figure(p, LOOK @ Matrix.Translation((0, -LIFT, 0)), jacket=False)
     torso(p, B, CHAIR)
     hands(p, CHAIR)
     chair(CHAIR); table(CHAIR)
@@ -285,7 +285,7 @@ def light():
     world("#A9B4D8", .50)
     to = (150, -1100, 300)
     at = lambda x, y, z: (to[0] + x * k, to[1] + y * k, to[2] + z * k)
-    area("key", at(-620, 1500, 1900), to, 4.2, 285 * k * k, "#FFEBD2")
+    area("key", at(-620, 1500, 1900), to, 4.2, 235 * k * k, "#FFEFDC")
     F = area("fill", at(1900, 450, 1500), to, 5.5, 105 * k * k, "#FFDDB8")
     area("rim", at(1500, 1000, -1500), to, 3.0, 110 * k * k, "#9CC4FF")
     area("rim2", at(-1700, 800, -1200), to, 3.5, 45 * k * k, "#C4D2F4")

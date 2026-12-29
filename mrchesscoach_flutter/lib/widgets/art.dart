@@ -1,18 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme.dart';
-import 'lettering.dart';
 
 /// All images of the interface, decoded ahead of time so nothing pops in late.
 ///
 /// Names are paths below `assets/images/` without the ending, such as
-/// `ui/pill`. Large ones that few screens need come with [prepare]. If one is
+/// `ui/flame`. Large ones that few screens need come with [prepare]. If one is
 /// asked for earlier, it is not drawn until it is there, which [arrivals]
 /// tells. Anything missing is never drawn.
 abstract final class Art {
@@ -101,30 +99,6 @@ abstract final class Art {
     final image = _images[name];
     if (image == null && _known.contains(name)) unawaited(_decode(name));
     return image;
-  }
-
-  /// The size of the solid part of a plate or button as it was designed, in
-  /// design points, or null before it is loaded.
-  static Size? designSize(String name) {
-    final image = _images[name];
-    final slice = _slices[name];
-    if (image == null || slice == null) return null;
-    return Size(
-          image.width - slice.pad.horizontal,
-          image.height - slice.pad.vertical,
-        ) /
-        slice.density;
-  }
-
-  /// How far the middle of the face of [name] is from the middle of its solid
-  /// part, relative to the width of that.
-  static Offset faceShift(String name) {
-    final slice = _slices[name];
-    final width = designSize(name)?.width;
-    if (slice == null || width == null) return Offset.zero;
-    final rim = slice.rim;
-    return Offset(rim.left - rim.right, rim.top - rim.bottom) /
-        (2 * slice.density * width);
   }
 
   /// The shadow that [name] casts from [height] design points above the scene,
@@ -230,79 +204,26 @@ void _paintSweep(Canvas canvas, Rect area, double t) {
     ..restore();
 }
 
-/// A stretchable image: corners keep their shape, the middle stretches.
+/// How much glow or shadow a picture has around its solid part.
 class _Slice {
   _Slice.fromJson(Map<String, dynamic> json)
-    : height = (json['h'] as num).toDouble(),
-      center = Rect.fromLTRB(
-        (json['l'] as num).toDouble(),
-        (json['t'] as num).toDouble(),
-        (json['w'] as num).toDouble() - (json['r'] as num),
-        (json['h'] as num).toDouble() - (json['b'] as num),
-      ),
-      density = (json['scale'] as num).toDouble(),
-      minimum = switch (json['min']) {
-        [final num w, final num h] => Size(w.toDouble(), h.toDouble()),
-        _ => Size.zero,
-      },
-      pad = _insets(json['pad']) ?? EdgeInsets.zero,
-      face = _insets(json['face']) ?? _insets(json['pad']) ?? EdgeInsets.zero;
-
-  static EdgeInsets? _insets(Object? json) => switch (json) {
-    [final num l, final num t, final num r, final num b] => EdgeInsets.fromLTRB(
-      l.toDouble(),
-      t.toDouble(),
-      r.toDouble(),
-      b.toDouble(),
-    ),
-    _ => null,
-  };
-
-  final double height;
-  final Rect center;
+    : density = (json['scale'] as num).toDouble(),
+      pad = switch (json['pad']) {
+        [final num l, final num t, final num r, final num b] =>
+          EdgeInsets.fromLTRB(
+            l.toDouble(),
+            t.toDouble(),
+            r.toDouble(),
+            b.toDouble(),
+          ),
+        _ => EdgeInsets.zero,
+      };
 
   /// Pixels per design point.
   final double density;
 
-  /// The smallest size in design points; below it the corners shrink.
-  final Size minimum;
-
   /// Pixels of baked shadow or glow around the solid part.
   final EdgeInsets pad;
-
-  /// Pixels from the edge of the picture to its flat face, where texts and
-  /// icons go.
-  final EdgeInsets face;
-
-  /// Whether the picture brings its own shadow.
-  bool get grounded => pad != EdgeInsets.zero;
-
-  /// Ribbons stretch sideways only.
-  bool get fixedHeight => center.top == 0 && center.bottom == height;
-
-  /// Leaves something of the middle, which shows as a seam when it is less
-  /// than a pixel wide.
-  static const _slack = 1.05;
-
-  /// Logical pixels for each pixel of the image when drawn at [size], if one
-  /// design point is [scale] logical pixels.
-  double pixel(Size size, double scale) {
-    if (fixedHeight) return size.height / (height - pad.vertical);
-    // Corners shrink together when there is too little room for them.
-    final fit = math.min(
-      size.width / math.max(1, minimum.width * scale * _slack),
-      size.height / math.max(1, minimum.height * scale * _slack),
-    );
-    return scale * math.min(1, fit) / density;
-  }
-
-  /// Pixels between the edge of the solid part and the face.
-  EdgeInsets get rim => EdgeInsets.fromLTRB(
-    face.left - pad.left,
-    face.top - pad.top,
-    face.right - pad.right,
-    face.bottom - pad.bottom,
-  );
 }
 
 /// An image from [Art] at its design size, or the given [width] or [height] in
@@ -353,7 +274,6 @@ class ArtImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = UiScale.of(context);
     final slice = Art._slices[name];
     final image = Art.image(name);
     if (image == null) {
@@ -361,8 +281,8 @@ class ArtImage extends StatelessWidget {
         listenable: Art.arrivals,
         builder: (context, _) => Art.image(name) == null
             ? SizedBox(
-                width: (width ?? height ?? 0) * scale,
-                height: (height ?? width ?? 0) * scale,
+                width: width ?? height ?? 0,
+                height: height ?? width ?? 0,
               )
             : build(context),
       );
@@ -384,15 +304,15 @@ class ArtImage extends StatelessWidget {
       ).destination,
     };
     return SizedBox(
-      width: (width ?? design.width) * scale,
-      height: (height ?? design.height) * scale,
+      width: width ?? design.width,
+      height: height ?? design.height,
       child: Center(
         child: CustomPaint(
-          size: design * scale,
+          size: design,
           painter: _ImagePainter(
             image: image,
             pad: pad,
-            shadow: slice?.grounded ?? false
+            shadow: slice != null
                 ? null
                 : Art._shadowOf(name, shadow, image.width / design.width),
             filter: color == null ? null : ColorFilter.mode(color!, blend),

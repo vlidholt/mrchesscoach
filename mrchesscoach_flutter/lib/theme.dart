@@ -27,7 +27,6 @@ abstract final class Palette {
   static const goldLight = Color(0xFFFFF0C4);
 
   /// The Play button, and nothing else.
-  static const emeraldDeep = Color(0xFF0B4A2E);
   static const moon = Color(0xFF9CC4FF);
   static const win = Color(0xFF8FBF7A);
   static const loss = Color(0xFFD9745F);

@@ -65,11 +65,9 @@ rendered ahead of time:
 
 ## Interface (`images/ui/`)
 
-Same names, scale and `slices.json` format as Blocks & Spells, so its panel code can be used:
-`panel_dialog`, `panel_parchment`, `panel_recess`, `panel_wood`, `title_plate`, `ribbon`, `button_play`,
-`button_gold`, `button_dark`, `button_red` (each with `_down`), `round_button`(+`_down`), `slot_square`,
-`slot_square_on`, `pill`, `bar_track`, `bar_fill`, `badge_count`, `coach_ring`, `star_on/off`,
-`star_big_on/off`, `flame`, `check`, `close`, `gear`, `badge_lock`, `glow_soft`.
+Buttons, cards, sheets, switches and tabs are drawn by the app (`widgets/surface.dart`, `buttons.dart`):
+flat surfaces with soft corners and a thin line, no bevels and no golden frames. Pictures are only for
+what should be cute: `star_on/off`, `star_big_on/off`, `flame`, `check`, `glow_soft`, and
 - `trophy_1..8.webp`: one per strength of the coach (Novice to Grandmaster), each a chess piece on a plinth,
   richer from pawn to a crowned king among stars. Clearly different outlines. The same picture dimmed is
   the locked one, so no extra file.

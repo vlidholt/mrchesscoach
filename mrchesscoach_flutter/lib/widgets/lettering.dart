@@ -3,20 +3,6 @@ import 'package:flutter/widgets.dart';
 import '../theme.dart';
 import 'surface.dart';
 
-/// The size of the lettering, plates and pictures in a subtree. Screens lay
-/// themselves out in logical pixels; this makes a part of one larger.
-class UiScale extends InheritedWidget {
-  const UiScale({super.key, required this.scale, required super.child});
-
-  final double scale;
-
-  static double of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<UiScale>()?.scale ?? 1;
-
-  @override
-  bool updateShouldNotify(UiScale oldWidget) => scale != oldWidget.scale;
-}
-
 /// The proportions of Alegreya, from the font files, relative to the size.
 ///
 /// Its line box leaves room for tails and accents, which puts most texts off
@@ -65,7 +51,6 @@ class Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = this.size * UiScale.of(context);
     const middle = (Lettering.ascent - Lettering.descent) / 2;
     return Transform.translate(
       offset: Offset(0, (Lettering.middle(text) - middle) * size),
