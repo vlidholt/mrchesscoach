@@ -80,6 +80,7 @@ flutter:
     - assets/images/pieces/
     - assets/images/coach/
     - assets/images/ui/
+    - assets/images/fx/
     - assets/models/
     - assets/sounds/
     - assets/music/
@@ -102,6 +103,7 @@ flutter:
 
   shaders:
     - shaders/ambient.frag
+    - shaders/logo_reveal.frag
 
   # Bundled, subset fonts (Latin, no hinting), so text renders with the
   # first frame instead of being fetched at runtime. On the web, the engine

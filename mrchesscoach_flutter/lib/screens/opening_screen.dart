@@ -655,8 +655,10 @@ class _OpeningScreenState extends State<OpeningScreen> {
     Navigator.of(context).push(
       FxPageRoute<void>(
         builder: (_) => PuzzleScreen(
-          setKey: 'opening:${course.family}',
-          title: '${course.name} traps',
+          source: PuzzleSet(
+            'opening:${course.family}',
+            '${course.name} traps',
+          ),
         ),
       ),
     );

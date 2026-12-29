@@ -19,6 +19,7 @@ import '../game/chess_model.dart';
 import '../settings.dart';
 import '../theme.dart';
 import 'fx.dart';
+import 'motion.dart';
 import 'move_badge.dart';
 
 /// The picture of a piece, for the 2D board and for lists.
@@ -439,6 +440,22 @@ class _ChessBoardViewState extends State<ChessBoardView>
                   ),
                 ),
               ),
+            // The piece an arrow points at would hide its head.
+            if (g is SpatialGeometry)
+              for (final arrow in widget.arrows)
+                if (widget.position.pieceAt(arrow.to) != null)
+                  Positioned.fill(
+                    key: ValueKey('head-${arrow.key}'),
+                    child: IgnorePointer(
+                      child: PopIn(
+                        delay: const Duration(milliseconds: 150),
+                        from: 0.98,
+                        child: CustomPaint(
+                          painter: _ArrowHeadPainter(g, arrow),
+                        ),
+                      ),
+                    ),
+                  ),
             for (final trail in _trails) _trail(g, trail),
             if (widget.badge case (final square, final cls))
               _badge(g, square, cls),
@@ -1203,6 +1220,51 @@ class _ArrowPainter extends CustomPainter {
 }
 
 /// A [Mark] on the 2D board.
+/// The head of an arrow on the 3D board, in front of the piece it points at.
+class _ArrowHeadPainter extends CustomPainter {
+  _ArrowHeadPainter(this.g, this.arrow);
+
+  final SpatialGeometry g;
+  final BoardArrow arrow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final to = g.worldOf(arrow.to);
+    final way = (to - g.worldOf(arrow.from))..normalize();
+    final side = Vector3(-way.z, 0, way.x);
+    Offset at(double along, double across) =>
+        g.project(to + way * along + side * across + Vector3(0, 0.05, 0));
+    final path = Path()
+      ..addPolygon([
+        at(-0.06, 0),
+        at(-0.47, -0.24),
+        at(-0.42, 0),
+        at(-0.47, 0.24),
+      ], true);
+    final cell = g.widthOf(arrow.to);
+    canvas
+      ..drawPath(
+        path,
+        Paint()
+          ..color = const Color(0x73000000)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.05),
+      )
+      ..drawPath(path, Paint()..color = arrow.color)
+      ..drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = cell * 0.03
+          ..color = Color.lerp(arrow.color, const Color(0xFFFFFFFF), 0.5)!,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_ArrowHeadPainter old) =>
+      old.g != g || old.arrow.key != arrow.key;
+}
+
 class _FlatMark extends StatefulWidget {
   const _FlatMark(this.mark);
   final Mark mark;

@@ -17,7 +17,7 @@ import 'lettering.dart';
 /// tells. Anything missing is never drawn.
 abstract final class Art {
   static const _root = 'assets/images/';
-  static const _folders = ['ui/'];
+  static const _folders = ['ui/', 'fx/'];
 
   /// Only of use on some screens.
   static bool _isExtra(String name) => name.startsWith('ui/trophy_');
@@ -94,6 +94,8 @@ abstract final class Art {
       unawaited(_coming.remove(name));
     }
   }
+
+  static bool exists(String name) => _known.contains(name);
 
   static ui.Image? image(String name) {
     final image = _images[name];
@@ -314,6 +316,20 @@ class ArtImage extends StatelessWidget {
     this.sweep,
     this.effect,
   });
+
+  /// The picture [name], or [child] if there is none.
+  static Widget orElse(
+    String name, {
+    double? width,
+    double? height,
+    required Widget child,
+  }) => Art.exists(name)
+      ? ArtImage(name, width: width, height: height)
+      : SizedBox(
+          width: width,
+          height: height,
+          child: Center(child: child),
+        );
 
   final String name;
   final double? width;

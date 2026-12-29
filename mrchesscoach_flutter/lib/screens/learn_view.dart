@@ -15,11 +15,7 @@ import 'puzzle_screen.dart';
 // Navigation helpers, shared with the lobby's recommendations.
 
 Future<void> openPuzzles(BuildContext context, String key, String title) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PuzzleScreen(setKey: key, title: title),
-      ),
-    );
+    openPuzzle(context, PuzzleSet(key, title));
 
 Future<void> openOpening(
   BuildContext context,

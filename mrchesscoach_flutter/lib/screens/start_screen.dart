@@ -8,7 +8,7 @@ import '../board/stage.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../widgets/art.dart';
-import '../widgets/fx.dart';
+import '../widgets/logo_reveal.dart';
 
 /// Gets the game ready behind the loading picture, then shows [child].
 class StartScreen extends StatefulWidget {
@@ -52,6 +52,8 @@ class _StartScreenState extends State<StartScreen> with WidgetsBindingObserver {
     try {
       await Settings.instance.load();
       step(0.15);
+      await LogoReveal.load();
+      step(0.2);
       await Art.load();
       step(0.4);
       if (Settings.instance.board3d) {
@@ -119,10 +121,14 @@ class LoadingScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const AppIcon(size: 96),
-              const SizedBox(height: 20),
-              GoldText('Mr. Chess Coach', style: Typo.display(40)),
-              const SizedBox(height: 36),
+              SizedBox(
+                width: 320,
+                height: 260,
+                child: LogoReveal.ready
+                    ? const Center(child: GameLogo(width: 320, reveals: true))
+                    : null,
+              ),
+              const SizedBox(height: 28),
               SizedBox(
                 height: 90,
                 width: 260,

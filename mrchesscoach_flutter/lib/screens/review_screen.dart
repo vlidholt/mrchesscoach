@@ -16,7 +16,7 @@ import '../widgets/fx.dart';
 import '../widgets/game_panels.dart';
 import '../widgets/move_badge.dart';
 import 'game_screen.dart' show TextAction, TopBar, reasonText;
-import 'puzzle_screen.dart' show PuzzleScreen, mistakesSetKey;
+import 'puzzle_screen.dart';
 
 const _initialFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -537,8 +537,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
   void _practice() {
     Navigator.of(context).push(
       FxPageRoute<void>(
-        builder: (_) =>
-            const PuzzleScreen(setKey: mistakesSetKey, title: 'Your mistakes'),
+        builder: (_) => const PuzzleScreen(
+          source: PuzzleSet(mistakesSetKey, 'Your mistakes'),
+        ),
       ),
     );
   }

@@ -1137,18 +1137,16 @@ class TopBar extends StatelessWidget {
     return SizedBox(
       height: compact ? 54 : 64,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(compact ? 4 : 16, 4, compact ? 4 : 16, 4),
+        padding: EdgeInsets.fromLTRB(compact ? 8 : 16, 4, compact ? 8 : 16, 4),
         child: Row(
           children: [
-            IconButton(
+            RoundButton(
+              label: 'Back',
+              icon: FluentIcons.chevron_left_24_filled,
+              size: compact ? 42 : 48,
               onPressed: onBack,
-              tooltip: 'Back',
-              icon: const Icon(
-                FluentIcons.arrow_left_24_regular,
-                color: Palette.parchment,
-              ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1214,59 +1212,46 @@ class ConfirmDialog extends StatelessWidget {
     required this.title,
     required this.body,
     required this.confirm,
+    this.keep = 'Keep playing',
   });
 
   final String title;
   final String body;
   final String confirm;
+  final String keep;
 
   @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      child: Entrance(
-        scale: 0.85,
-        offset: Offset.zero,
-        duration: const Duration(milliseconds: 420),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: Panel(
-            padding: const EdgeInsets.fromLTRB(26, 24, 26, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const CoachAvatar(size: 46, mood: CoachMood.surprised),
-                    const SizedBox(width: 14),
-                    Expanded(child: Text(title, style: Typo.display(30))),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(body, style: Typo.body(14)),
-                const SizedBox(height: 22),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextAction(
-                      label: 'Keep playing',
-                      onTap: () => Navigator.of(context).pop(false),
-                    ),
-                    const SizedBox(width: 8),
-                    GoldButton(
-                      label: confirm,
-                      compact: true,
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+  Widget build(BuildContext context) => PaperDialog(
+    title: title,
+    width: 380,
+    closable: false,
+    child: Column(
+      children: [
+        Text(
+          body,
+          textAlign: TextAlign.center,
+          style: Typo.body(15, color: Palette.ink),
         ),
-      ),
-    );
-  }
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(
+              child: GameButton(
+                label: confirm,
+                color: ButtonColor.red,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: GameButton(
+                label: keep,
+                onPressed: () => Navigator.of(context).pop(false),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }

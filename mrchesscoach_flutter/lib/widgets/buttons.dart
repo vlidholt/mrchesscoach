@@ -190,6 +190,7 @@ class GameButton extends StatelessWidget {
     required this.onPressed,
     this.color = ButtonColor.gold,
     this.icon,
+    this.picture,
     this.width,
     this.height = 56,
     this.busy = false,
@@ -203,6 +204,7 @@ class GameButton extends StatelessWidget {
     this.width = 260,
     this.height = 78,
     this.icon,
+    this.picture,
     this.busy = false,
   }) : color = ButtonColor.play;
 
@@ -210,6 +212,9 @@ class GameButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final ButtonColor color;
   final IconData? icon;
+
+  /// The name of a picture in front of the label.
+  final String? picture;
   final double? width;
   final double height;
   final bool busy;
@@ -235,9 +240,12 @@ class GameButton extends StatelessWidget {
                 dimension: size * 0.8,
                 child: CircularProgressIndicator(strokeWidth: 2.5, color: ink),
               )
+            else if (picture case final picture?)
+              ArtImage(picture, height: size * 1.5)
             else if (icon case final icon?)
               Icon(icon, size: size, color: ink),
-            if (busy || icon != null) SizedBox(width: size * 0.36),
+            if (busy || icon != null || picture != null)
+              SizedBox(width: size * 0.36),
             TitleText(label, size: size, look: color.look, outline: 0.13),
           ],
         ),
@@ -260,7 +268,11 @@ class GameButton extends StatelessWidget {
               textDirection: TextDirection.ltr,
             )..layout()).width +
             size * 0.3 +
-            (icon != null || busy ? size * 1.36 : 0) +
+            (picture != null
+                ? size * 1.86
+                : icon != null || busy
+                ? size * 1.36
+                : 0) +
             height * 0.95;
     final alive = color == ButtonColor.play && onPressed != null && !busy;
     return PressButton(
@@ -377,13 +389,17 @@ class RoundButton extends StatelessWidget {
   const RoundButton({
     super.key,
     required this.label,
-    required this.icon,
+    this.icon,
+    this.picture,
     required this.onPressed,
     this.size = 46,
   });
 
   final String label;
-  final IconData icon;
+  final IconData? icon;
+
+  /// The name of a picture, in place of an [icon].
+  final String? picture;
   final VoidCallback? onPressed;
   final double size;
 
@@ -401,7 +417,9 @@ class RoundButton extends StatelessWidget {
         child: Plate(
           'ui/round_button${pressed ? '_down' : ''}',
           scale: size / 54,
-          child: Icon(icon, size: size * 0.44, color: Palette.ivory),
+          child: picture == null
+              ? Icon(icon, size: size * 0.44, color: Palette.ivory)
+              : ArtImage(picture!, height: size * 0.5),
         ),
       ),
     ),

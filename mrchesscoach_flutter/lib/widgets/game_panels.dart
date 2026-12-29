@@ -7,8 +7,10 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../game/game_controller.dart';
 import '../theme.dart';
+import 'art.dart';
 import 'chess_board.dart';
 import 'fx.dart';
+import 'lettering.dart';
 import 'move_badge.dart';
 
 /// White's share of the evaluation bar, from 0 (Black winning) to 1.
@@ -985,53 +987,43 @@ class _ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = item.onTap != null && !item.busy;
-    final base = item.color ?? Palette.parchment;
     final color = !enabled && !item.busy
-        ? Palette.muted.withValues(alpha: 0.45)
+        ? Palette.muted.withValues(alpha: 0.5)
         : item.highlight
-        ? Palette.gold
-        : base;
-    final iconSize = (height * 0.4).clamp(18.0, 28.0);
-    final button = Pressable(
-      onTap: enabled ? item.onTap : null,
-      scale: 0.86,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [
-                if (item.highlight)
-                  BoxShadow(
-                    color: Palette.gold.withValues(alpha: 0.45),
-                    blurRadius: 18,
-                  ),
-              ],
-            ),
-            child: item.busy
-                ? SizedBox(
-                    width: iconSize,
-                    height: iconSize,
-                    child: const Padding(
-                      padding: EdgeInsets.all(3),
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Palette.gold,
-                      ),
-                    ),
-                  )
-                : Icon(item.icon, size: iconSize, color: color),
+        ? Palette.goldBright
+        : item.color ?? Palette.ivory;
+    final iconSize = (height * 0.36).clamp(18.0, 30.0);
+    final button = PressButton(
+      label: item.label,
+      onPressed: enabled ? item.onTap : null,
+      builder: (context, pressed) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: height * 0.04),
+        child: Plate(
+          'ui/slot_square${item.highlight ? '_on' : ''}',
+          scale: height / 100,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox.square(
+                dimension: iconSize,
+                child: item.busy
+                    ? const Padding(
+                        padding: EdgeInsets.all(3),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Palette.gold,
+                        ),
+                      )
+                    : Icon(item.icon, size: iconSize, color: color),
+              ),
+              SizedBox(height: height * 0.06),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Label(item.label, size: height * 0.2, color: color),
+              ),
+            ],
           ),
-          Text(
-            item.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Typo.body(12, color: color, weight: FontWeight.w800),
-          ),
-        ],
+        ),
       ),
     );
     return item.tooltip == null

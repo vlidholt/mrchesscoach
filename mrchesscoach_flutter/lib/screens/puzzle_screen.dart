@@ -5,19 +5,60 @@ import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
+import '../audio/sfx.dart';
 import '../client.dart';
 import '../game/chess_model.dart';
 import '../theme.dart';
+import '../widgets/art.dart';
 import '../widgets/ask_coach_dialog.dart';
+import '../widgets/buttons.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
 import '../widgets/game_panels.dart' show ActionBar, ActionItem;
+import '../widgets/lettering.dart';
+import '../widgets/motion.dart';
 import '../widgets/move_badge.dart';
+import '../widgets/stars.dart';
 import 'game_screen.dart' show TopBar;
 
 /// The set key of the mistake trainer.
 const mistakesSetKey = 'mistakes';
+
+/// Where a puzzle comes from.
+sealed class PuzzleSource {
+  const PuzzleSource();
+  String get title;
+}
+
+/// Rated puzzles of one kind, or the player's own mistakes.
+class PuzzleSet extends PuzzleSource {
+  const PuzzleSet(this.key, this.title);
+
+  /// A puzzle set key, or [mistakesSetKey].
+  final String key;
+  @override
+  final String title;
+}
+
+/// A level of "Checkmate in …".
+class MateLevel extends PuzzleSource {
+  const MateLevel(this.mateIn, this.level);
+
+  final int mateIn;
+  final int level;
+  @override
+  String get title => 'Level $level';
+}
+
+class DailyPuzzle extends PuzzleSource {
+  const DailyPuzzle();
+  @override
+  String get title => 'Daily puzzle';
+}
+
+Future<void> openPuzzle(BuildContext context, PuzzleSource source) =>
+    pushFx<void>(context, (_) => PuzzleScreen(source: source));
 
 enum _Phase {
   loading,
@@ -55,11 +96,9 @@ class _Msg {
 
 /// Rated puzzles from a set, or the player's own mistakes to fix.
 class PuzzleScreen extends StatefulWidget {
-  const PuzzleScreen({super.key, required this.setKey, required this.title});
+  const PuzzleScreen({super.key, required this.source});
 
-  /// A puzzle set key, or [mistakesSetKey].
-  final String setKey;
-  final String title;
+  final PuzzleSource source;
 
   @override
   State<PuzzleScreen> createState() => _PuzzleScreenState();
@@ -115,8 +154,21 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   double _intensity = 0.3;
   Timer? _tintTimer;
 
-  bool get _mistakes => widget.setKey == mistakesSetKey;
-  bool get _done => _phase == _Phase.solved || _phase == _Phase.revealed;
+  late PuzzleSource _source = widget.source;
+
+  /// The stars that are still possible, or those that were won.
+  int _stars = 3;
+  Square? _marked;
+
+  bool get _mistakes => switch (_source) {
+    PuzzleSet(:final key) => key == mistakesSetKey,
+    _ => false,
+  };
+
+  /// Levels and the daily puzzle give stars, the others count for the rating.
+  bool get _forStars => _source is! PuzzleSet;
+
+  int? get _mateIn => _puzzle?.mateIn;
 
   @override
   void initState() {
@@ -174,6 +226,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       _legal = const {};
       _found = 0;
       _hintLevel = 0;
+      _stars = 3;
+      _marked = null;
       _failed = false;
       _milestone = false;
       _inCheck = false;
@@ -206,7 +260,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   }
 
   Future<void> _loadPuzzle(int round) async {
-    final puzzle = await client.learn.nextPuzzle(widget.setKey);
+    final puzzle = await switch (_source) {
+      PuzzleSet(:final key) => client.learn.nextPuzzle(key),
+      MateLevel(:final mateIn, :final level) => client.learn.mateLevel(
+        mateIn,
+        level,
+      ),
+      DailyPuzzle() => client.learn.dailyPuzzle(),
+    };
     if (!mounted || round != _round) return;
     final start = BoardState.fromFen(puzzle.fen);
     setState(() {
@@ -217,7 +278,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       _orientation = start.turn.opposite;
       _legal = const {};
       _phase = _Phase.intro;
-      _say('Here\'s one for you. Watch their move…');
+      _say('Watch their move first.');
     });
     _arrivalFx();
     await Future<void>.delayed(const Duration(milliseconds: 750));
@@ -228,13 +289,20 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       _lastMove = setup;
       _legal = puzzle.legalMoves;
       _phase = _Phase.solving;
+      _chat.clear();
       final side = _orientation == Side.white ? 'White' : 'Black';
-      _say(
-        puzzle.solutionMoves > 1
-            ? 'Your move, $side. It takes ${puzzle.solutionMoves} good moves '
-                  'to crack this one.'
-            : 'Your move, $side. One move does it. Can you find it?',
-      );
+      _say(switch (puzzle.mateIn) {
+        1 =>
+          'You are $side. One move ends the game: check the king, and '
+              'leave him no way out.',
+        final n? =>
+          'You are $side. Checkmate me in $n moves, whatever I '
+              'answer.',
+        null when puzzle.solutionMoves > 1 =>
+          'You are $side. There are ${puzzle.solutionMoves} strong moves in '
+              'a row. Find the first.',
+        null => 'You are $side. One move wins something here. Which one?',
+      });
     });
   }
 
@@ -287,6 +355,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       _inCheck = san.endsWith('+') || san.endsWith('#');
       _legal = const {};
       _arrows = const [];
+      _marked = null;
       _phase = _Phase.checking;
       _mood = CoachMood.thoughtful;
     });
@@ -325,22 +394,26 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         _phase = _Phase.solved;
         _solvedThisSession++;
         _found = puzzle.solutionMoves;
-        _milestone = milestone;
+        _stars = result.stars ?? _stars;
+        _milestone = milestone && !_forStars;
         if (delta != 0) {
           _ratingDelta = delta;
           _rating = result.ratingAfter;
         }
         _say(
-          _praise(san, streak: milestone ? streak : null),
+          _praise(san, streak: milestone && !_forStars ? streak : null),
           accent: Palette.win,
           mood: CoachMood.happy,
-          chip: delta > 0 ? 'SOLVED · +$delta' : 'SOLVED',
-          chipColor: Palette.win,
-          themes: _themeLabels,
-          footnote: _footnote,
+          themes: _forStars ? const [] : _themeLabels,
+          footnote: _forStars ? null : _footnote,
         );
       });
-      _celebrate(move.to, milestone: milestone, perfect: perfect);
+      Sfx.instance.jingle(Jingle.victory);
+      _celebrate(
+        move.to,
+        milestone: milestone && !_forStars,
+        perfect: perfect,
+      );
       return;
     }
     if (result.correct) {
@@ -383,6 +456,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       _solution = result.solution ?? const [];
       _streak = 0;
       _failed = true;
+      _stars = max(1, _stars - 1);
       _retryLegal = result.legalMoves ?? const {};
       _revertPending = true;
       if (delta != 0) {
@@ -390,11 +464,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         _rating = result.ratingAfter;
       }
       _say(
-        'Ooh, not quite: $san doesn\'t work here. Try again, or ask me why.',
+        _mateIn == null
+            ? 'Not quite: $san doesn\'t work here. Try again, or ask me why.'
+            : 'After $san I get away. Try again, or ask me why.',
         accent: MoveClass.blunder.color,
         mood: CoachMood.surprised,
       );
     });
+    Sfx.instance.play('invalid');
     _fx.currentState?.shake(5);
     _pulse(_red, 0.75, seconds: 2.2);
     await Future<void>.delayed(const Duration(milliseconds: 900));
@@ -491,6 +568,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     setState(() {
       _phase = _Phase.solving;
       _badge = null;
+      _marked = null;
       _say('Take your time. Checks, captures, threats: look at all of them.');
     });
     _boardFx(null, (s, at, cell) {
@@ -498,25 +576,45 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     });
   }
 
-  void _hint() {
+  Future<void> _hint() async {
     if (_phase != _Phase.solving || _hintLevel >= 2) return;
+    final round = _round;
+    final level = _hintLevel + 1;
+    PuzzleHint? hint;
+    if (_puzzle case final puzzle? when !_mistakes) {
+      try {
+        hint = await client.learn.puzzleHint(puzzle.id, level == 2);
+      } catch (_) {
+        _snack('I couldn\'t reach the server. Try again.');
+        return;
+      }
+      if (!mounted || round != _round || _phase != _Phase.solving) return;
+    }
+    Sfx.instance.play('gem');
     setState(() {
-      _hintLevel++;
+      _hintLevel = level;
+      _stars = max(1, _stars - (level == 2 ? 2 : 1));
+      _marked = level == 1 && hint != null ? Square.parse(hint.from) : null;
+      if (hint?.uci case final uci?) {
+        _arrows = [?BoardArrow.fromUci(uci, color: BoardArrow.idea)];
+      }
       _say(
-        _hintText(_hintLevel),
+        hint == null
+            ? _hintText(level)
+            : level == 1
+            ? 'This piece makes the move. ${_hintText(1)}'
+            : 'Play this one, and see why it works.',
         accent: BoardArrow.idea,
         mood: CoachMood.thoughtful,
-        chip: 'HINT $_hintLevel OF 2',
-        chipColor: BoardArrow.idea,
       );
     });
     _pulse(BoardArrow.idea, 0.55);
-    _boardFx(null, (s, at, cell) {
+    _boardFx(_marked, (s, at, cell) {
       s.fx.motes(
         at,
         BoardArrow.idea,
         count: 18,
-        radius: cell * 3.5,
+        radius: cell * (_marked == null ? 3.5 : 1.2),
         size: cell * 0.4,
         rise: 60,
       );
@@ -535,7 +633,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     final mate = themes.any((t) => t.startsWith('mateIn'));
     if (level == 1) {
       return mate
-          ? 'There\'s a forced mate here. Try every check first.'
+          ? 'Try every check first.'
           : 'Start with forcing moves: checks, captures and threats. One of '
                 'them works.';
     }
@@ -854,10 +952,11 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     final tablet = c.maxWidth >= Breakpoints.tablet;
     final width = tablet ? min(c.maxWidth, 760.0) : c.maxWidth;
     final topBar = tablet ? 64.0 : 54.0;
-    final actionHeight = tablet ? 72.0 : 62.0;
-    final stripHeight = tablet ? 44.0 : 38.0;
-    final chatMin = tablet ? 200.0 : 104.0;
-    final fixed = topBar + stripHeight + actionHeight;
+    final actionHeight = tablet ? 88.0 : (c.maxHeight < 700 ? 66.0 : 76.0);
+    final stripHeight = _forStars ? 0.0 : (tablet ? 44.0 : 36.0);
+    final goal = tablet ? 82.0 : (c.maxHeight < 700 ? 56.0 : 66.0);
+    final chatMin = tablet ? 170.0 : 96.0;
+    final fixed = topBar + goal + stripHeight + actionHeight + 14;
     final boardSize = min(
       width - (tablet ? 32 : 0),
       c.maxHeight - fixed - chatMin,
@@ -869,15 +968,27 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           children: [
             Entrance(
               offset: const Offset(0, -16),
-              child: _topBar(compact: !tablet, flame: true),
+              child: _topBar(compact: !tablet, flame: !_forStars),
             ),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: tablet ? 16 : 10),
+              child: _goal(height: goal),
+            ),
+            const SizedBox(height: 6),
             Expanded(
               child: Entrance(
                 delay: const Duration(milliseconds: 90),
                 offset: const Offset(-24, 0),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 10, 2),
-                  child: _coachChat(avatarSize: tablet ? 72 : 54),
+                  child: LayoutBuilder(
+                    builder: (context, chat) => _coachChat(
+                      avatarSize: (chat.maxHeight * 0.62).clamp(
+                        54.0,
+                        tablet ? 130.0 : 96.0,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -887,19 +998,21 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
               scale: 0.92,
               child: _board(boardSize),
             ),
-            Entrance(
-              delay: const Duration(milliseconds: 240),
-              offset: const Offset(0, 12),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: tablet ? 24 : 16),
-                child: _infoStrip(height: stripHeight),
+            if (stripHeight > 0)
+              Entrance(
+                delay: const Duration(milliseconds: 240),
+                offset: const Offset(0, 12),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: tablet ? 24 : 16),
+                  child: _infoStrip(height: stripHeight),
+                ),
               ),
-            ),
             Entrance(
               delay: const Duration(milliseconds: 320),
               offset: const Offset(0, 24),
               child: _bottomBar(actionHeight),
             ),
+            const SizedBox(height: 8),
           ],
         ),
       ),
@@ -950,80 +1063,35 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   }
 
   Widget _sidePanel({required bool tall}) {
-    final showNext = tall && _done;
     return Panel(
       highlight: _phase == _Phase.solved,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (tall) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _mistakes ? 'MISTAKE TRAINER' : 'PUZZLE TRAINER',
-                        style: Typo.label(size: 10),
-                      ),
-                      const SizedBox(height: 4),
-                      GoldText(
-                        widget.title,
-                        style: Typo.display(28),
-                      ),
-                    ],
-                  ),
-                ),
-                _StreakFlame(streak: _streak),
-              ],
-            ),
+          _goal(height: tall ? 78 : 60),
+          const SizedBox(height: 10),
+          if (!_forStars) ...[
+            _infoStrip(height: 40, flame: true),
             const SizedBox(height: 8),
           ],
-          _infoStrip(height: 40, flame: !tall),
-          const SizedBox(height: 8),
-          Container(
-            height: 0.7,
-            color: Palette.goldDeep.withValues(alpha: 0.4),
-          ),
-          const SizedBox(height: 10),
           Expanded(child: _coachChat(avatarSize: tall ? 76 : 56)),
-          if (showNext)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Entrance(
-                key: ValueKey('next-$_round'),
-                delay: const Duration(milliseconds: 500),
-                offset: const Offset(0, 14),
-                scale: 0.85,
-                child: Shine(
-                  child: GoldButton(
-                    label: _mistakes ? 'Next position' : 'Next puzzle',
-                    icon: FluentIcons.arrow_right_24_regular,
-                    onPressed: _load,
-                  ),
-                ),
-              ),
-            ),
           const SizedBox(height: 6),
-          _bottomBar(64, includeNext: !showNext),
+          _bottomBar(tall ? 78 : 62),
         ],
       ),
     );
   }
 
   Widget _topBar({required bool compact, required bool flame}) {
-    final puzzle = _puzzle;
     final drill = _drill;
     return TopBar(
       onBack: () => Navigator.of(context).pop(),
       compact: compact,
-      title: widget.title,
+      title: _source.title,
       titleBadge: _mistakes
           ? (drill == null ? null : '${drill.remaining} to fix')
-          : (puzzle == null ? null : 'Puzzle ${puzzle.rating}'),
-      subtitle: _statusLine(),
+          : null,
       trailing: flame
           ? Padding(
               padding: const EdgeInsets.only(right: 10),
@@ -1033,61 +1101,70 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     );
   }
 
-  Widget _statusLine() {
-    final side = _position.turn == Side.white ? 'White' : 'Black';
-    final total = _puzzle?.solutionMoves ?? 1;
-    final (text, color) = switch (_phase) {
-      _Phase.loading => ('Setting up…', Palette.muted),
-      _Phase.intro => ('Watch their move', Palette.parchment),
-      _Phase.solving =>
-        _mistakes || total == 1
-            ? ('$side to move', Palette.gold)
-            : ('$side to move · ${total - _found} to find', Palette.gold),
-      _Phase.checking => ('Checking…', Palette.parchment),
-      _Phase.wrong => ('Not quite. Try again', MoveClass.blunder.color),
-      _Phase.solved => (_mistakes ? 'Fixed!' : 'Solved!', Palette.win),
-      _Phase.revealed => ('Solution shown', BoardArrow.best),
-      _Phase.empty => ('', Palette.muted),
+  /// Who moves, and what is to be done. Always in sight.
+  Widget _goal({required double height}) {
+    final white = _orientation == Side.white;
+    final mateIn = _mateIn;
+    final left = max(1, (_puzzle?.solutionMoves ?? 1) - _found);
+    final what = switch (_phase) {
+      _Phase.loading => ' ',
+      _ when _mistakes => 'Find a better move',
+      _ when mateIn != null => 'Checkmate in $mateIn',
+      _ =>
+        (_puzzle?.solutionMoves ?? 1) > 1
+            ? 'Find $left winning ${left == 1 ? 'move' : 'moves'}'
+            : 'Find the winning move',
     };
-    final dot = _position.turn == Side.white
-        ? Palette.ivory
-        : const Color(0xFF2A2520);
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 300),
-      transitionBuilder: (child, a) => FadeTransition(
-        opacity: a,
-        child: SlideTransition(
-          position: Tween(
-            begin: const Offset(0, 0.5),
-            end: Offset.zero,
-          ).animate(a),
-          child: child,
-        ),
-      ),
-      child: Row(
-        key: ValueKey(text),
-        children: [
-          if (_phase == _Phase.solving) ...[
-            Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: dot,
-                border: Border.all(color: Palette.goldDeep),
+    return SizedBox(
+      height: height,
+      child: Plate(
+        'ui/title_plate',
+        scale: height / 62,
+        margin: height * 0.12,
+        child: Row(
+          children: [
+            Image.asset(
+              pieceAsset(white ? Side.white : Side.black, Role.king),
+              height: height * 0.62,
+            ),
+            SizedBox(width: height * 0.1),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Label(
+                    '${white ? 'White' : 'Black'} to move',
+                    size: height * 0.215,
+                    color: Palette.parchment,
+                  ),
+                  SizedBox(height: height * 0.09),
+                  TitleText(what, size: height * 0.33),
+                ],
               ),
             ),
-            const SizedBox(width: 6),
-          ],
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Typo.body(12, color: color, weight: FontWeight.w700),
+            SizedBox(width: height * 0.1),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (_forStars) ...[
+                  Bump(
+                    trigger: _stars,
+                    child: StarRow(stars: _stars, size: height * 0.27),
+                  ),
+                  if ((mateIn ?? 1) > 1) SizedBox(height: height * 0.13),
+                ],
+                if ((_puzzle?.solutionMoves ?? 1) > 1)
+                  _Pips(
+                    total: _puzzle!.solutionMoves,
+                    found: _found,
+                    solved: _phase == _Phase.solved,
+                  ),
+              ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1122,7 +1199,6 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
   Widget _infoStrip({required double height, bool flame = false}) {
     final drill = _drill;
-    final puzzle = _puzzle;
     final delta = _ratingDelta;
     final children = <Widget>[];
     if (_mistakes) {
@@ -1153,13 +1229,6 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         const SizedBox(width: 8),
         if (delta != null)
           _RatingChip(key: ValueKey('delta-$_round-$delta'), delta: delta),
-        const Spacer(),
-        if (puzzle != null)
-          _Pips(
-            total: puzzle.solutionMoves,
-            found: _found,
-            solved: _phase == _Phase.solved,
-          ),
         const Spacer(),
         _sessionCount('solved'),
       ]);
@@ -1207,7 +1276,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     );
   }
 
-  Widget _bottomBar(double height, {bool includeNext = true}) {
+  Widget _bottomBar(double height) {
     final group = switch (_phase) {
       _Phase.wrong => 'wrong',
       _Phase.solved || _Phase.revealed => 'done',
@@ -1227,22 +1296,78 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         ),
       ),
       child: KeyedSubtree(
-        key: ValueKey('actions-$group-$includeNext'),
-        child: ActionBar(
-          height: height,
-          items: _actions(includeNext: includeNext),
-        ),
+        key: ValueKey('actions-$group'),
+        child: group == 'done'
+            ? _onwards(height)
+            : ActionBar(height: height, items: _actions()),
       ),
     );
   }
 
-  List<ActionItem> _actions({required bool includeNext}) {
-    final ask = ActionItem(
-      label: 'Ask',
-      icon: FluentIcons.chat_multiple_24_regular,
-      tooltip: 'Ask me about this position',
-      onTap: _phase == _Phase.loading || _phase == _Phase.intro ? null : _ask,
+  /// After a puzzle: on to the next one.
+  Widget _onwards(double height) {
+    final source = _source;
+    final (label, act) = switch (source) {
+      DailyPuzzle() => ('Done', () => Navigator.of(context).pop()),
+      MateLevel(:final mateIn, :final level) => (
+        _phase == _Phase.solved ? 'Next level' : 'Try again',
+        () {
+          if (_phase == _Phase.solved) {
+            _source = MateLevel(mateIn, level + 1);
+          }
+          _load();
+        },
+      ),
+      PuzzleSet() => ('Next', () => _load()),
+    };
+    return SizedBox(
+      height: height,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: height * 1.05,
+            child: ActionBar(height: height, items: [_askAction]),
+          ),
+          Flexible(
+            child: GameButton.play(
+              label: label,
+              width: 250,
+              height: height * 0.92,
+              onPressed: act,
+            ),
+          ),
+          if (source is MateLevel && _phase == _Phase.solved && _stars < 3)
+            SizedBox(
+              width: height * 1.05,
+              child: ActionBar(
+                height: height,
+                items: [
+                  ActionItem(
+                    label: 'Again',
+                    icon: FluentIcons.arrow_counterclockwise_24_filled,
+                    tooltip: 'Try for three stars',
+                    onTap: _load,
+                  ),
+                ],
+              ),
+            )
+          else
+            SizedBox(width: height * 1.05),
+        ],
+      ),
     );
+  }
+
+  ActionItem get _askAction => ActionItem(
+    label: 'Ask',
+    icon: FluentIcons.chat_multiple_24_filled,
+    tooltip: 'Ask me about this position',
+    onTap: _phase == _Phase.loading || _phase == _Phase.intro ? null : _ask,
+  );
+
+  List<ActionItem> _actions() {
+    final ask = _askAction;
     final skip = ActionItem(
       label: 'Skip',
       icon: FluentIcons.next_24_regular,
@@ -1276,31 +1401,19 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             onTap: _solution.isEmpty ? null : _showSolution,
           ),
           ask,
-          skip,
-        ];
-      case _Phase.solved || _Phase.revealed:
-        return [
-          ask,
-          if (includeNext)
-            ActionItem(
-              label: 'Next',
-              icon: FluentIcons.arrow_right_24_regular,
-              tooltip: _mistakes ? 'Next position' : 'Next puzzle',
-              highlight: true,
-              onTap: _load,
-            ),
+          if (!_forStars) skip,
         ];
       default:
         return [
           ActionItem(
-            label: _hintLevel == 0 ? 'Hint' : 'More',
+            label: _hintLevel == 0 ? 'Hint' : 'Show me',
             icon: FluentIcons.lightbulb_24_regular,
             tooltip: 'A nudge in the right direction',
             highlight: _hintLevel > 0,
             onTap: _phase == _Phase.solving && _hintLevel < 2 ? _hint : null,
           ),
           ask,
-          skip,
+          if (!_forStars) skip,
         ];
     }
   }
@@ -1346,7 +1459,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             lastMove: _lastMove,
             arrows: _arrows,
             badge: _badge,
+            markedSquare: _marked,
             inCheck: _inCheck,
+            mated: _phase == _Phase.solved && _mateIn != null,
             onMove: _onMove,
           ),
           if (_phase == _Phase.loading)
@@ -1364,8 +1479,13 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                 size: size,
                 title: _milestone
                     ? '$_streak in a row!'
-                    : (_mistakes ? 'Fixed!' : 'Solved!'),
-                delta: _mistakes ? null : delta,
+                    : (_mateIn != null
+                          ? 'Checkmate'
+                          : _mistakes
+                          ? 'Fixed'
+                          : 'Solved'),
+                delta: _mistakes || _forStars ? null : delta,
+                stars: _forStars ? _stars : null,
               ),
             ),
         ],
@@ -1723,11 +1843,13 @@ class _SolvedBurst extends StatelessWidget {
     required this.size,
     required this.title,
     this.delta,
+    this.stars,
   });
 
   final double size;
   final String title;
   final int? delta;
+  final int? stars;
 
   @override
   Widget build(BuildContext context) {
@@ -1757,11 +1879,39 @@ class _SolvedBurst extends StatelessWidget {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                GoldText(
+                TitleText(
                   title,
-                  align: TextAlign.center,
-                  style: Typo.display(max(30, size * 0.12)),
+                  size: max(30, size * 0.13),
+                  look: TitleLook.gold,
                 ),
+                if (stars case final stars?) ...[
+                  SizedBox(height: size * 0.03),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < 3; i++)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            size * 0.012,
+                            i == 1 ? 0 : size * 0.035,
+                            size * 0.012,
+                            0,
+                          ),
+                          child: PopIn(
+                            delay: Duration(milliseconds: 350 + 260 * i),
+                            from: i < stars ? 2.4 : 1,
+                            onStart: i < stars
+                                ? () => Sfx.instance.play('star_${i + 1}')
+                                : null,
+                            child: Star(
+                              size: size * (i == 1 ? 0.19 : 0.155),
+                              lit: i < stars,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
                 if (delta case final d?) ...[
                   SizedBox(height: size * 0.025),
                   _RatingChip(delta: d, big: true),
