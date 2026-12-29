@@ -1127,84 +1127,113 @@ class _ReviewScreenState extends State<ReviewScreen> {
     };
     Duration ms(int v) => Duration(milliseconds: v);
 
-    final card = SizedBox(
+    final coach = SizedBox(
       width: 380,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      height: 210,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          SizedBox(
+          Positioned(
+            left: 0,
+            bottom: 0,
+            width: 210,
             height: 210,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: 0,
-                  bottom: 0,
-                  width: 210,
-                  height: 210,
-                  child: CoachBust(size: 210, mood: mood, bright: _won),
-                ),
-                Positioned(
-                  left: 178,
-                  right: 0,
-                  top: 18,
-                  bottom: 24,
-                  child: Center(
-                    child: PopIn(
-                      delay: ms(300),
-                      child: CoachBubble(
-                        child: Text(line, style: BubbleText.headline),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            child: CoachBust(size: 210, mood: mood, bright: _won),
           ),
-          Entrance(
-            delay: ms(200),
-            child: Panel(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-              child: Column(
-                children: [
-                  _accuracy(104),
-                  const SizedBox(height: 14),
-                  _highlightChips(),
-                ],
+          Positioned(
+            left: 178,
+            right: 0,
+            top: 18,
+            bottom: 24,
+            child: Center(
+              child: PopIn(
+                delay: ms(300),
+                child: CoachBubble(
+                  child: Text(line, style: BubbleText.headline),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          Entrance(
-            delay: ms(700),
-            scale: 0.8,
-            child: GameButton.play(
-              label: 'Go through it',
-              width: 270,
-              height: 68,
-              onPressed: _startReview,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Entrance(
-            delay: ms(850),
-            child: GameButton(
-              label: 'Summary',
-              width: 180,
-              onPressed: () => _startReview(summary: true),
             ),
           ),
         ],
       ),
     );
+    final numbers = Entrance(
+      delay: ms(200),
+      child: Panel(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+        child: SizedBox(
+          width: 348,
+          child: Column(
+            children: [
+              _accuracy(104),
+              const SizedBox(height: 14),
+              _highlightChips(),
+            ],
+          ),
+        ),
+      ),
+    );
+    final play = Entrance(
+      delay: ms(700),
+      scale: 0.8,
+      child: GameButton.play(
+        label: 'Go through it',
+        width: 270,
+        height: 68,
+        onPressed: _startReview,
+      ),
+    );
+    final summary = Entrance(
+      delay: ms(850),
+      child: GameButton(
+        label: 'Summary',
+        width: 180,
+        onPressed: () => _startReview(summary: true),
+      ),
+    );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _startReview,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: FittedBox(fit: BoxFit.scaleDown, child: card),
-        ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // A phone on its side has room beside him, not below.
+          final flat = c.maxHeight < 420 && c.maxWidth > c.maxHeight * 1.4;
+          final card = Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (flat)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [coach, const SizedBox(width: 20), numbers],
+                )
+              else ...[
+                coach,
+                numbers,
+              ],
+              const SizedBox(height: 18),
+              if (flat)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [summary, const SizedBox(width: 16), play],
+                )
+              else ...[
+                play,
+                const SizedBox(height: 10),
+                summary,
+              ],
+            ],
+          );
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Center(
+              child: SizedBox(
+                // Larger on large screens, though not without end.
+                width: min(c.maxWidth - 32, flat ? 860 : 560),
+                child: FittedBox(child: card),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

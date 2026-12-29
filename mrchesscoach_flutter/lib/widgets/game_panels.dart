@@ -400,7 +400,8 @@ class _MoveListState extends State<MoveList> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      if (!_scroll.hasClients || widget.selectedPly == -1) return;
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
     });
   }
 
@@ -800,7 +801,8 @@ class _MoveStripState extends State<MoveStrip> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      if (!_scroll.hasClients || widget.selectedPly == -1) return;
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
     });
   }
 
@@ -827,7 +829,7 @@ class _MoveStripState extends State<MoveStrip> {
     final key = _keys[_current]?.currentContext;
     if (widget.selectedPly == null || key == null) {
       _scroll.animateTo(
-        _scroll.position.maxScrollExtent,
+        widget.selectedPly == -1 ? 0 : _scroll.position.maxScrollExtent,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOut,
       );
