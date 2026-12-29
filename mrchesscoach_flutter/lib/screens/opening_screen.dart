@@ -568,7 +568,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
         accent: BoardArrow.idea,
         tags: [
           _Tag(
-            help >= 3 ? 'THE MOVE' : 'A CLUE',
+            help >= 3 ? 'The move' : 'A clue',
             BoardArrow.idea,
             icon: FluentIcons.lightbulb_24_filled,
           ),
@@ -597,7 +597,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
         accent: _accent,
         tags: [
           _Tag(
-            flawless ? 'Flawless' : 'COURSE COMPLETE',
+            flawless ? 'Flawless' : 'Course complete',
             flawless ? Palette.goldDeep : Palette.win,
             icon: FluentIcons.trophy_24_filled,
           ),
@@ -1057,7 +1057,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
                 ),
                 const SizedBox(width: 8),
                 _Tag(
-                  step.byStudent ? 'YOUR MOVE' : 'THEIR MOVE',
+                  step.byStudent ? 'Your move' : 'Their move',
                   step.byStudent ? Palette.goldDeep : Palette.inkMuted,
                 ),
                 const Spacer(),
@@ -1077,7 +1077,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const _Tag(
-                'MAIN LINE DONE',
+                'Main line done',
                 Palette.win,
                 icon: FluentIcons.flag_24_filled,
               ),

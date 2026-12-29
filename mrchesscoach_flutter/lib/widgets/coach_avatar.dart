@@ -180,13 +180,14 @@ class _OutOfTheDisc extends CustomClipper<Path> {
 }
 
 /// The coach from the chest up in a pool of light, without a frame.
-class _CoachBust extends StatefulWidget {
-  const _CoachBust({
+class CoachBust extends StatefulWidget {
+  const CoachBust({
+    super.key,
     required this.size,
-    required this.mood,
-    required this.accent,
-    required this.bright,
-    required this.says,
+    this.mood = CoachMood.neutral,
+    this.accent = Palette.gold,
+    this.bright = false,
+    this.says,
   });
 
   final double size;
@@ -196,14 +197,14 @@ class _CoachBust extends StatefulWidget {
   final Object? says;
 
   @override
-  State<_CoachBust> createState() => _CoachBustState();
+  State<CoachBust> createState() => _CoachBustState();
 }
 
-class _CoachBustState extends State<_CoachBust> {
+class _CoachBustState extends State<CoachBust> {
   int _reaction = 0;
 
   @override
-  void didUpdateWidget(_CoachBust old) {
+  void didUpdateWidget(CoachBust old) {
     super.didUpdateWidget(old);
     if (old.mood == widget.mood) return;
     _reaction++;
@@ -655,7 +656,7 @@ class _CoachChatState extends State<CoachChat> {
               bottom: -widget.sink,
               width: size,
               height: size,
-              child: _CoachBust(
+              child: CoachBust(
                 size: size,
                 mood: widget.mood,
                 accent: widget.accent,

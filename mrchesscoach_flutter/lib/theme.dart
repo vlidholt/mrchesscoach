@@ -93,11 +93,7 @@ abstract final class Typo {
 
   /// Names of groups and settings.
   static TextStyle label({Color color = Palette.gold, double size = 11}) =>
-      plain(
-        size * 1.18,
-        color: color,
-        weight: FontWeight.w800,
-      ).copyWith(letterSpacing: 1.1);
+      plain(size * 1.35, color: color, weight: FontWeight.w800);
 
   /// Moves and numbers, whose figures line up.
   static TextStyle mono(double size, {Color color = Palette.parchment}) =>

@@ -14,8 +14,9 @@ import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
 import '../widgets/game_panels.dart';
+import '../widgets/motion.dart';
 import '../widgets/move_badge.dart';
-import 'game_screen.dart' show TextAction, TopBar, reasonText;
+import 'game_screen.dart' show TopBar, reasonText;
 import 'puzzle_screen.dart';
 
 const _initialFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -785,7 +786,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   /// Landscape tablets and desktops: the board, and a panel beside it.
   Widget _buildWide(BoxConstraints c) {
-    final side = (c.maxWidth * 0.3).clamp(340.0, 460.0);
+    final side = (c.maxWidth * 0.34).clamp(350.0, 520.0);
     const barWidth = 18.0;
     const topBar = 64.0;
     const graphHeight = 70.0;
@@ -858,7 +859,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Tabs(
+          Segments(
+            height: 42,
             labels: const ['Coach', 'Summary'],
             index: _summary ? 1 : 0,
             onChanged: (i) => setState(() => _summary = i == 1),
@@ -982,8 +984,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       board: true,
       onBack: () => Navigator.of(context).pop(),
       compact: compact,
-      title: 'Review',
-      titleBadge: ready ? _resultBadge(review, game) : null,
+      title: ready ? _title : 'Review',
       subtitle: ready
           ? Text(
               _subtitle(review),
@@ -996,21 +997,18 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(
-                  tooltip: 'Ask me about this position',
+                RoundButton(
+                  label: 'Ask me about this position',
+                  icon: FluentIcons.chat_multiple_24_filled,
+                  size: compact ? 42 : 48,
                   onPressed: _ask,
-                  icon: const Icon(
-                    FluentIcons.chat_multiple_24_filled,
-                    color: Palette.parchment,
-                  ),
                 ),
-                IconButton(
-                  tooltip: 'Flip the board',
+                const SizedBox(width: 6),
+                RoundButton(
+                  label: 'Flip the board',
+                  icon: FluentIcons.arrow_sort_24_filled,
+                  size: compact ? 42 : 48,
                   onPressed: _flip,
-                  icon: const Icon(
-                    FluentIcons.arrow_sort_24_filled,
-                    color: Palette.parchment,
-                  ),
                 ),
               ],
             )
@@ -1018,22 +1016,19 @@ class _ReviewScreenState extends State<ReviewScreen> {
     );
   }
 
-  String _resultBadge(GameReview review, ChessGame game) {
-    final word = switch (game.status) {
-      _ when _goal => 'Goal reached',
-      GameStatus.playerWon => 'Won',
-      GameStatus.computerWon => 'Lost',
-      GameStatus.draw => 'Draw',
-      GameStatus.abandoned => 'Abandoned',
-      GameStatus.active => 'In progress',
-    };
-    return '$word · ${review.playerAccuracy.round()}% accuracy';
-  }
+  String get _title => switch (_game!.status) {
+    _ when _goal => 'Goal reached',
+    GameStatus.playerWon => 'You won',
+    GameStatus.computerWon => 'I won',
+    GameStatus.draw => 'Draw',
+    GameStatus.abandoned => 'Abandoned',
+    GameStatus.active => 'In progress',
+  };
 
   String _subtitle(GameReview review) {
     final level = _level;
     return [
-      level == null ? 'vs Coach' : 'vs Coach · ${level.name}',
+      if (level != null) 'Against me as ${level.name}',
       if (review.openingName case final o? when o.isNotEmpty) o,
     ].join(' · ');
   }
@@ -1062,7 +1057,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         onTap: canBest ? _toggleBest : null,
       ),
       ActionItem(
-        label: 'Prev key',
+        label: 'Previous',
         icon: FluentIcons.rewind_24_filled,
         tooltip: 'Previous key moment (↑)',
         onTap: keys ? () => _jumpKey(-1) : null,
@@ -1080,7 +1075,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           onTap: _toggleSummary,
         ),
       ActionItem(
-        label: 'Next key',
+        label: 'Next',
         icon: FluentIcons.fast_forward_24_filled,
         tooltip: 'Next key moment (↓)',
         highlight: keys && i < 0 && !_summary,
@@ -1112,16 +1107,6 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Widget _introView() {
     final game = _game!;
-    final review = _review!;
-    final won = _won;
-    final (title, accent) = switch (game.status) {
-      _ when _goal => ('Lesson complete', Palette.win),
-      GameStatus.playerWon => ('Victory', Palette.gold),
-      GameStatus.computerWon => ('Defeat', Palette.loss),
-      GameStatus.draw => ('Draw', Palette.draw),
-      GameStatus.abandoned => ('Abandoned', Palette.muted),
-      GameStatus.active => ('In progress', Palette.gold),
-    };
     final (line, mood) = switch (game.status) {
       _ when _goal => (
         'Goal reached! Let\'s see what went well.',
@@ -1129,7 +1114,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       ),
       GameStatus.playerWon => (
         'Well played, you got me! Let\'s see how you did it.',
-        CoachMood.happy,
+        CoachMood.laughing,
       ),
       GameStatus.computerWon => (
         'Good game! Let\'s find the moment it turned.',
@@ -1141,106 +1126,74 @@ class _ReviewScreenState extends State<ReviewScreen> {
       ),
       _ => ('Let\'s look back at this one together.', CoachMood.neutral),
     };
-    final reason = reasonText(game.endReason);
-    final fullMoves = (review.moves.length + 1) ~/ 2;
-    final details = [
-      if (reason.isNotEmpty && !_goal)
-        reason[0].toUpperCase() + reason.substring(1),
-      '$fullMoves ${fullMoves == 1 ? 'move' : 'moves'}',
-    ].join('  ·  ');
-
     Duration ms(int v) => Duration(milliseconds: v);
 
     final card = SizedBox(
-      width: 400,
-      child: Stack(
-        alignment: Alignment.topCenter,
-        clipBehavior: Clip.none,
+      width: 380,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Positioned(
-            top: -190,
-            child: SizedBox(
-              width: 560,
-              height: 560,
-              child: LightRays(
-                color: accent,
-                opacity: won ? 0.45 : 0.16,
-                rays: 18,
+          SizedBox(
+            height: 210,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 0,
+                  bottom: 0,
+                  width: 210,
+                  height: 210,
+                  child: CoachBust(size: 210, mood: mood, bright: _won),
+                ),
+                Positioned(
+                  left: 178,
+                  right: 0,
+                  top: 18,
+                  bottom: 24,
+                  child: Center(
+                    child: PopIn(
+                      delay: ms(300),
+                      child: CoachBubble(
+                        child: Text(line, style: BubbleText.headline),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Entrance(
+            delay: ms(200),
+            child: Panel(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+              child: Column(
+                children: [
+                  _accuracy(104),
+                  const SizedBox(height: 14),
+                  _highlightChips(),
+                ],
               ),
             ),
           ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Entrance(
-                offset: const Offset(0, -10),
-                child: Text(
-                  _game!.lessonId != null ? 'LESSON' : 'GAME OVER',
-                  style: Typo.label(color: accent),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Entrance(
-                delay: ms(80),
-                duration: ms(900),
-                offset: Offset.zero,
-                scale: 0.55,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: won
-                      ? Shine(child: GoldText(title, style: Typo.display(84)))
-                      : Text(
-                          title,
-                          style: Typo.display(84, color: Palette.ivory),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Entrance(
-                delay: ms(250),
-                child: Text(
-                  details,
-                  textAlign: TextAlign.center,
-                  style: Typo.body(14),
-                ),
-              ),
-              const SizedBox(height: 22),
-              Entrance(delay: ms(380), child: _accuracy(108)),
-              const SizedBox(height: 16),
-              Entrance(delay: ms(700), child: _highlightChips()),
-              const SizedBox(height: 18),
-              Entrance(
-                delay: ms(900),
-                child: CoachSays(
-                  mood: mood,
-                  accent: accent,
-                  speaking: true,
-                  avatarSize: 54,
-                  child: TypewriterText(line, style: BubbleText.body),
-                ),
-              ),
-              const SizedBox(height: 22),
-              Entrance(
-                delay: ms(1100),
-                scale: 0.8,
-                child: Shine(
-                  period: const Duration(milliseconds: 2800),
-                  child: GoldButton(
-                    label: 'Review with me',
-                    icon: FluentIcons.data_trending_24_filled,
-                    onPressed: _startReview,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Entrance(
-                delay: ms(1250),
-                child: TextAction(
-                  label: 'Straight to the summary',
-                  onTap: () => _startReview(summary: true),
-                ),
-              ),
-            ],
+          const SizedBox(height: 18),
+          Entrance(
+            delay: ms(700),
+            scale: 0.8,
+            child: GameButton.play(
+              label: 'Go through it',
+              width: 270,
+              height: 68,
+              onPressed: _startReview,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Entrance(
+            delay: ms(850),
+            child: GameButton(
+              label: 'Summary',
+              width: 180,
+              onPressed: () => _startReview(summary: true),
+            ),
           ),
         ],
       ),
@@ -1365,7 +1318,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ? 'Let\'s go through our game together. Step through it with the '
                 'arrows below.'
           : 'Let\'s go through our game. I marked $n key '
-                'moment${n == 1 ? '' : 's'}: tap Next key to jump there.';
+                'moment${n == 1 ? '' : 's'}: tap Next to jump there.';
       return [
         CoachLine(
           id: 'intro',
@@ -1437,7 +1390,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             ),
             const SizedBox(width: 6),
             _Tag(
-              label: a.byPlayer ? 'YOU' : 'ME',
+              label: a.byPlayer ? 'You' : 'Me',
               color: a.byPlayer ? Palette.goldDeep : Palette.inkMuted,
             ),
           ],
@@ -1595,7 +1548,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   child: best
                       ? _BoardPill(
                           key: ValueKey('best-$i'),
-                          text: 'BEST WAS ${a.bestSan ?? ''}'.trim(),
+                          text: 'Best was ${a.bestSan ?? ''}'.trim(),
                         )
                       : const SizedBox.shrink(),
                 ),
@@ -1672,26 +1625,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
     return Row(
       children: [
         SizedBox(
-          width: 52,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('YOU', style: Typo.label(size: 8.5, color: Palette.muted)),
-              const SizedBox(height: 2),
-              TweenAnimationBuilder<double>(
-                tween: Tween(end: mine),
-                duration: const Duration(milliseconds: 600),
-                curve: Curves.easeOutCubic,
-                builder: (context, v, _) => Text(
-                  '${v.round()}%',
-                  style: Typo.mono(
-                    14,
-                    color: color,
-                  ).copyWith(fontWeight: FontWeight.w700, height: 1),
-                ),
-              ),
-            ],
+          width: 50,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: mine),
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOutCubic,
+            builder: (context, v, _) => Text(
+              '${v.round()}%',
+              style: Typo.title(19, color: color),
+            ),
           ),
         ),
         Expanded(
@@ -1722,7 +1664,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           height: _graphHeader,
           child: Row(
             children: [
-              Text('WINNING CHANCES', style: Typo.label(size: 10)),
+              Text('Winning chances', style: Typo.label(size: 10)),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -1795,53 +1737,28 @@ class _ReviewScreenState extends State<ReviewScreen> {
   Widget _header() {
     final game = _game!;
     final review = _review!;
-    final (title, accent) = switch (game.status) {
-      _ when _goal => ('Lesson complete', Palette.win),
-      GameStatus.playerWon => ('Victory', Palette.win),
-      GameStatus.computerWon => ('Defeat', Palette.loss),
-      GameStatus.draw => ('Draw', Palette.draw),
-      GameStatus.abandoned => ('Abandoned', Palette.muted),
-      GameStatus.active => ('In progress', Palette.gold),
-    };
     final reason = reasonText(game.endReason);
     final level = _level;
     final fullMoves = (review.moves.length + 1) ~/ 2;
     final details = [
       if (reason.isNotEmpty) reason[0].toUpperCase() + reason.substring(1),
       '$fullMoves ${fullMoves == 1 ? 'move' : 'moves'}',
-      level == null ? 'vs Coach' : 'vs Coach · ${level.name} ≈${level.rating}',
+      if (level != null) '${level.name} ${level.rating}',
     ].join('  ·  ');
     final opening = review.openingName;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: accent,
-                boxShadow: [
-                  BoxShadow(
-                    color: accent.withValues(alpha: 0.6),
-                    blurRadius: 8,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text('RESULT', style: Typo.label(color: accent)),
-          ],
-        ),
-        const SizedBox(height: 10),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: _won
-              ? Shine(child: GoldText(title, style: Typo.display(46)))
-              : Text(title, style: Typo.display(46)),
+          child: Text(
+            _title,
+            style: Typo.title(
+              36,
+              color: _won ? Palette.goldLight : Palette.ivory,
+            ),
+          ),
         ),
         const SizedBox(height: 8),
         Text(details, style: Typo.body(13)),
@@ -1893,7 +1810,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           padding: EdgeInsets.only(top: size * 0.32),
           child: Column(
             children: [
-              Text('ACCURACY', style: Typo.label(size: 10)),
+              Text('Accuracy', style: Typo.label(size: 10)),
               const SizedBox(height: 6),
               Text('vs', style: Typo.display(24, color: Palette.muted)),
             ],
@@ -1905,7 +1822,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             name: 'Coach',
             subtitle: level == null
                 ? (side == Side.white ? 'Black' : 'White')
-                : '${level.name} · ≈${level.rating}',
+                : level.name,
             side: side.opposite,
             coach: true,
             color: Palette.parchment,
@@ -1954,7 +1871,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       children: [
         Row(
           children: [
-            Text('KEY MOMENTS', style: Typo.label()),
+            Text('Key moments', style: Typo.label()),
             const Spacer(),
             if (_keyIndexes.isNotEmpty)
               Text(
@@ -2024,7 +1941,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  'MOVE QUALITY',
+                  'Move quality',
                   textAlign: TextAlign.center,
                   style: Typo.label(size: 10),
                 ),
@@ -2058,8 +1975,7 @@ class _LoadingView extends StatefulWidget {
   State<_LoadingView> createState() => _LoadingViewState();
 }
 
-class _LoadingViewState extends State<_LoadingView>
-    with SingleTickerProviderStateMixin {
+class _LoadingViewState extends State<_LoadingView> {
   static const _lines = [
     'Grading every move',
     'Finding the turning points',
@@ -2067,10 +1983,6 @@ class _LoadingViewState extends State<_LoadingView>
     'Writing my notes',
   ];
 
-  late final _spin = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2400),
-  )..repeat();
   late final Timer _timer;
   int _line = 0;
 
@@ -2085,7 +1997,6 @@ class _LoadingViewState extends State<_LoadingView>
   @override
   void dispose() {
     _timer.cancel();
-    _spin.dispose();
     super.dispose();
   }
 
@@ -2099,35 +2010,12 @@ class _LoadingViewState extends State<_LoadingView>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox.square(
-                dimension: 150,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    const Positioned.fill(
-                      child: LightRays(opacity: 0.22, rays: 12, speed: 0.08),
-                    ),
-                    Positioned.fill(
-                      child: AnimatedBuilder(
-                        animation: _spin,
-                        builder: (context, _) => CustomPaint(
-                          painter: _OrbitPainter(_spin.value),
-                        ),
-                      ),
-                    ),
-                    const CoachAvatar(
-                      size: 92,
-                      speaking: true,
-                      mood: CoachMood.thoughtful,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 28),
+              const CoachBust(size: 230, mood: CoachMood.thoughtful),
+              const SizedBox(height: 20),
               Text(
-                'Let me look over our game…',
+                'Let me look over our game',
                 textAlign: TextAlign.center,
-                style: Typo.display(34),
+                style: Typo.title(28),
               ),
               const SizedBox(height: 16),
               AnimatedSwitcher(
@@ -2137,65 +2025,12 @@ class _LoadingViewState extends State<_LoadingView>
                   label: _lines[_line],
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                'Every move gets a verdict. Long games take a few seconds.',
-                textAlign: TextAlign.center,
-                style: Typo.body(13, color: Palette.muted),
-              ),
             ],
           ),
         ),
       ),
     );
   }
-}
-
-class _OrbitPainter extends CustomPainter {
-  _OrbitPainter(this.t);
-
-  final double t;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - 6;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Palette.goldDeep.withValues(alpha: 0.35),
-    );
-    const sweep = pi * 0.7;
-    final start = t * 2 * pi - pi / 2;
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
-      ..strokeCap = StrokeCap.round
-      ..shader = SweepGradient(
-        colors: [Palette.gold.withValues(alpha: 0), Palette.gold],
-        stops: const [0, 1],
-        endAngle: sweep,
-        transform: GradientRotation(start),
-      ).createShader(rect);
-    canvas.drawArc(rect, start, sweep, false, arc);
-    final head =
-        center + Offset(cos(start + sweep), sin(start + sweep)) * radius;
-    canvas.drawCircle(
-      head,
-      6,
-      Paint()
-        ..color = Palette.goldGlow
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
-    );
-    canvas.drawCircle(head, 3.2, Paint()..color = const Color(0xFFF1D79B));
-  }
-
-  @override
-  bool shouldRepaint(_OrbitPainter old) => old.t != t;
 }
 
 class _ErrorView extends StatelessWidget {
@@ -2224,12 +2059,12 @@ class _ErrorView extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const CoachAvatar(size: 72, mood: CoachMood.surprised),
+                  const CoachAvatar(size: 96, mood: CoachMood.surprised),
                   const SizedBox(height: 18),
                   Text(
                     'The review didn\'t load',
                     textAlign: TextAlign.center,
-                    style: Typo.display(32),
+                    style: Typo.title(28),
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -2238,13 +2073,11 @@ class _ErrorView extends StatelessWidget {
                     style: Typo.body(14),
                   ),
                   const SizedBox(height: 24),
-                  GoldButton(
+                  GameButton(
                     label: 'Try again',
-                    icon: FluentIcons.arrow_clockwise_24_filled,
+                    width: 190,
                     onPressed: onRetry,
                   ),
-                  const SizedBox(height: 6),
-                  TextAction(label: 'Back', onTap: onBack),
                 ],
               ),
             ),
@@ -2274,89 +2107,6 @@ class _CountUp extends StatelessWidget {
       duration: Duration(milliseconds: total),
       curve: Interval(delay / total, 1, curve: Curves.easeOutCubic),
       builder: (context, v, _) => Text('${v.round()}', style: style),
-    );
-  }
-}
-
-/// A two-way switch with a sliding gold pill.
-class _Tabs extends StatelessWidget {
-  const _Tabs({
-    required this.labels,
-    required this.index,
-    required this.onChanged,
-  });
-
-  final List<String> labels;
-  final int index;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(100),
-        color: Colors.white.withValues(alpha: 0.035),
-        border: Border.all(color: Palette.goldDeep.withValues(alpha: 0.5)),
-      ),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final w = c.maxWidth / labels.length;
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 360),
-                curve: Curves.easeOutCubic,
-                left: index * w,
-                top: 0,
-                bottom: 0,
-                width: w,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(100),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color(0xFFE9C981),
-                        Palette.gold,
-                        Palette.goldDeep,
-                      ],
-                    ),
-                    boxShadow: const [
-                      BoxShadow(color: Palette.goldGlow, blurRadius: 14),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (final (i, label) in labels.indexed)
-                    Expanded(
-                      child: Pressable(
-                        onTap: () => onChanged(i),
-                        child: Center(
-                          child: AnimatedDefaultTextStyle(
-                            duration: const Duration(milliseconds: 260),
-                            style: Typo.body(
-                              13,
-                              color: i == index
-                                  ? Palette.onyx
-                                  : Palette.parchment,
-                              weight: FontWeight.w800,
-                            ),
-                            child: Text(label),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
     );
   }
 }
@@ -2804,7 +2554,7 @@ class _SummaryCard extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const CoachAvatar(size: 46, mood: CoachMood.happy),
+        const CoachAvatar(size: 72, mood: CoachMood.happy),
         const SizedBox(width: 14),
         Expanded(
           child: CoachBubble(
@@ -2813,7 +2563,7 @@ class _SummaryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'MY VERDICT',
+                  'My verdict',
                   style: Typo.label(color: Palette.goldDeep, size: 10),
                 ),
                 if (paragraph.isNotEmpty) ...[
@@ -2823,7 +2573,7 @@ class _SummaryCard extends StatelessWidget {
                 if (bullets.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'TAKE AWAY',
+                    'Take away',
                     style: Typo.label(color: Palette.goldDeep, size: 10),
                   ),
                   for (final b in bullets)

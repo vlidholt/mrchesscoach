@@ -188,8 +188,8 @@ class GameCoachChat extends StatelessWidget {
             children: [
               _Chip(
                 label: t.hasThreat
-                    ? 'MY THREAT: ${t.san ?? 'CHECK'}'
-                    : 'NO THREAT',
+                    ? 'My threat: ${t.san ?? 'check'}'
+                    : 'No threat',
                 color: color,
               ),
               const SizedBox(height: 6),
@@ -208,7 +208,7 @@ class GameCoachChat extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  _Chip(label: 'HINT ${h.level} OF 3', color: BoardArrow.idea),
+                  _Chip(label: 'Hint ${h.level} of 3', color: BoardArrow.idea),
                   const SizedBox(width: 8),
                   for (var i = 1; i <= 3; i++)
                     AnimatedContainer(

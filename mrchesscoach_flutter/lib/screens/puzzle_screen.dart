@@ -331,7 +331,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         'Let\'s find something stronger.',
         accent: drill.classification.color,
         mood: CoachMood.thoughtful,
-        chip: 'FROM YOUR GAME',
+        chip: 'From your game',
         chipColor: drill.classification.color,
       );
     });
@@ -501,14 +501,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
               : 'Good! $san is just as strong as my pick, ${result.bestSan}.',
           accent: Palette.win,
           mood: CoachMood.happy,
-          chip: milestone ? 'FIXED · $streak IN A ROW' : 'FIXED',
+          chip: milestone ? 'Fixed, $streak in a row' : 'Fixed',
           chipColor: Palette.win,
         );
         if (explanation != null) {
           _say(
             explanation,
             mood: CoachMood.happy,
-            chip: 'THE IDEA',
+            chip: 'The idea',
             chipColor: Palette.goldDeep,
           );
         }
@@ -531,7 +531,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           explanation,
           accent: BoardArrow.best,
           mood: CoachMood.surprised,
-          chip: 'THE IDEA',
+          chip: 'The idea',
           chipColor: BoardArrow.best,
         );
       }
@@ -661,7 +661,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           text,
           accent: BoardArrow.idea,
           mood: CoachMood.thoughtful,
-          chip: wrong == null ? 'WHY' : 'WHY NOT $wrong',
+          chip: wrong == null ? 'Why' : 'Why not $wrong',
           chipColor: BoardArrow.idea,
         );
       });
@@ -1645,7 +1645,7 @@ class _RatingCounter extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text('RATING', style: Typo.label(size: 9)),
+        Text('Rating', style: Typo.label(size: 9)),
         const SizedBox(width: 6),
         if (r == null)
           Text('—', style: Typo.title(22, color: Palette.muted))
