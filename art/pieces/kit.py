@@ -196,6 +196,50 @@ def tool(size, at, rot):
     return t
 
 
+def wood(name, dark, main, light, scale=1.0, rough=.42, coat=.35, along="Y", band=.5):
+    """Grain that runs along one axis of an object, different on every object."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    N, L = nt.nodes.new, nt.links.new
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value, b.inputs["Coat Weight"].default_value, b.inputs["Coat Roughness"].default_value = rough, coat, .18
+    tc, info, add, mp = N("ShaderNodeTexCoord"), N("ShaderNodeObjectInfo"), N("ShaderNodeVectorMath"), N("ShaderNodeMapping")
+    mul = N("ShaderNodeMath")
+    mul.operation, mul.inputs[1].default_value = "MULTIPLY", 37.0
+    L(info.outputs["Random"], mul.inputs[0])
+    L(tc.outputs["Object"], add.inputs[0])
+    L(mul.outputs[0], add.inputs[1])
+    L(add.outputs[0], mp.inputs[0])
+    mp.inputs["Scale"].default_value = (scale * 9, scale * .9, scale * 3) if along == "Y" else (scale * .9, scale * 9, scale * 3)
+    fine, wide = N("ShaderNodeTexNoise"), N("ShaderNodeTexNoise")
+    fine.inputs["Scale"].default_value, fine.inputs["Detail"].default_value, fine.inputs["Distortion"].default_value = 2.2, 6, .4
+    wide.inputs["Scale"].default_value, wide.inputs["Detail"].default_value, wide.inputs["Distortion"].default_value = .55, 2, .8
+    L(mp.outputs[0], fine.inputs["Vector"]); L(mp.outputs[0], wide.inputs["Vector"])
+    mix = N("ShaderNodeMix")
+    mix.inputs[0].default_value = band
+    L(fine.outputs["Fac"], mix.inputs[2]); L(wide.outputs["Fac"], mix.inputs[3])
+    r = N("ShaderNodeValToRGB")
+    r.color_ramp.elements.new(.5)
+    for e, (p, c) in zip(r.color_ramp.elements, ((.30, dark), (.5, main), (.72, light))):
+        e.position, e.color = p, lin(c)
+    L(mix.outputs[0], r.inputs["Fac"])
+    hsv = N("ShaderNodeHueSaturation")          # every tile a shade of its own
+    mr = N("ShaderNodeMapRange")
+    mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = .95, 1.05
+    L(info.outputs["Random"], mr.inputs["Value"]); L(mr.outputs["Result"], hsv.inputs["Value"]); L(r.outputs["Color"], hsv.inputs["Color"])
+    L(hsv.outputs["Color"], b.inputs["Base Color"])
+    return m
+
+
+def sun(d, power, color, angle):
+    l = bpy.data.lights.new("sun", "SUN")
+    l.energy, l.color, l.angle = power, lin(color)[:3], angle
+    o = bpy.data.objects.new("sun", l)
+    o.rotation_euler = Vector(d).to_track_quat("Z", "Y").to_euler()
+    bpy.context.scene.collection.objects.link(o)
+
+
 # ------------------------------------------------------------------ Shapes
 
 class Solid:
