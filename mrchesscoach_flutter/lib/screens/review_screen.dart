@@ -13,6 +13,7 @@ import '../widgets/ask_coach_dialog.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
+import '../widgets/sideways.dart';
 import '../widgets/game_panels.dart';
 import '../widgets/motion.dart';
 import '../widgets/move_badge.dart';
@@ -786,6 +787,30 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   /// Landscape tablets and desktops: the board, and a panel beside it.
   Widget _buildWide(BoxConstraints c) {
+    if (SidewaysLayout.fits(c)) {
+      return SidewaysLayout(
+        size: c.biggest,
+        board: _board,
+        meter: _winBar(SidewaysLayout.meterWidth),
+        children: [
+          _topBar(compact: true),
+          Expanded(
+            child: _summary
+                ? SingleChildScrollView(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _summaryContent(
+                      panels: false,
+                      gauge: 84,
+                      graphHeight: 70,
+                    ),
+                  )
+                : _coachChat(),
+          ),
+          _moveStrip(36),
+          ActionBar(height: 58, items: _actions(wide: false)),
+        ],
+      );
+    }
     final side = (c.maxWidth * 0.34).clamp(350.0, 520.0);
     const barWidth = 18.0;
     const topBar = 64.0;

@@ -15,6 +15,7 @@ import '../widgets/buttons.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
+import '../widgets/sideways.dart';
 import '../widgets/game_panels.dart' show ActionBar, ActionItem;
 import '../widgets/lettering.dart';
 import '../widgets/motion.dart';
@@ -1014,6 +1015,20 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
   /// Landscape tablets and desktops: the board, and a panel beside it.
   Widget _buildWide(BoxConstraints c) {
+    if (SidewaysLayout.fits(c)) {
+      return SidewaysLayout(
+        size: c.biggest,
+        board: _board,
+        children: [
+          _topBar(compact: true, flame: !_forStars),
+          _goal(height: 54),
+          const SizedBox(height: 4),
+          Expanded(child: _coachChat()),
+          if (!_forStars) _infoStrip(height: 34),
+          _bottomBar(60),
+        ],
+      );
+    }
     final side = (c.maxWidth * 0.3).clamp(340.0, 440.0);
     const topBar = 64.0;
     final boardSize = min(
@@ -1324,7 +1339,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           Flexible(
             child: GameButton.play(
               label: label,
-              width: 250,
+              width: 420,
               height: height * 0.92,
               onPressed: act,
             ),
@@ -1622,9 +1637,9 @@ class _InkChip extends StatelessWidget {
       child: Text(
         label,
         style: Typo.label(
-          size: 9.5,
+          size: 10.5,
           color: Color.lerp(color, Palette.ink, 0.4)!,
-        ).copyWith(letterSpacing: 1.6),
+        ),
       ),
     );
   }

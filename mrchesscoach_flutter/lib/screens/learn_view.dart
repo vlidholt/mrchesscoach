@@ -10,7 +10,6 @@ import '../widgets/art.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
-import '../widgets/lettering.dart';
 import '../widgets/motion.dart';
 import 'game_screen.dart';
 import 'opening_screen.dart';
@@ -317,7 +316,7 @@ class PositionTile extends StatelessWidget {
       label: name,
       onPressed: onPressed,
       builder: (context, pressed) => SizedBox(
-        height: board + 84,
+        height: board + 102,
         child: Stack(
           clipBehavior: Clip.none,
           fit: StackFit.expand,
@@ -341,13 +340,21 @@ class PositionTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 9),
+                  const SizedBox(height: 7),
                   SizedBox(
-                    width: board,
-                    height: 20,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Label(name, size: 17),
+                    width: board + 10,
+                    height: 38,
+                    child: Center(
+                      child: Text(
+                        name,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: Typo.plain(
+                          16.5,
+                          color: Palette.paper,
+                        ).copyWith(height: 1.12),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 7),

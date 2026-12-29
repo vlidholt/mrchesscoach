@@ -446,22 +446,32 @@ class CoachBubble extends StatelessWidget {
     required this.child,
     this.accent = Palette.gold,
     this.tail = true,
+    this.above = false,
     this.padding = const EdgeInsets.fromLTRB(14, 11, 14, 12),
   });
 
   final Widget child;
   final Color accent;
   final bool tail;
+
+  /// Whether the bubble is over his head, with its tail below, instead of
+  /// beside his mouth.
+  final bool above;
   final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
+    final line = Color.lerp(
+      Palette.gold,
+      accent,
+      0.7,
+    )!.withValues(alpha: 0.8);
     final bubble = Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(tail ? 5 : 16),
+          topLeft: Radius.circular(tail && !above ? 5 : 16),
           topRight: const Radius.circular(16),
           bottomLeft: const Radius.circular(16),
           bottomRight: const Radius.circular(16),
@@ -472,7 +482,7 @@ class CoachBubble extends StatelessWidget {
           colors: [Palette.paper, Palette.paperShade],
         ),
         border: Border.all(
-          color: Color.lerp(Palette.gold, accent, 0.7)!.withValues(alpha: 0.8),
+          color: line,
           width: 1.2,
         ),
         boxShadow: [
@@ -495,25 +505,42 @@ class CoachBubble extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         bubble,
-        Positioned(
-          left: -7,
-          top: 9,
-          child: CustomPaint(
-            size: const Size(9, 12),
-            painter: _TailPainter(
-              Color.lerp(Palette.gold, accent, 0.7)!.withValues(alpha: 0.8),
+        if (above)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: -9,
+            height: 11,
+            child: Align(
+              alignment: const Alignment(-0.1, 0),
+              child: RotatedBox(
+                quarterTurns: 3,
+                child: CustomPaint(
+                  size: const Size(11, 16),
+                  painter: _TailPainter(line, below: true),
+                ),
+              ),
+            ),
+          )
+        else
+          Positioned(
+            left: -7,
+            top: 9,
+            child: CustomPaint(
+              size: const Size(9, 12),
+              painter: _TailPainter(line),
             ),
           ),
-        ),
       ],
     );
   }
 }
 
 class _TailPainter extends CustomPainter {
-  _TailPainter(this.border);
+  _TailPainter(this.border, {this.below = false});
 
   final Color border;
+  final bool below;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -522,7 +549,10 @@ class _TailPainter extends CustomPainter {
       ..lineTo(0, size.height * 0.35)
       ..lineTo(size.width + 1, size.height)
       ..close();
-    canvas.drawPath(path, Paint()..color = Palette.paper);
+    canvas.drawPath(
+      path,
+      Paint()..color = below ? Palette.paperShade : Palette.paper,
+    );
     canvas.drawPath(
       Path()
         ..moveTo(size.width, 0)
@@ -648,16 +678,20 @@ class _CoachChatState extends State<CoachChat> {
         final height = c.maxHeight.isFinite ? c.maxHeight : size;
         final face = height - size * 0.58 + widget.sink;
         final beside = (face / height * 2 - 1).clamp(-1.0, 1.0);
+        // In a tall panel he is larger, and speaks above his head.
+        final above =
+            c.maxHeight.isFinite && height > max(300, c.maxWidth * 0.95);
+        final bust = above ? min(c.maxWidth * 0.92, height * 0.58) : size;
         return Stack(
           clipBehavior: Clip.none,
           children: [
             Positioned(
-              left: -size * 0.1,
+              left: above ? (c.maxWidth - bust) / 2 : -size * 0.1,
               bottom: -widget.sink,
-              width: size,
-              height: size,
+              width: bust,
+              height: bust,
               child: CoachBust(
-                size: size,
+                size: bust,
                 mood: widget.mood,
                 accent: widget.accent,
                 bright: widget.speaking,
@@ -665,8 +699,15 @@ class _CoachChatState extends State<CoachChat> {
               ),
             ),
             Padding(
-              padding: EdgeInsets.only(left: size * 0.79),
-              child: Align(alignment: Alignment(0, beside), child: _words()),
+              padding: above
+                  ? EdgeInsets.only(bottom: bust * 0.97)
+                  : EdgeInsets.only(left: size * 0.79),
+              child: Align(
+                alignment: above
+                    ? Alignment.bottomCenter
+                    : Alignment(0, beside),
+                child: _words(above: above),
+              ),
             ),
           ],
         );
@@ -682,7 +723,7 @@ class _CoachChatState extends State<CoachChat> {
     );
   }
 
-  Widget _words() => ShaderMask(
+  Widget _words({bool above = false}) => ShaderMask(
     blendMode: BlendMode.dstIn,
     shaderCallback: (rect) => const LinearGradient(
       begin: Alignment.topCenter,
@@ -692,7 +733,7 @@ class _CoachChatState extends State<CoachChat> {
     ).createShader(rect),
     child: SingleChildScrollView(
       controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(8, 6, 4, 10),
+      padding: EdgeInsets.fromLTRB(8, 6, above ? 8 : 4, 12),
       child: AnimatedSize(
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
@@ -710,7 +751,8 @@ class _CoachChatState extends State<CoachChat> {
                     : ValueKey('$i-${line.id}'),
                 child: CoachBubble(
                   accent: line.accent,
-                  tail: i == 0,
+                  tail: above ? line == widget.lines.last : i == 0,
+                  above: above,
                   child: line.child,
                 ),
               ),

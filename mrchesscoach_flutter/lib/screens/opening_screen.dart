@@ -17,6 +17,7 @@ import '../widgets/lettering.dart';
 import '../widgets/result_card.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
+import '../widgets/sideways.dart';
 import '../widgets/game_panels.dart';
 import '../widgets/move_badge.dart';
 import 'game_screen.dart';
@@ -843,6 +844,19 @@ class _OpeningScreenState extends State<OpeningScreen> {
 
   /// Landscape tablets and desktops: the board, and a panel beside it.
   Widget _buildWide(BoxConstraints c) {
+    if (SidewaysLayout.fits(c)) {
+      return SidewaysLayout(
+        size: c.biggest,
+        board: _board,
+        children: [
+          _topBar(compact: true),
+          Expanded(child: _chat()),
+          SizedBox(height: 12, child: Center(child: _progress())),
+          _strip(36),
+          _bottomBar(58),
+        ],
+      );
+    }
     final side = (c.maxWidth * 0.34).clamp(350.0, 540.0);
     const topBar = 64.0;
     final boardSize = min(
