@@ -1,41 +1,62 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/material.dart' hide Matrix4;
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_scene/scene.dart'
+    show ReducedMotionPolicy, SceneRenderMode, SceneView, SceneViewController;
 import 'package:mrchesscoach_client/mrchesscoach_client.dart' show MoveClass;
+import 'package:vector_math/vector_math.dart' show Vector3;
 
+import '../audio/sfx.dart';
+import '../board/geometry.dart';
+import '../board/marks.dart';
+import '../board/stage.dart';
 import '../game/chess_model.dart';
+import '../settings.dart';
 import '../theme.dart';
 import 'fx.dart';
 import 'move_badge.dart';
 
-/// The asset for [piece], e.g. `assets/images/pieces/wn.png`.
+/// The picture of a piece, for the 2D board and for lists.
 String pieceAsset(Side color, Role role) =>
-    'assets/images/pieces/${color == Side.white ? 'w' : 'b'}${role.letter}.png';
+    'assets/images/pieces/${color == Side.white ? 'w' : 'b'}${role.letter}.webp';
+
+const _boardAsset = 'assets/images/board.webp';
 
 /// Every piece and board image, for precaching.
 Iterable<String> get allBoardAssets => [
-  'assets/images/board.png',
+  _boardAsset,
   for (final side in Side.values)
     for (final role in Role.values) pieceAsset(side, role),
 ];
 
-/// Where the 8x8 grid sits inside `board.png`, as fractions of its size.
-const _gridLeft = 0.0618;
-const _gridTop = 0.0599;
-const _gridRight = 0.9382;
-const _gridBottom = 0.9401;
-
 const _slide = Duration(milliseconds: 280);
+
+/// Boards smaller than this are pictures of a position, not for playing on.
+/// They are always flat.
+const _smallest3d = 260.0;
+
+/// Whether a board [size] wide is shown in 3D.
+bool isBoard3d(double size) =>
+    Settings.instance.board3d &&
+    size >= _smallest3d &&
+    BoardModels.ready != null;
+
+BoardGeometry _geometryOf(double size, Side orientation) => isBoard3d(size)
+    ? SpatialGeometry(size, orientation)
+    : FlatGeometry(size, orientation);
 
 /// The centre of [square] on a [ChessBoardView] [size] pixels wide, seen
 /// from [orientation]. For effects fired from outside the board.
 Offset boardSquareCenter(Square square, double size, Side orientation) =>
-    _Geometry(size, orientation).center(square);
+    _geometryOf(size, orientation).center(square);
 
 /// The width of one square on a [ChessBoardView] [size] pixels wide.
-double boardSquareSize(double size) => _Geometry(size, Side.white).square;
+double boardSquareSize(double size) => size * (1 - 2 * FlatGeometry.edge) / 8;
 
 /// An arrow drawn on the board, e.g. a hint or a threat.
 class BoardArrow {
@@ -58,7 +79,8 @@ class BoardArrow {
   static const idea = Color(0xFF6FA8DC);
 }
 
-/// An interactive chessboard drawn with the glossy board and piece images.
+/// An interactive chessboard, in 3D or seen from straight above, as the
+/// player likes it.
 class ChessBoardView extends StatefulWidget {
   const ChessBoardView({
     super.key,
@@ -72,6 +94,7 @@ class ChessBoardView extends StatefulWidget {
     this.markedSquare,
     this.badge,
     this.effects = true,
+    this.mated = false,
   });
 
   final BoardState position;
@@ -88,6 +111,9 @@ class ChessBoardView extends StatefulWidget {
 
   /// Whether the side to move is in check.
   final bool inCheck;
+
+  /// Whether that check ends the game. The king falls.
+  final bool mated;
 
   /// Arrows to draw, e.g. a hint, the best move or a threat.
   final List<BoardArrow> arrows;
@@ -106,7 +132,8 @@ class ChessBoardView extends StatefulWidget {
   State<ChessBoardView> createState() => _ChessBoardViewState();
 }
 
-class _ChessBoardViewState extends State<ChessBoardView> {
+class _ChessBoardViewState extends State<ChessBoardView>
+    with SingleTickerProviderStateMixin {
   var _sprites = <_Sprite>[];
   final _ghosts = <_Sprite>[];
   int _nextId = 0;
@@ -127,11 +154,52 @@ class _ChessBoardViewState extends State<ChessBoardView> {
   int _nextTrail = 0;
 
   /// The current board geometry, for effects fired outside of build.
-  _Geometry? _geometry;
+  BoardGeometry? _geometry;
+
+  /// The 3D board, while it is shown.
+  BoardStage? _stage;
+  final _view = SceneViewController();
+  late final Ticker _ticker = createTicker(_tick);
+  Duration _last = Duration.zero;
+
+  void _tick(Duration now) {
+    final dt = (now - _last).inMicroseconds / 1e6;
+    _last = now;
+    final stage = _stage;
+    final moves = stage != null && stage.tick(dt.clamp(0, 0.05));
+    _view.requestFrame();
+    if (!moves) _ticker.stop();
+  }
+
+  /// Lets the 3D board move until everything is where it belongs.
+  void _wake() {
+    if (_ticker.isActive || _stage == null) return;
+    _last = Duration.zero;
+    _ticker.start();
+  }
+
+  void _onSettings() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    Settings.instance.removeListener(_onSettings);
+    _ticker.dispose();
+    _stage?.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    Settings.instance.addListener(_onSettings);
+    if (Settings.instance.board3d && BoardModels.ready == null) {
+      BoardModels.load().then(
+        (_) => _onSettings(),
+        onError: (Object error) => debugPrint('No 3D board: $error'),
+      );
+    }
     _sprites = [
       for (final MapEntry(key: square, value: piece)
           in widget.position.pieces.entries)
@@ -157,7 +225,9 @@ class _ChessBoardViewState extends State<ChessBoardView> {
         final king = widget.position.kingOf(widget.position.turn);
         if (king != null) {
           _later(_slide, () {
-            if (widget.inCheck && widget.effects) _checkFx(king);
+            if (!widget.inCheck || !widget.effects) return;
+            Sfx.instance.play('bell');
+            _checkFx(king);
           });
         }
       }
@@ -232,15 +302,26 @@ class _ChessBoardViewState extends State<ChessBoardView> {
         );
       }
       for (final ghost in remaining) {
-        _later(_slide * 0.8, () => _captureFx(ghost.square, ghost.piece));
+        final from = moves.firstOrNull?.$1;
+        final at = _instantSquares.isEmpty ? _slide * 0.75 : Duration.zero;
+        _later(at, () => _captureFx(ghost.square, ghost.piece, from: from));
+      }
+      if (moves.isNotEmpty) {
+        final capture = remaining.isNotEmpty;
+        _later(
+          _instantSquares.isEmpty ? _slide * 0.85 : Duration.zero,
+          () => Sfx.instance.place(capture: capture),
+        );
       }
     }
+    final byHand = _instantSquares.isNotEmpty;
     _instantSquares.clear();
 
     // Whatever is left was captured.
     for (final ghost in remaining) {
+      if (byHand) continue;
       _ghosts.add(ghost);
-      Timer(_slide + const Duration(milliseconds: 120), () {
+      Timer(_stage != null ? _slide * 0.75 : _slide * 1.4, () {
         if (mounted) setState(() => _ghosts.remove(ghost));
       });
     }
@@ -286,23 +367,49 @@ class _ChessBoardViewState extends State<ChessBoardView> {
       aspectRatio: 1,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final g = _Geometry(constraints.maxWidth, widget.orientation);
-          _geometry = g;
-          return _buildBoard(g);
+          final size = constraints.maxWidth;
+          final turned = _geometry?.orientation != widget.orientation;
+          final g = _geometry =
+              _geometry?.size == size &&
+                  !turned &&
+                  (_geometry is SpatialGeometry) == isBoard3d(size)
+              ? _geometry!
+              : _geometryOf(size, widget.orientation);
+          return _buildBoard(g, turned: turned);
         },
       ),
     );
   }
 
-  Widget _buildBoard(_Geometry g) {
+  Widget _buildBoard(BoardGeometry g, {required bool turned}) {
     final interactive = widget.legalMoves.isNotEmpty;
-    final focus = _drag?.from ?? _selected;
-    final targets = focus == null
-        ? const <Square>{}
-        : widget.legalMoves[focus] ?? const {};
-    final checkedKing = widget.inCheck
-        ? widget.position.kingOf(widget.position.turn)
-        : null;
+    final marks = _marks(g);
+    final Widget board;
+    switch (g) {
+      case SpatialGeometry():
+        _setStage(g, marks, turned: turned);
+        board = Positioned.fill(
+          key: const ValueKey('spatial'),
+          child: SceneView(
+            _stage!.scene,
+            camera: _stage!.camera,
+            controller: _view,
+            renderMode: SceneRenderMode.onDemand,
+            settleFrames: 3,
+            reducedMotion: ReducedMotionPolicy.ignore,
+            pixelRatio: MediaQuery.devicePixelRatioOf(context),
+          ),
+        );
+      case FlatGeometry():
+        _stage?.dispose();
+        _stage = null;
+        board = Positioned.fill(
+          key: const ValueKey('flat'),
+          child: _flatBoard(g, marks),
+        );
+      default:
+        throw StateError('Unknown geometry');
+    }
 
     return MouseRegion(
       cursor: interactive ? SystemMouseCursors.click : SystemMouseCursors.basic,
@@ -310,11 +417,9 @@ class _ChessBoardViewState extends State<ChessBoardView> {
       // piece selects it, and the release decides between tap and drop.
       child: Listener(
         behavior: HitTestBehavior.opaque,
-        onPointerDown: interactive
-            ? (e) => _pointerDown(g, e.localPosition)
-            : null,
+        onPointerDown: interactive ? (e) => _pointerDown(g, e) : null,
         onPointerMove: interactive
-            ? (e) => _pointerMove(e.localPosition)
+            ? (e) => _pointerMove(g, e.localPosition)
             : null,
         onPointerUp: interactive ? (e) => _pointerUp(g, e.localPosition) : null,
         onPointerCancel: (_) => setState(() {
@@ -324,70 +429,19 @@ class _ChessBoardViewState extends State<ChessBoardView> {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            // Shadow cast by the board onto the table.
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(g.size * 0.03),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.75),
-                      blurRadius: g.size * 0.08,
-                      offset: Offset(0, g.size * 0.035),
-                    ),
-                    BoxShadow(
-                      color: Palette.gold.withValues(alpha: 0.10),
-                      blurRadius: g.size * 0.12,
-                      spreadRadius: -g.size * 0.02,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Positioned.fill(
-              child: Image.asset(
-                'assets/images/board.png',
-                fit: BoxFit.fill,
-                filterQuality: FilterQuality.medium,
-              ),
-            ),
-            if (widget.lastMove case final m?) ...[
-              _tint(g, m.from, Palette.gold.withValues(alpha: 0.30)),
-              _tint(g, m.to, Palette.gold.withValues(alpha: 0.42)),
-            ],
-            if (focus != null)
-              _tint(g, focus, Palette.gold.withValues(alpha: 0.55), glow: true),
-            if (checkedKing != null) _checkGlow(g, checkedKing),
-            ..._coordinates(g),
-            for (final trail in _trails) _trail(g, trail),
-            for (final t in targets)
-              _target(g, t, widget.position.pieceAt(t) != null),
-            for (final ghost in _ghosts) _ghost(g, ghost),
-            for (final s in _sprites) _piece(g, s),
-            if (widget.markedSquare case final m?) _marker(g, m),
-            for (final h in widget.arrows)
+            board,
+            // Too small to read on preview boards.
+            if (g.size >= 180)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: TweenAnimationBuilder<double>(
-                    key: ValueKey(h.key),
-                    tween: Tween(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 450),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, t, _) => CustomPaint(
-                      painter: _ArrowPainter(
-                        g.center(h.from),
-                        g.center(h.to),
-                        g.square,
-                        t,
-                        h.color,
-                      ),
-                    ),
+                  child: RepaintBoundary(
+                    child: CustomPaint(painter: _CoordinatesPainter(g)),
                   ),
                 ),
               ),
+            for (final trail in _trails) _trail(g, trail),
             if (widget.badge case (final square, final cls))
               _badge(g, square, cls),
-            if (_drag case final d?) _dragged(g, d),
             if (_promotion case final p?) _promotionPicker(g, p.to),
           ],
         ),
@@ -395,22 +449,182 @@ class _ChessBoardViewState extends State<ChessBoardView> {
     );
   }
 
-  Widget _marker(_Geometry g, Square square) {
-    return Positioned.fromRect(
-      rect: g.rect(square),
-      child: IgnorePointer(
-        child: _PulsingRing(size: g.square),
-      ),
+  /// What lies on the squares.
+  Set<(Mark, Square)> _marks(BoardGeometry g) {
+    final focus = _drag?.from ?? _selected;
+    final targets = focus == null
+        ? const <Square>{}
+        : widget.legalMoves[focus] ?? const {};
+    final aim = _drag == null ? null : _aim(g, _drag!.pointer);
+    return {
+      if (widget.lastMove case final m?) ...{
+        (Mark.from, m.from),
+        (Mark.to, m.to),
+      },
+      if (widget.inCheck)
+        if (widget.position.kingOf(widget.position.turn) case final king?)
+          (Mark.check, king),
+      if (widget.markedSquare case final square?) (Mark.idea, square),
+      if (focus != null) (Mark.focus, focus),
+      if (aim != null && targets.contains(aim)) (Mark.aim, aim),
+      for (final t in targets)
+        (
+          widget.position.pieceAt(t) == null ? Mark.free : Mark.capture,
+          t,
+        ),
+    };
+  }
+
+  /// Tells the 3D board what to show.
+  void _setStage(
+    SpatialGeometry g,
+    Set<(Mark, Square)> marks, {
+    required bool turned,
+  }) {
+    final fresh = _stage == null;
+    final stage = _stage ??= BoardStage(BoardModels.ready!);
+    stage.camera.geometry = g;
+    final king = widget.mated
+        ? widget.position.kingOf(widget.position.turn)
+        : null;
+    final drag = _drag;
+    stage
+      ..place(
+        {
+          for (final s in [..._sprites, ..._ghosts]) s.id: (s.piece, s.square),
+        },
+        jump: _instant,
+        turned: turned || fresh,
+        seconds: _slide.inMilliseconds / 1000,
+      )
+      ..mark(marks)
+      ..point({
+        for (final a in widget.arrows) a.key: (a.from, a.to, a.color),
+      })
+      ..topple(_idAt(king))
+      ..picked = _idAt(_selected)
+      ..hold(_idAt(drag?.from), drag == null ? null : _grip(g, drag));
+    _wake();
+  }
+
+  int? _idAt(Square? square) => square == null
+      ? null
+      : _sprites.where((s) => s.square == square).firstOrNull?.id;
+
+  /// Where the foot of a piece in hand is. It follows the pointer from
+  /// wherever the piece was grabbed, be it by the head.
+  Vector3 _foot(SpatialGeometry g, _Drag d) =>
+      g.at(g.center(d.from) + d.pointer - d.start);
+
+  /// Where a piece in hand is shown. A finger hides more than an arrow does,
+  /// so it is held higher.
+  Vector3 _grip(SpatialGeometry g, _Drag d) {
+    final p = _foot(g, d);
+    return Vector3(
+      p.x.clamp(-4.3, 4.3),
+      d.byTouch ? 0.75 : 0.3,
+      p.z.clamp(-4.3, 4.3),
     );
   }
 
-  Widget _badge(_Geometry g, Square square, MoveClass cls) {
-    final r = g.rect(square);
-    final size = max(16.0, g.square * 0.38);
+  /// The square that the piece in hand would drop on.
+  Square? _aim(BoardGeometry g, Offset pointer) {
+    final drag = _drag;
+    if (g is! SpatialGeometry || drag == null) return g.squareAt(pointer);
+    final p = _foot(g, drag);
+    if (p.x.abs() >= 4 || p.z.abs() >= 4) return null;
+    return g.squareOfGrid((p.x + 4).floor(), (p.z + 4).floor());
+  }
+
+  Widget _flatBoard(FlatGeometry g, Set<(Mark, Square)> marks) {
+    final fallen = widget.mated
+        ? widget.position.kingOf(widget.position.turn)
+        : null;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // The shadow of the board on the table.
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(g.size * 0.012),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xBF000000),
+                  blurRadius: g.size * 0.07,
+                  offset: Offset(0, g.size * 0.03),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: Image.asset(
+            _boardAsset,
+            fit: BoxFit.fill,
+            // The picture is large; small boards must not hold all of it.
+            cacheWidth: g.size < 280 ? 512 : null,
+            filterQuality: FilterQuality.medium,
+          ),
+        ),
+        for (final (kind, square) in marks)
+          Positioned.fromRect(
+            key: ValueKey('$kind-${square.name}'),
+            rect: g.rect(square),
+            child: IgnorePointer(child: _FlatMark(kind)),
+          ),
+        for (final ghost in _ghosts) _ghost(g, ghost),
+        for (final s in _sprites) _piece(g, s, fallen: s.square == fallen),
+        for (final h in widget.arrows)
+          Positioned.fill(
+            key: ValueKey(h.key),
+            child: IgnorePointer(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 380),
+                curve: Curves.easeOutCubic,
+                builder: (context, t, _) => CustomPaint(
+                  painter: _ArrowPainter(
+                    g.center(h.from),
+                    g.center(h.to),
+                    g.square,
+                    t,
+                    h.color,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (_drag case final d?) _dragged(g, d),
+      ],
+    );
+  }
+
+  Widget _badge(BoardGeometry g, Square square, MoveClass cls) {
+    final wide = g.widthOf(square);
+    final size = max(18.0, wide * 0.42);
+    // At the top right of the square, or of the piece that stands on it.
+    final at = switch (g) {
+      SpatialGeometry() =>
+        g.project(
+              g.worldOf(square) +
+                  Vector3(
+                    0.34,
+                    SpatialGeometry.heights[widget.position
+                                .pieceAt(square)
+                                ?.role ??
+                            Role.pawn]! *
+                        0.9,
+                    0,
+                  ),
+            ) -
+            Offset(size * 0.2, size * 0.6),
+      _ => g.rect(square).topRight - Offset(size * 0.72, size * 0.28),
+    };
     return Positioned(
       key: ValueKey('badge-${square.name}-${cls.name}'),
-      left: r.right - size * 0.72,
-      top: r.top - size * 0.28,
+      left: at.dx,
+      top: at.dy,
       width: size,
       height: size,
       child: IgnorePointer(
@@ -426,9 +640,24 @@ class _ChessBoardViewState extends State<ChessBoardView> {
     );
   }
 
-  void _pointerDown(_Geometry g, Offset local) {
+  /// The square the player means with [point]: that of the piece they touch,
+  /// or the one on the board behind its head.
+  Square? _meant(BoardGeometry g, Offset point) {
+    final ground = g.squareAt(point);
+    if (g is! SpatialGeometry) return ground;
+    final piece = g.pieceAt(point, widget.position.pieces);
+    if (piece == null || piece == ground) return ground;
+    final targets = widget.legalMoves[_selected] ?? const <Square>{};
+    if (targets.contains(piece)) return piece;
+    if (ground != null && targets.contains(ground)) return ground;
+    if (widget.legalMoves.containsKey(piece)) return piece;
+    return ground;
+  }
+
+  void _pointerDown(BoardGeometry g, PointerDownEvent event) {
     if (_promotion != null) return;
-    final square = g.squareAt(local);
+    final local = event.localPosition;
+    final square = _meant(g, local);
     final selected = _selected;
     if (square == null) {
       setState(() => _selected = null);
@@ -441,145 +670,54 @@ class _ChessBoardViewState extends State<ChessBoardView> {
       return;
     }
     if (widget.legalMoves.containsKey(square)) {
+      if (selected != square) Sfx.instance.play('pick');
       setState(() {
         _selected = square;
-        _press = _Press(square, local, wasSelected: selected == square);
+        _press = _Press(
+          square,
+          local,
+          wasSelected: selected == square,
+          byTouch: event.kind == PointerDeviceKind.touch,
+        );
       });
     } else {
       setState(() => _selected = null);
     }
   }
 
-  void _pointerMove(Offset local) {
+  void _pointerMove(BoardGeometry g, Offset local) {
     final press = _press;
     if (press == null) return;
     if (_drag == null && (local - press.start).distance < 6) return;
     final piece = widget.position.pieceAt(press.square);
     if (piece == null) return;
-    setState(() => _drag = _Drag(press.square, piece, local));
+    setState(
+      () => _drag = _Drag(
+        press.square,
+        piece,
+        local,
+        start: press.start,
+        byTouch: press.byTouch,
+      ),
+    );
   }
 
-  void _pointerUp(_Geometry g, Offset local) {
+  void _pointerUp(BoardGeometry g, Offset local) {
     final press = _press;
     final dragged = _drag != null;
+    final target = dragged ? _aim(g, local) : null;
     setState(() {
       _press = null;
       _drag = null;
     });
     if (press == null) return;
-    final target = g.squareAt(local);
     if (target != null &&
         target != press.square &&
         (widget.legalMoves[press.square]?.contains(target) ?? false)) {
-      _attempt(press.square, target, dropped: dragged);
+      _attempt(press.square, target, dropped: true);
     } else if (!dragged && press.wasSelected) {
       // A second click on the selected piece puts it back down.
       setState(() => _selected = null);
-    }
-  }
-
-  Widget _tint(_Geometry g, Square square, Color color, {bool glow = false}) {
-    final r = g.rect(square).deflate(g.square * 0.035);
-    return Positioned.fromRect(
-      rect: r,
-      child: IgnorePointer(
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(g.square * 0.06),
-            border: glow
-                ? Border.all(
-                    color: Palette.gold,
-                    width: max(1.5, g.square * 0.03),
-                  )
-                : null,
-            boxShadow: glow
-                ? [
-                    BoxShadow(
-                      color: Palette.goldGlow,
-                      blurRadius: g.square * 0.3,
-                    ),
-                  ]
-                : null,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _checkGlow(_Geometry g, Square king) {
-    return Positioned.fromRect(
-      rect: g.rect(king),
-      child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              colors: [
-                const Color(0xFFFF5A3C).withValues(alpha: 0.95),
-                const Color(0xFFE0391E).withValues(alpha: 0.45),
-                Colors.transparent,
-              ],
-              stops: const [0, 0.45, 1],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Files and ranks, written on the frame so they follow the orientation.
-  Iterable<Widget> _coordinates(_Geometry g) sync* {
-    // Too small to read on preview boards.
-    if (g.size < 180) return;
-    final fontSize = max(8.0, g.size * 0.033);
-    final style =
-        Typo.body(
-          fontSize,
-          weight: FontWeight.w800,
-          color: const Color(0xFFF1DFB8),
-        ).copyWith(
-          height: 1,
-          shadows: [
-            Shadow(
-              color: Colors.black.withValues(alpha: 0.7),
-              offset: const Offset(0, 1),
-              blurRadius: 2,
-            ),
-          ],
-        );
-    final frameBottom = Rect.fromLTRB(
-      g.grid.left,
-      g.grid.bottom,
-      g.grid.right,
-      g.size,
-    );
-    final frameLeft = Rect.fromLTRB(0, g.grid.top, g.grid.left, g.grid.bottom);
-    for (var i = 0; i < 8; i++) {
-      final file = g.squareAtGrid(i, 7);
-      final rank = g.squareAtGrid(0, i);
-      yield Positioned.fromRect(
-        rect: Rect.fromLTWH(
-          frameBottom.left + i * g.square,
-          frameBottom.top,
-          g.square,
-          frameBottom.height * 0.92,
-        ),
-        child: IgnorePointer(
-          child: Center(child: Text(file.fileName, style: style)),
-        ),
-      );
-      yield Positioned.fromRect(
-        rect: Rect.fromLTWH(
-          frameLeft.left + frameLeft.width * 0.08,
-          frameLeft.top + i * g.square,
-          frameLeft.width * 0.92,
-          g.square,
-        ),
-        child: IgnorePointer(
-          child: Center(child: Text(rank.rankName, style: style)),
-        ),
-      );
     }
   }
 
@@ -599,7 +737,11 @@ class _ChessBoardViewState extends State<ChessBoardView> {
   ) {
     final g = _geometry;
     if (g == null) return;
-    context.fx(g.center(square), (s, at) => f(s, at, g.square));
+    // The middle of the piece rather than its foot.
+    final middle = g is SpatialGeometry
+        ? g.project(g.worldOf(square) + Vector3(0, 0.3, 0))
+        : g.center(square);
+    context.fx(middle, (s, at) => f(s, at, g.widthOf(square)));
   }
 
   void _moveFx(
@@ -641,13 +783,25 @@ class _ChessBoardViewState extends State<ChessBoardView> {
     });
   }
 
-  void _captureFx(Square square, Piece piece) {
+  void _captureFx(Square square, Piece piece, {Square? from}) {
+    final g = _geometry;
+    final stage = _stage;
+    if (stage != null && g is SpatialGeometry) {
+      // The splinters fly on the way the capturing piece came.
+      var push = (0.0, 0.0);
+      if (from != null) {
+        final way = (g.worldOf(square) - g.worldOf(from))..normalize();
+        push = (way.x, way.z);
+      }
+      stage.shatter(square, piece.color, push: push);
+      _wake();
+    }
     final color = piece.color == Side.white
         ? const Color(0xFFF4F1EA)
         : const Color(0xFF3A3A40);
     _fxAt(square, (s, at, sq) {
+      if (stage == null) s.fx.shatter(at, color, size: sq, count: 16);
       s.fx
-        ..shatter(at, color, size: sq, count: 16)
         ..sparks(
           at,
           Palette.gold,
@@ -778,7 +932,7 @@ class _ChessBoardViewState extends State<ChessBoardView> {
     });
   }
 
-  Widget _trail(_Geometry g, _Trail trail) {
+  Widget _trail(BoardGeometry g, _Trail trail) {
     return Positioned.fill(
       key: ValueKey('trail-${trail.id}'),
       child: IgnorePointer(
@@ -789,7 +943,7 @@ class _ChessBoardViewState extends State<ChessBoardView> {
             painter: _TrailPainter(
               g.center(trail.from),
               g.center(trail.to),
-              g.square,
+              g.widthOf(trail.to),
               t,
               _slide.inMilliseconds / (_slide.inMilliseconds + 400),
               trail.color,
@@ -800,58 +954,7 @@ class _ChessBoardViewState extends State<ChessBoardView> {
     );
   }
 
-  Widget _target(_Geometry g, Square square, bool capture) {
-    final r = g.rect(square);
-    return Positioned.fromRect(
-      rect: r,
-      child: IgnorePointer(
-        child: Center(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.4, end: 1),
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutBack,
-            builder: (context, t, child) =>
-                Transform.scale(scale: t, child: child),
-            child: capture
-                ? Container(
-                    width: g.square * 0.9,
-                    height: g.square * 0.9,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Palette.gold.withValues(alpha: 0.85),
-                        width: g.square * 0.07,
-                      ),
-                    ),
-                  )
-                : Container(
-                    width: g.square * 0.28,
-                    height: g.square * 0.28,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const RadialGradient(
-                        colors: [
-                          Color(0xFFF6DDA0),
-                          Palette.gold,
-                          Color(0xFF8E6C30),
-                        ],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.45),
-                          blurRadius: 4,
-                          offset: const Offset(0, 1.5),
-                        ),
-                      ],
-                    ),
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _piece(_Geometry g, _Sprite s) {
+  Widget _piece(FlatGeometry g, _Sprite s, {bool fallen = false}) {
     final dragging = _drag?.from == s.square;
     return AnimatedPositioned.fromRect(
       key: ValueKey(s.id),
@@ -862,13 +965,21 @@ class _ChessBoardViewState extends State<ChessBoardView> {
         child: AnimatedOpacity(
           opacity: dragging ? 0.3 : 1,
           duration: const Duration(milliseconds: 120),
-          child: _PieceImage(piece: s.piece, size: g.square),
+          child: AnimatedRotation(
+            turns: fallen ? 0.25 : 0,
+            alignment: const Alignment(0, 0.4),
+            duration: fallen
+                ? const Duration(milliseconds: 700)
+                : Duration.zero,
+            curve: Curves.bounceOut,
+            child: _PieceImage(piece: s.piece, size: g.square),
+          ),
         ),
       ),
     );
   }
 
-  Widget _ghost(_Geometry g, _Sprite s) {
+  Widget _ghost(FlatGeometry g, _Sprite s) {
     return Positioned.fromRect(
       key: ValueKey('ghost-${s.id}'),
       rect: g.rect(s.square),
@@ -887,11 +998,11 @@ class _ChessBoardViewState extends State<ChessBoardView> {
     );
   }
 
-  Widget _dragged(_Geometry g, _Drag d) {
+  Widget _dragged(FlatGeometry g, _Drag d) {
     final size = g.square * 1.3;
     return Positioned(
       left: d.pointer.dx - size / 2,
-      top: d.pointer.dy - size * 0.62,
+      top: d.pointer.dy - size * (d.byTouch ? 0.85 : 0.6),
       width: size,
       height: size,
       child: IgnorePointer(
@@ -916,10 +1027,15 @@ class _ChessBoardViewState extends State<ChessBoardView> {
     );
   }
 
-  Widget _promotionPicker(_Geometry g, Square to) {
+  Widget _promotionPicker(BoardGeometry g, Square to) {
     final color = widget.position.turn;
     final roles = [Role.queen, Role.knight, Role.rook, Role.bishop];
-    final topRect = g.rect(to);
+    final wide = max(g.widthOf(to), 54.0);
+    final topRect = Rect.fromCenter(
+      center: g.center(to),
+      width: wide,
+      height: wide,
+    );
     // The picker grows from the promotion square towards the centre.
     final downwards = topRect.top < g.size / 2;
     return Positioned.fill(
@@ -932,7 +1048,7 @@ class _ChessBoardViewState extends State<ChessBoardView> {
               for (final (i, role) in roles.indexed)
                 Positioned.fromRect(
                   rect: topRect.shift(
-                    Offset(0, (downwards ? 1 : -1) * i * g.square),
+                    Offset(0, (downwards ? 1 : -1) * i * wide),
                   ),
                   child: TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0, end: 1),
@@ -942,7 +1058,7 @@ class _ChessBoardViewState extends State<ChessBoardView> {
                         Transform.scale(scale: t, child: child),
                     child: _PromotionChoice(
                       piece: Piece(color, role),
-                      size: g.square,
+                      size: wide,
                       onTap: () => _promote(role),
                     ),
                   ),
@@ -1061,7 +1177,6 @@ class _ArrowPainter extends CustomPainter {
   _ArrowPainter(this.from, this.to, this.square, this.progress, this.color);
 
   final Color color;
-
   final Offset from;
   final Offset to;
   final double square;
@@ -1069,54 +1184,13 @@ class _ArrowPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final dir = to - from;
-    final length = dir.distance;
-    if (length == 0) return;
-    final unit = dir / length;
-    final start = from + unit * square * 0.25;
-    final fullEnd = to - unit * square * 0.1;
-    final end = Offset.lerp(start, fullEnd, progress)!;
-    final width = square * 0.17;
-    final headLength = square * 0.42;
-    final shaftEnd = end - unit * headLength * 0.8;
-    final normal = Offset(-unit.dy, unit.dx);
-
-    final paint = Paint()
-      ..color = color.withValues(alpha: 0.85 * progress)
-      ..style = PaintingStyle.fill;
-    final glow = Paint()
-      ..color = color.withValues(alpha: 0.35 * progress)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, square * 0.12);
-
-    final path = Path()
-      ..moveTo(
-        start.dx + normal.dx * width / 2,
-        start.dy + normal.dy * width / 2,
-      )
-      ..lineTo(
-        shaftEnd.dx + normal.dx * width / 2,
-        shaftEnd.dy + normal.dy * width / 2,
-      )
-      ..lineTo(
-        shaftEnd.dx + normal.dx * width * 1.6,
-        shaftEnd.dy + normal.dy * width * 1.6,
-      )
-      ..lineTo(end.dx, end.dy)
-      ..lineTo(
-        shaftEnd.dx - normal.dx * width * 1.6,
-        shaftEnd.dy - normal.dy * width * 1.6,
-      )
-      ..lineTo(
-        shaftEnd.dx - normal.dx * width / 2,
-        shaftEnd.dy - normal.dy * width / 2,
-      )
-      ..lineTo(
-        start.dx - normal.dx * width / 2,
-        start.dy - normal.dy * width / 2,
-      )
-      ..close();
-    canvas.drawPath(path, glow);
-    canvas.drawPath(path, paint);
+    final way = to - from;
+    if (way.distance == 0) return;
+    canvas
+      ..translate(from.dx, from.dy)
+      ..rotate(way.direction)
+      ..scale(square);
+    paintArrow(canvas, way.distance / square, color, grown: progress);
   }
 
   @override
@@ -1128,6 +1202,142 @@ class _ArrowPainter extends CustomPainter {
       old.square != square;
 }
 
+/// A [Mark] on the 2D board.
+class _FlatMark extends StatefulWidget {
+  const _FlatMark(this.mark);
+  final Mark mark;
+
+  @override
+  State<_FlatMark> createState() => _FlatMarkState();
+}
+
+class _FlatMarkState extends State<_FlatMark>
+    with SingleTickerProviderStateMixin {
+  late final _motion = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: widget.mark == Mark.idea ? 650 : 180),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.mark == Mark.idea) {
+      _motion.repeat(reverse: true);
+    } else {
+      _motion.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScaleTransition(
+    scale: switch (widget.mark) {
+      Mark.free ||
+      Mark.capture => _motion.drive(CurveTween(curve: Curves.easeOutBack)),
+      Mark.idea => _motion.drive(Tween(begin: 0.9, end: 1)),
+      _ => kAlwaysCompleteAnimation,
+    },
+    child: CustomPaint(
+      painter: _MarkPainter(widget.mark),
+      size: Size.infinite,
+    ),
+  );
+}
+
+class _MarkPainter extends CustomPainter {
+  const _MarkPainter(this.mark);
+  final Mark mark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..translate(size.width / 2, size.height / 2)
+      ..scale(size.width);
+    paintMark(canvas, mark);
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) => old.mark != mark;
+}
+
+/// Files and ranks, inlaid in the frame.
+class _CoordinatesPainter extends CustomPainter {
+  _CoordinatesPainter(this.geometry);
+  final BoardGeometry geometry;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final g = geometry;
+    // How far the middle of the frame is from that of the outer squares.
+    final out = g is SpatialGeometry ? 0.735 : 0.5 + 0.5 * _frame * 0.94;
+    for (var i = 0; i < 8; i++) {
+      _write(
+        canvas,
+        g,
+        g.squareOfGrid(i, 7).fileName,
+        i.toDouble(),
+        7 + out,
+      );
+      _write(canvas, g, g.squareOfGrid(0, i).rankName, -out, i.toDouble());
+    }
+  }
+
+  /// The frame of the 2D board, in squares.
+  static const _frame = FlatGeometry.edge * 8 / (1 - 2 * FlatGeometry.edge);
+
+  void _write(
+    Canvas canvas,
+    BoardGeometry g,
+    String text,
+    double column,
+    double row,
+  ) {
+    const size = 100.0;
+    final painter = TextPainter(
+      textDirection: TextDirection.ltr,
+      text: TextSpan(
+        text: text,
+        style:
+            Typo.body(
+              size,
+              weight: FontWeight.w800,
+              color: const Color(0xFFF3D795),
+            ).copyWith(
+              height: 1,
+              shadows: const [
+                Shadow(
+                  color: Color(0xCC1A0D06),
+                  offset: Offset(0, 5),
+                  blurRadius: 10,
+                ),
+              ],
+            ),
+      ),
+    )..layout();
+    // Letters keep a readable size on phones.
+    final scale = max(0.30, 9.5 / g.widthOf(g.squareOfGrid(0, 7))) / size;
+    canvas
+      ..save()
+      ..transform(Float64List.fromList(g.lay(column, row).storage))
+      ..scale(scale);
+    final at = -painter.size.center(Offset.zero);
+    painter.paint(canvas, at);
+    canvas.restore();
+    painter.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_CoordinatesPainter old) =>
+      old.geometry.size != geometry.size ||
+      old.geometry.orientation != geometry.orientation ||
+      old.geometry.runtimeType != geometry.runtimeType;
+}
+
 class _Sprite {
   _Sprite(this.id, this.piece, this.square);
 
@@ -1137,120 +1347,33 @@ class _Sprite {
 }
 
 class _Press {
-  _Press(this.square, this.start, {required this.wasSelected});
+  _Press(
+    this.square,
+    this.start, {
+    required this.wasSelected,
+    required this.byTouch,
+  });
 
   final Square square;
   final Offset start;
   final bool wasSelected;
+  final bool byTouch;
 }
 
 class _Drag {
-  _Drag(this.from, this.piece, this.pointer);
+  _Drag(
+    this.from,
+    this.piece,
+    this.pointer, {
+    required this.start,
+    required this.byTouch,
+  });
 
   final Square from;
   final Piece piece;
   final Offset pointer;
-
-  _Drag copyWith(Offset pointer) => _Drag(from, piece, pointer);
-}
-
-/// Maps squares to pixels for a board of [size] seen from [orientation].
-class _Geometry {
-  _Geometry(this.size, this.orientation)
-    : grid = Rect.fromLTRB(
-        size * _gridLeft,
-        size * _gridTop,
-        size * _gridRight,
-        size * _gridBottom,
-      );
-
-  final double size;
-  final Side orientation;
-  final Rect grid;
-
-  double get square => grid.width / 8;
-  double get _squareHeight => grid.height / 8;
-
-  /// The square at grid column [col] and row [row], counted from the top
-  /// left as the user sees it.
-  Square squareAtGrid(int col, int row) {
-    final white = orientation == Side.white;
-    return Square.fromCoords(white ? col : 7 - col, white ? 7 - row : row);
-  }
-
-  Rect rect(Square s) {
-    final white = orientation == Side.white;
-    final col = white ? s.file : 7 - s.file;
-    final row = white ? 7 - s.rank : s.rank;
-    return Rect.fromLTWH(
-      grid.left + col * square,
-      grid.top + row * _squareHeight,
-      square,
-      _squareHeight,
-    );
-  }
-
-  Offset center(Square s) => rect(s).center;
-
-  Square? squareAt(Offset p) {
-    if (!grid.contains(p)) return null;
-    final col = ((p.dx - grid.left) / square).floor().clamp(0, 7);
-    final row = ((p.dy - grid.top) / _squareHeight).floor().clamp(0, 7);
-    return squareAtGrid(col, row);
-  }
-}
-
-/// A soft, breathing ring that draws the eye to a square.
-class _PulsingRing extends StatefulWidget {
-  const _PulsingRing({required this.size});
-
-  final double size;
-
-  @override
-  State<_PulsingRing> createState() => _PulsingRingState();
-}
-
-class _PulsingRingState extends State<_PulsingRing>
-    with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final t = Curves.easeInOut.transform(_controller.value);
-        return Center(
-          child: Container(
-            width: widget.size * (0.82 + 0.12 * t),
-            height: widget.size * (0.82 + 0.12 * t),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: BoardArrow.idea.withValues(alpha: 0.6 + 0.4 * t),
-                width: widget.size * 0.06,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: BoardArrow.idea.withValues(alpha: 0.5 * t),
-                  blurRadius: widget.size * 0.3,
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
+  final Offset start;
+  final bool byTouch;
 }
 
 class _Trail {

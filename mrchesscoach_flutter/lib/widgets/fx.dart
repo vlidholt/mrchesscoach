@@ -672,8 +672,8 @@ class FxScopeState extends State<FxScope> with TickerProviderStateMixin {
         AnimatedBuilder(
           animation: _shake,
           builder: (context, child) {
-            if (!_shake.isAnimating) return child!;
-            final t = _shake.value;
+            // Always the same widgets, or the screen would start over.
+            final t = _shake.isAnimating ? _shake.value : 1.0;
             final decay = pow(1 - t, 2).toDouble();
             final s = _shakeStrength * decay;
             return Transform.translate(

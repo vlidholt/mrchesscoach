@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../account.dart';
 import '../audio/sfx.dart';
+import '../board/stage.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../widgets/art.dart';
@@ -52,7 +53,16 @@ class _StartScreenState extends State<StartScreen> with WidgetsBindingObserver {
       await Settings.instance.load();
       step(0.15);
       await Art.load();
-      step(0.6);
+      step(0.4);
+      if (Settings.instance.board3d) {
+        try {
+          await BoardModels.load();
+        } catch (error) {
+          // The flat board works everywhere.
+          debugPrint('No 3D board: $error');
+        }
+      }
+      step(0.75);
       await Account.instance.start().timeout(const Duration(seconds: 20));
       step(1);
       // Sound comes after the picture: nobody should wait for it.

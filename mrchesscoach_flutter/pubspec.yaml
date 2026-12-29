@@ -39,6 +39,7 @@ dependencies:
   serverpod_flutter: 4.2.0
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
+  vector_math: ^2.4.4
 
 dev_dependencies:
   # Used for agents to drive the app through the Dart MCP
@@ -83,6 +84,21 @@ flutter:
     - assets/sounds/
     - assets/music/
     - assets/fonts/licenses/
+    - flutter_scene_generated/
+    - path: flutter_scene_generated/metal_ios/
+      platforms:
+        - ios
+    - path: flutter_scene_generated/metal_desktop/
+      platforms:
+        - macos
+    - path: flutter_scene_generated/opengl_es_vulkan/
+      platforms:
+        - android
+        - linux
+        - windows
+    - path: flutter_scene_generated/opengl_es/
+      platforms:
+        - web
 
   shaders:
     - shaders/ambient.frag

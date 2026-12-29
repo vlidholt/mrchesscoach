@@ -7,6 +7,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 
+import '../settings.dart';
+
 typedef RemoteCommand = Future<Object?> Function(Map<String, String> args);
 
 /// Lets a script take screenshots of, and drive, a debug build through the VM
@@ -180,6 +182,17 @@ abstract final class DevRemote {
       return ServiceExtensionResponse.result(
         jsonEncode({'png': base64Encode(png!.buffer.asUint8List())}),
       );
+    });
+    on('set', (args) async {
+      for (final MapEntry(:key, :value) in args.entries) {
+        switch (key) {
+          case 'board3d':
+            Settings.instance.board3d = value == 'true';
+          case 'sound':
+            Settings.instance.sound = value == 'true';
+        }
+      }
+      return 'ok';
     });
     on('display', (args) async {
       double number(String key) => double.parse(args[key] ?? '0');
