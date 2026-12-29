@@ -124,17 +124,23 @@ class ReplayedGame {
     if (!RegExp(r'^[a-h][1-8][a-h][1-8][qrbn]?$').hasMatch(uci)) return null;
     final move = Move.parse(uci);
     if (move is! NormalMove) return null;
-    final piece = position.board.pieceAt(move.from);
-    final target = position.board.pieceAt(move.to);
-    if (piece?.role == Role.king &&
-        target?.role == Role.rook &&
-        target?.color == piece?.color) {
-      final file = move.to.file > move.from.file ? File.g : File.c;
-      return NormalMove(
-        from: move.from,
-        to: Square.fromCoords(file, move.from.rank),
-      );
-    }
+    return standardMove(position, move);
+  }
+}
+
+/// [move] with castling as the two-square king move, the way the app and the
+/// games write it. `dartchess` reads castling as the king taking its rook.
+NormalMove standardMove(Position position, NormalMove move) {
+  final piece = position.board.pieceAt(move.from);
+  final target = position.board.pieceAt(move.to);
+  if (piece?.role != Role.king ||
+      target?.role != Role.rook ||
+      target?.color != piece?.color) {
     return move;
   }
+  final file = move.to.file > move.from.file ? File.g : File.c;
+  return NormalMove(
+    from: move.from,
+    to: Square.fromCoords(file, move.from.rank),
+  );
 }

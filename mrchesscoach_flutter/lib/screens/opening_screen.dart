@@ -11,7 +11,10 @@ import '../client.dart';
 import '../game/chess_model.dart';
 import '../theme.dart';
 import '../widgets/ask_coach_dialog.dart';
+import '../widgets/art.dart';
 import '../widgets/chess_board.dart';
+import '../widgets/lettering.dart';
+import '../widgets/result_card.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
 import '../widgets/game_panels.dart';
@@ -497,14 +500,14 @@ class _OpeningScreenState extends State<OpeningScreen> {
           accent: _accent,
           tags: [
             _Tag(
-              clean ? 'BOOK MOVE' : 'THAT\'S IT',
+              clean ? 'Book move' : 'That\'s it',
               Palette.win,
               icon: FluentIcons.checkmark_24_filled,
             ),
             Text(_moveLabel(ply, expected.san), style: BubbleText.move),
             if (_streak >= 3)
               _Tag(
-                '$_streak IN A ROW',
+                '$_streak in a row',
                 Palette.goldDeep,
                 icon: FluentIcons.fire_24_filled,
               ),
@@ -594,7 +597,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
         accent: _accent,
         tags: [
           _Tag(
-            flawless ? 'FLAWLESS' : 'COURSE COMPLETE',
+            flawless ? 'Flawless' : 'COURSE COMPLETE',
             flawless ? Palette.goldDeep : Palette.win,
             icon: FluentIcons.trophy_24_filled,
           ),
@@ -724,7 +727,14 @@ class _OpeningScreenState extends State<OpeningScreen> {
                         w >= Breakpoints.desktop ||
                         (w >= Breakpoints.tablet && w > h * 1.15);
                     if (_course == null) return _buildLoading(compact: !wide);
-                    return wide ? _buildWide(c) : _buildColumn(c);
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (wide) _buildWide(c) else _buildColumn(c),
+                        if (_mode == _Mode.done && _cardVisible)
+                          _completeCard(),
+                      ],
+                    );
                   },
                 ),
               ),
@@ -750,13 +760,13 @@ class _OpeningScreenState extends State<OpeningScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const CoachAvatar(size: 72, mood: CoachMood.surprised),
+                        const CoachAvatar(size: 96, mood: CoachMood.surprised),
                         const SizedBox(height: 16),
                         Text(_error!, style: Typo.display(26)),
                         const SizedBox(height: 16),
-                        GhostButton(
+                        GameButton(
                           label: 'Try again',
-                          icon: FluentIcons.arrow_clockwise_24_filled,
+                          width: 180,
                           onPressed: _load,
                         ),
                       ],
@@ -833,7 +843,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
 
   /// Landscape tablets and desktops: the board, and a panel beside it.
   Widget _buildWide(BoxConstraints c) {
-    final side = (c.maxWidth * 0.3).clamp(340.0, 460.0);
+    final side = (c.maxWidth * 0.34).clamp(350.0, 540.0);
     const topBar = 64.0;
     final boardSize = boardFor(
       c.maxWidth - side - 84,
@@ -876,40 +886,14 @@ class _OpeningScreenState extends State<OpeningScreen> {
   }
 
   Widget _sidePanel({required bool compact}) {
-    final course = _course!;
     final learn = _mode == _Mode.learn;
     return Panel(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!compact) ...[
-            Row(
-              children: [
-                Text(
-                  '${course.eco} · ${course.level.toUpperCase()}',
-                  style: Typo.label(),
-                ),
-                const Spacer(),
-                Text(
-                  'You play ${_sideName(course.side)}',
-                  style: Typo.body(12, color: Palette.muted),
-                ),
-              ],
-            ),
-            if (course.tagline.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                course.tagline,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Typo.display(20, color: Palette.parchment),
-              ),
-            ],
-            const SizedBox(height: 10),
-          ],
           Expanded(
-            flex: 6,
+            flex: 8,
             child: _chat(),
           ),
           const SizedBox(height: 8),
@@ -923,7 +907,10 @@ class _OpeningScreenState extends State<OpeningScreen> {
               height: 40,
               child: Row(
                 children: [
-                  Text(learn ? 'THE LINE' : 'YOUR MOVES', style: Typo.label()),
+                  Text(
+                    learn ? 'The line' : 'Your moves',
+                    style: Typo.plain(17, color: Palette.gold),
+                  ),
                   const Spacer(),
                   if (learn) ...[
                     StepButton(
@@ -973,7 +960,6 @@ class _OpeningScreenState extends State<OpeningScreen> {
       onBack: () => Navigator.of(context).pop(),
       compact: compact,
       title: course?.name ?? 'Opening',
-      titleBadge: compact ? null : course?.eco,
       subtitle: course == null
           ? null
           : Row(
@@ -989,26 +975,23 @@ class _OpeningScreenState extends State<OpeningScreen> {
                 ],
                 Flexible(
                   child: Text(
-                    'You play ${_sideName(course.side)} · '
-                    '${_capitalized(course.level)}',
+                    'You play ${_sideName(course.side)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Typo.body(12, color: Palette.gold),
+                    style: Typo.body(12.5, color: Palette.parchment),
                   ),
                 ),
               ],
             ),
       trailing: course == null
           ? null
-          : Padding(
-              padding: EdgeInsets.only(right: compact ? 6 : 0),
-              child: _ModeSwitch(
-                drill: _mode != _Mode.learn,
-                onLearn: _toLearn,
-                onDrill: () {
-                  if (_mode == _Mode.learn) _startDrill();
-                },
-              ),
+          : _ModeSwitch(
+              compact: compact,
+              drill: _mode != _Mode.learn,
+              onLearn: _toLearn,
+              onDrill: () {
+                if (_mode == _Mode.learn) _startDrill();
+              },
             ),
     );
   }
@@ -1150,24 +1133,39 @@ class _OpeningScreenState extends State<OpeningScreen> {
             onMove: _onDrillMove,
             effects: _forward,
           ),
-          if (_mode == _Mode.done && _cardVisible)
-            Positioned.fill(
-              child: _CompleteCard(
-                courseName: _course!.name,
-                flawless: _flawless,
-                moves: _studentTotal,
-                misses: _misses,
-                hints: _hints,
-                bestStreak: _bestStreak,
-                level: _levelInfo,
-                busy: _starting,
-                onPlay: _playOut,
-                onAgain: _startDrill,
-                onLook: () => setState(() => _cardVisible = false),
-              ),
-            ),
         ],
       ),
+    );
+  }
+
+  /// The big moment when the drill is done.
+  Widget _completeCard() {
+    final slips = _misses + _hints;
+    return ResultCard(
+      title: _flawless ? 'Flawless' : 'Well done',
+      reason: _flawless
+          ? 'You know the ${_course!.name} by heart.'
+          : 'You made it through the ${_course!.name} with '
+                '$slips ${slips == 1 ? 'slip' : 'slips'}.',
+      celebrate: true,
+      onClose: () => setState(() => _cardVisible = false),
+      children: [
+        GameButton.play(
+          label: 'Play it out',
+          width: 250,
+          height: 66,
+          onPressed: _starting ? null : _playOut,
+        ),
+        if (_levelInfo case final level?) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Against me as ${level.name}',
+            style: Typo.body(14, color: Palette.inkMuted),
+          ),
+        ],
+        const SizedBox(height: 10),
+        GameButton(label: 'Drill again', width: 190, onPressed: _startDrill),
+      ],
     );
   }
 
@@ -1387,108 +1385,46 @@ class _OpeningScreenState extends State<OpeningScreen> {
       ply.isEven ? '${ply ~/ 2 + 1}. $san' : '${ply ~/ 2 + 1}… $san';
 }
 
-String _sideName(PlayerColor side) =>
-    side == PlayerColor.white ? 'White' : 'Black';
-
-String _capitalized(String s) =>
-    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
-
-// =============================================================================
-// Pieces
-
-/// Learn / Drill: a compact segmented pill with a sliding gold thumb.
+/// Between learning the line and playing it from memory.
 class _ModeSwitch extends StatelessWidget {
   const _ModeSwitch({
+    required this.compact,
     required this.drill,
     required this.onLearn,
     required this.onDrill,
   });
 
+  /// Only the way to the other one.
+  final bool compact;
   final bool drill;
   final VoidCallback onLearn;
   final VoidCallback onDrill;
 
-  static const _tab = 58.0;
-  static const _height = 32.0;
-
   @override
   Widget build(BuildContext context) {
-    Widget tab(
-      String label,
-      IconData icon,
-      bool selected,
-      VoidCallback onTap,
-    ) => Pressable(
-      onTap: onTap,
-      scale: 0.9,
-      child: SizedBox(
-        width: _tab,
-        height: _height - 6,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 13,
-              color: selected ? Palette.onyx : Palette.parchment,
-            ),
-            const SizedBox(width: 4),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 220),
-              style: Typo.body(
-                12,
-                color: selected ? Palette.onyx : Palette.parchment,
-                weight: FontWeight.w800,
-              ),
-              child: Text(label),
-            ),
-          ],
+    if (!compact) {
+      return SizedBox(
+        width: 220,
+        child: Segments(
+          height: 44,
+          labels: const ['Learn', 'Drill'],
+          index: drill ? 1 : 0,
+          onChanged: (i) => i == 0 ? onLearn() : onDrill(),
         ),
-      ),
-    );
-    return Container(
-      width: _tab * 2 + 8,
-      height: _height,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(100),
-        color: Colors.black.withValues(alpha: 0.3),
-        border: Border.all(color: Palette.goldDeep.withValues(alpha: 0.6)),
-      ),
-      child: Stack(
-        children: [
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 420),
-            curve: Curves.easeOutBack,
-            left: drill ? _tab + 2 : 0,
-            top: 0,
-            bottom: 0,
-            width: _tab,
-            child: Shine(
-              period: const Duration(milliseconds: 4200),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(100),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [_paleGold, Palette.gold, Palette.goldDeep],
-                  ),
-                  boxShadow: [
-                    BoxShadow(color: Palette.goldGlow, blurRadius: 12),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              tab('Learn', FluentIcons.book_open_24_filled, !drill, onLearn),
-              const SizedBox(width: 2),
-              tab('Drill', FluentIcons.dumbbell_24_filled, drill, onDrill),
-            ],
-          ),
-        ],
+      );
+    }
+    final label = drill ? 'Learn' : 'Drill';
+    return PressButton(
+      label: label,
+      onPressed: drill ? onLearn : onDrill,
+      builder: (context, pressed) => SizedBox(
+        width: 76,
+        height: 40,
+        child: Plate(
+          'ui/slot_square',
+          scale: 0.62,
+          child: Label(label, size: 17, color: Palette.goldLight),
+        ),
       ),
     );
   }
@@ -1810,7 +1746,10 @@ class _LevelPicker extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('PLAY IT OUT AGAINST ME AS', style: Typo.label(size: 9)),
+                  Text(
+                    'Play it out against me as',
+                    style: Typo.body(12, color: Palette.parchment),
+                  ),
                   const SizedBox(height: 2),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
@@ -1821,7 +1760,7 @@ class _LevelPicker extends StatelessWidget {
                     child: Text(
                       current == null
                           ? '—'
-                          : '${current.name} · ≈${current.rating}',
+                          : '${current.name} ${current.rating}',
                       key: ValueKey(level),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1877,10 +1816,10 @@ class _Tag extends StatelessWidget {
           Text(
             label,
             style: Typo.body(
-              10,
+              12,
               color: ink,
               weight: FontWeight.w800,
-            ).copyWith(letterSpacing: 0.8),
+            ),
           ),
         ],
       ),
@@ -1900,8 +1839,8 @@ class _Ideas extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'WHY IT WORKS',
-          style: Typo.label(color: Palette.goldDeep, size: 10),
+          'Why it works',
+          style: Typo.plain(15, color: Palette.goldDeep),
         ),
         const SizedBox(height: 6),
         for (final (i, idea) in ideas.indexed)
@@ -1942,190 +1881,5 @@ class _Ideas extends StatelessWidget {
   }
 }
 
-/// The big moment over the board when the drill is done.
-class _CompleteCard extends StatelessWidget {
-  const _CompleteCard({
-    required this.courseName,
-    required this.flawless,
-    required this.moves,
-    required this.misses,
-    required this.hints,
-    required this.bestStreak,
-    required this.level,
-    required this.busy,
-    required this.onPlay,
-    required this.onAgain,
-    required this.onLook,
-  });
-
-  final String courseName;
-  final bool flawless;
-  final int moves;
-  final int misses;
-  final int hints;
-  final int bestStreak;
-  final ChessLevel? level;
-  final bool busy;
-  final VoidCallback onPlay;
-  final VoidCallback onAgain;
-  final VoidCallback onLook;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget stat(String value, String label, int i) => Entrance(
-      delay: Duration(milliseconds: 380 + i * 110),
-      scale: 0.6,
-      offset: const Offset(0, 10),
-      duration: const Duration(milliseconds: 520),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GoldText(value, style: Typo.display(34)),
-          const SizedBox(height: 2),
-          Text(label, style: Typo.label(size: 9.5, color: Palette.parchment)),
-        ],
-      ),
-    );
-
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 700),
-      curve: Curves.easeOutCubic,
-      builder: (context, t, child) => ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 7 * t, sigmaY: 7 * t),
-          child: ColoredBox(
-            color: Colors.black.withValues(alpha: 0.5 * t),
-            child: Center(
-              child: Opacity(
-                opacity: t,
-                child: Transform.scale(
-                  scale: 0.8 + 0.2 * Curves.easeOutBack.transform(t),
-                  child: child,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        // Scales down to fit small boards on phones.
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
-            child: Stack(
-              alignment: Alignment.topCenter,
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  top: -150,
-                  child: SizedBox(
-                    width: 480,
-                    height: 480,
-                    child: LightRays(
-                      color: Palette.gold,
-                      opacity: flawless ? 0.5 : 0.38,
-                      rays: 18,
-                    ),
-                  ),
-                ),
-                Panel(
-                  highlight: true,
-                  padding: const EdgeInsets.fromLTRB(28, 22, 28, 14),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Entrance(
-                        offset: const Offset(0, -8),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              FluentIcons.trophy_24_filled,
-                              size: 16,
-                              color: Palette.gold,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              flawless
-                                  ? 'FLAWLESS RUN'
-                                  : courseName.toUpperCase(),
-                              style: Typo.label(),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Entrance(
-                        delay: const Duration(milliseconds: 120),
-                        scale: 0.7,
-                        offset: Offset.zero,
-                        child: Shine(
-                          child: GoldText(
-                            'Course complete',
-                            align: TextAlign.center,
-                            style: Typo.display(54),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          stat('$moves', 'MOVES', 0),
-                          const SizedBox(width: 26),
-                          stat('$misses', misses == 1 ? 'SLIP' : 'SLIPS', 1),
-                          const SizedBox(width: 26),
-                          stat(
-                            hints > 0 ? '$hints' : '$bestStreak',
-                            hints > 0
-                                ? (hints == 1 ? 'HINT' : 'HINTS')
-                                : 'BEST RUN',
-                            2,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      Entrance(
-                        delay: const Duration(milliseconds: 720),
-                        offset: const Offset(0, 14),
-                        child: Shine(
-                          period: const Duration(milliseconds: 2800),
-                          child: GoldButton(
-                            label: 'Play it out',
-                            icon: FluentIcons.chess_20_filled,
-                            busy: busy,
-                            onPressed: onPlay,
-                          ),
-                        ),
-                      ),
-                      if (level != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          'Against me as ${level!.name} · ≈${level!.rating}',
-                          style: Typo.body(12, color: Palette.muted),
-                        ),
-                      ],
-                      const SizedBox(height: 4),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 2,
-                        children: [
-                          TextAction(label: 'Drill again', onTap: onAgain),
-                          TextAction(label: 'See board', onTap: onLook),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
+String _sideName(PlayerColor side) =>
+    side == PlayerColor.white ? 'White' : 'Black';

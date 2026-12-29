@@ -1,6 +1,8 @@
 import 'package:dartchess/dartchess.dart';
+import 'package:mrchesscoach_server/src/coach/content/catalog.dart';
 import 'package:mrchesscoach_server/src/coach/content/content_types.dart';
 import 'package:mrchesscoach_server/src/coach/content/openings.dart';
+import 'package:mrchesscoach_server/src/coach/position_facts.dart';
 import 'package:test/test.dart';
 
 final _arrowPattern = RegExp(r'^[a-h][1-8][a-h][1-8]$');
@@ -62,6 +64,15 @@ void main() {
             reason: 'ply ${index + 1}',
           );
           position = next;
+        }
+      });
+
+      test('then every step is a move the board can make, castling too', () {
+        Position position = Chess.initial;
+        for (final step in courseInfo(course, completed: false).steps) {
+          expect(legalMovesOf(position)[step.uci], step.san);
+          position = position.play(Move.parse(step.uci)!);
+          expect(position.fen, step.fen);
         }
       });
     });

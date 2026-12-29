@@ -21,7 +21,10 @@ List<String> courseUciMoves(OpeningCourse course) {
   Position position = Chess.initial;
   final moves = <String>[];
   for (final step in course.moves) {
-    final move = position.parseSan(step.san)!;
+    final move = standardMove(
+      position,
+      position.parseSan(step.san)! as NormalMove,
+    );
     moves.add(move.uci);
     position = position.play(move);
   }
@@ -50,7 +53,10 @@ OpeningCourseInfo courseInfo(OpeningCourse course, {required bool completed}) {
   final steps = <OpeningStep>[];
   final studentWhite = course.side == StudentSide.white;
   for (final step in course.moves) {
-    final move = position.parseSan(step.san)!;
+    final move = standardMove(
+      position,
+      position.parseSan(step.san)! as NormalMove,
+    );
     final byStudent = (position.turn == Side.white) == studentWhite;
     final (next, san) = position.makeSan(move);
     position = next;

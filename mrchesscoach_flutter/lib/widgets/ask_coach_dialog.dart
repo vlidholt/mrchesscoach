@@ -1,10 +1,14 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../client.dart';
 import '../theme.dart';
+import 'art.dart';
 import 'coach_panel.dart';
+import 'lettering.dart';
 
 /// Conversations with the coach, kept per position source (e.g. a game) for
 /// as long as the app runs.
@@ -25,7 +29,7 @@ Future<void> showAskCoach(
   ],
 }) => showDialog<void>(
   context: context,
-  barrierColor: Colors.black.withValues(alpha: 0.6),
+  barrierColor: Palette.veil,
   builder: (context) => _AskCoachDialog(
     conversation: _conversations.putIfAbsent(conversationKey, () => []),
     fen: fen,
@@ -116,173 +120,125 @@ class _AskCoachDialogState extends State<_AskCoachDialog> {
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      insetPadding: const EdgeInsets.all(16),
+      insetPadding: const EdgeInsets.all(12),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 520,
-          maxHeight: (size.height * 0.85).clamp(360, 760),
+          maxHeight: min(size.height * 0.9, 720),
         ),
-        child: Panel(
-          padding: EdgeInsets.zero,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 8, 12),
-                child: Row(
-                  children: [
-                    const CoachAvatar(size: 40),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Ask the coach', style: Typo.display(28)),
-                          Text(
-                            'About the position on the board right now',
-                            style: Typo.body(12, color: Palette.muted),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Panel(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      CoachAvatar(
+                        size: size.height < 480 ? 48 : 84,
+                        lively: true,
+                        mood: _waiting
+                            ? CoachMood.thoughtful
+                            : CoachMood.neutral,
+                        says: turns.length,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text('Ask me anything', style: Typo.title(25)),
+                      ),
+                      const SizedBox(width: 34),
+                    ],
+                  ),
+                  Flexible(
+                    child: ListView(
+                      controller: _scroll,
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(6, 14, 6, 8),
+                      children: [
+                        for (final t in turns) _ChatBubble(turn: t),
+                        if (_waiting)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 4, bottom: 8),
+                            child: CoachThinking(label: 'Let me look'),
                           ),
+                      ],
+                    ),
+                  ),
+                  for (var i = 0; i < widget.suggestions.length; i += 2)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Row(
+                        children: [
+                          for (final (k, s)
+                              in widget.suggestions
+                                  .skip(i)
+                                  .take(2)
+                                  .indexed) ...[
+                            if (k > 0) const SizedBox(width: 6),
+                            Expanded(
+                              child: PressButton(
+                                label: s,
+                                onPressed: _waiting ? null : () => _send(s),
+                                builder: (context, pressed) => SizedBox(
+                                  height: 42,
+                                  child: Plate(
+                                    'ui/slot_square',
+                                    scale: 0.6,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Label(
+                                        s,
+                                        size: 15.5,
+                                        color: Palette.parchment,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Close',
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(
-                        FluentIcons.dismiss_24_filled,
-                        color: Palette.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                height: 0.7,
-                color: Palette.goldDeep.withValues(alpha: 0.4),
-              ),
-              Flexible(
-                child: ListView(
-                  controller: _scroll,
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  children: [
-                    if (turns.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(
-                          'Ask me anything about this position: plans, '
-                          'threats, why a move is good or bad.',
-                          style: Typo.display(19, color: Palette.parchment),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Theme(
+                          data: paperTheme(context),
+                          child: TextField(
+                            controller: _input,
+                            autofocus: true,
+                            minLines: 1,
+                            maxLines: 3,
+                            maxLength: 300,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: _send,
+                            style: Typo.body(16, color: Palette.ink),
+                            decoration: const InputDecoration(
+                              hintText: 'Your question',
+                              counterText: '',
+                              isDense: true,
+                            ),
+                          ),
                         ),
                       ),
-                    for (final t in turns) _ChatBubble(turn: t),
-                    if (_waiting)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 4, bottom: 8),
-                        child: CoachThinking(label: 'Let me look'),
-                      ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final s in widget.suggestions)
-                      ActionChip(
-                        label: Text(
-                          s,
-                          style: Typo.body(12, color: Palette.ivory),
-                        ),
-                        backgroundColor: Colors.white.withValues(alpha: 0.04),
-                        side: BorderSide(
-                          color: Palette.goldDeep.withValues(alpha: 0.5),
-                        ),
-                        shape: const StadiumBorder(),
-                        onPressed: _waiting ? null : () => _send(s),
-                      ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                child: TextField(
-                  controller: _input,
-                  autofocus: true,
-                  enabled: !_waiting,
-                  minLines: 1,
-                  maxLines: 3,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: _send,
-                  style: Typo.body(14, color: Palette.ivory),
-                  decoration: InputDecoration(
-                    hintText: 'Type your question…',
-                    hintStyle: Typo.body(14, color: Palette.muted),
-                    filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.04),
-                    contentPadding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-                    // The send button sits inside the field, at the right.
-                    // A rounded square, concentric with the field: the
-                    // field's radius (14) minus the gap around it (6.5, the
-                    // same on the right as above and below; the right
-                    // padding includes ~2 px the field's frame takes).
-                    suffixIcon: Padding(
-                      padding: const EdgeInsets.only(right: 8.5),
-                      child: IconButton.filled(
-                        tooltip: 'Send',
+                      const SizedBox(width: 8),
+                      RoundButton(
+                        label: 'Send',
+                        icon: FluentIcons.send_24_filled,
+                        size: 46,
                         onPressed: _waiting ? null : () => _send(_input.text),
-                        iconSize: 18,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 32,
-                          height: 32,
-                        ),
-                        padding: EdgeInsets.zero,
-                        style: IconButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(7.5),
-                          ),
-                          backgroundColor: Palette.gold,
-                          foregroundColor: Palette.onyx,
-                          disabledBackgroundColor: Palette.goldDeep.withValues(
-                            alpha: 0.35,
-                          ),
-                        ),
-                        icon: const Icon(FluentIcons.send_24_filled),
                       ),
-                    ),
-                    suffixIconConstraints: const BoxConstraints(
-                      minWidth: 40.5,
-                      minHeight: 32,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: Palette.goldDeep.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: Palette.goldDeep.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    disabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: Palette.goldDeep.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: Palette.gold),
-                    ),
+                    ],
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const Positioned(top: -6, right: -6, child: CloseStone()),
+          ],
         ),
       ),
     );
@@ -295,42 +251,30 @@ class _ChatBubble extends StatelessWidget {
   final CoachChatTurn turn;
 
   @override
-  Widget build(BuildContext context) {
-    final coach = turn.fromCoach;
-    return Align(
-      alignment: coach ? Alignment.centerLeft : Alignment.centerRight,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: coach
-                ? Colors.white.withValues(alpha: 0.05)
-                : Palette.gold.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(coach ? 4 : 16),
-              topRight: Radius.circular(coach ? 16 : 4),
-              bottomLeft: const Radius.circular(16),
-              bottomRight: const Radius.circular(16),
-            ),
-            border: Border.all(
-              color: coach
-                  ? Palette.goldDeep.withValues(alpha: 0.35)
-                  : Palette.gold.withValues(alpha: 0.5),
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(
+      bottom: 10,
+      left: turn.fromCoach ? 0 : 60,
+      right: turn.fromCoach ? 30 : 0,
+    ),
+    child: turn.fromCoach
+        ? CoachBubble(
+            child: TypewriterText(turn.text, style: BubbleText.body),
+          )
+        : Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF6B4132),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Palette.goldDeep),
+              ),
+              child: Text(
+                turn.text,
+                style: Typo.body(15, color: Palette.paper),
+              ),
             ),
           ),
-          child: coach
-              ? TypewriterText(
-                  turn.text,
-                  style: Typo.body(
-                    14,
-                    color: Palette.ivory,
-                  ).copyWith(height: 1.45),
-                )
-              : Text(turn.text, style: Typo.body(14, color: Palette.ivory)),
-        ),
-      ),
-    );
-  }
+  );
 }
