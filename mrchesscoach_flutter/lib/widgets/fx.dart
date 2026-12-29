@@ -1022,7 +1022,7 @@ class _RaysPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     final r = size.shortestSide / 2;
     canvas.saveLayer(
-      Rect.fromCircle(center: c, radius: r),
+      Rect.fromCircle(center: c, radius: r + 4),
       Paint()..blendMode = BlendMode.plus,
     );
     // Two fans that turn against each other, so that the light never repeats.
@@ -1030,9 +1030,9 @@ class _RaysPainter extends CustomPainter {
     _fan(canvas, c, r, max(3, rays * 2 ~/ 3), -angle * 0.7, opacity * 0.7);
     // They fade outwards, and in the middle, where they would meet in a point.
     canvas
-      ..drawCircle(
-        c,
-        r,
+      // Past the edge of the fans, or a thin ring of them would be left.
+      ..drawRect(
+        Rect.fromCircle(center: c, radius: r + 4),
         Paint()
           ..blendMode = BlendMode.dstIn
           ..shader = ui.Gradient.radial(

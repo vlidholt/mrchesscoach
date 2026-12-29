@@ -2,14 +2,14 @@
 
   python3 -I tool/build_mate_levels.py path/to/lichess_db_puzzle.csv.zst
 
-Writes lib/src/coach/content/mate_levels.dart. The levels a player has solved
+Writes mate_levels.dart of the shared package. The levels a player has solved
 are stored by number, so once players have them, a level must keep its puzzle:
 existing levels stay as they are, and new ones only go to the end. Delete the
 file first to start over."""
 import csv, io, os, random, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "../lib/src/coach/content/mate_levels.dart")
+OUT = os.path.join(HERE, "../../mrchesscoach_shared/lib/src/coach/content/mate_levels.dart")
 # Levels for checkmate in 1, 2, 3 and 4 or more; easiest and hardest rating.
 WANTED = {1: (3000, 400, 2000), 2: (3000, 500, 2400), 3: (2400, 700, 2600), 4: (1600, 900, 2700)}
 

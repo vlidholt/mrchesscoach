@@ -11,51 +11,52 @@ Calling `serverpod generate` directly is not needed, but might be useful to trou
 
 ## The app: Mr. Chess Coach
 
-Signed-in users (email sign-in with one-time codes) play chess against "the coach" at 8 named strengths (Novice to Grandmaster). The coach is both the opponent and the teacher: he grades every player move (he does not comment on his own moves in games), and trains you with opening courses, rated puzzles, position lessons and a mistake trainer. Games are saved per user and can be resumed and reviewed.
+People play chess against "the coach" at 8 named strengths (Novice to Grandmaster), solve checkmate puzzles, learn the rules, openings and endgames, and play each other. The coach is both the opponent and the teacher: he grades every player move and stops them at mistakes. Everything works without signing in (a guest account is made silently) and, on a computer, without a network. Signing in (email with one-time codes) is only needed to play others, and saves the progress.
+
+Read `docs/design.md` before changing anything people see: it holds the decisions agreed with Viktor. `docs/art.md` describes the pictures and the scripts in `art/` that make them, `docs/sounds.md` and `docs/music.md` the sound.
 
 Voice: never mention Stockfish, engines or computers in anything the user sees (UI copy, templates, AI prompts). The opponent is "the coach" / "I". Coach messages are short (1–2 sentences) so they fit the speech bubbles on a phone.
 
+### Packages
+
+- `mrchesscoach_shared`: the models and all of the coach: rules, engine, games, coaching, puzzles, lessons, progress, and `PlayerSync`. It runs both on the server and inside the app (offline). Every call gets a `CoachContext` (`lib/src/context.dart`) with the database session, the user and the transaction.
+- `mrchesscoach_server`: thin endpoints over the shared package, plus what only a server does: the language model, accounts, playing others, the web app.
+- `mrchesscoach_client`: generated. `mrchesscoach_flutter`: the app.
+
+In shared code pass `transaction: context.transaction` to EVERY database call: the ORM otherwise looks up the transaction of its own session, and SQLite then locks up. `config/generator.yaml` lists the shared package under `shared_packages`; a runner that was started before that line existed writes broken generated code and must be restarted.
+
+### Shared package (`mrchesscoach_shared/lib/src/`)
+
+- `chess/`: `games.dart` (`CoachGames`: start, move, retry, play on, undo, resign; the authority on the rules; with coaching on, a mistake, miss or blunder pauses the game with `awaitingDecision`), `chess_engine.dart` (the Stockfish wrapper from `stockfish_dart`; only ONE can run per process, so it is a singleton with a lock; tests call `ChessEngine.instance.shutdown()` in `tearDownAll` and run with `concurrency: 1`; for the same reason the app cannot use it again after a hot restart, only after a real one), `levels.dart` (the lowest levels use Skill Level 0 with a shallow depth, because the Elo limit bottoms out around 1320), `chess_rules.dart`.
+- `coach/`: `coach.dart` (verdicts, explanations, hints, threats, questions, reviews), `game_coach.dart` (analyses each position once, classifies moves), `move_classifier.dart`, `coach_writer.dart` (all prompts; the model only gets verified facts and must not invent moves), `coach_words.dart` (the hook through which the server supplies the language model), `plain_words.dart` (what the coach says without a model: offline, on errors, over the rate limit; read off the analysed lines, so always true), `learn.dart` (openings, lessons, puzzles, mate levels, daily puzzle, mistakes), `progress.dart`, `stats_service.dart` (puzzle rating, streaks).
+- `coach/content/`: hand-written `openings.dart` and `lessons.dart`; `puzzle_data.dart` (4,894 tactics) and `mate_levels.dart` (10,000+ checkmate levels in chapters, made by `mrchesscoach_server/tool/build_mate_levels.py`), both from the Lichess puzzle database (CC0). It is Dart code on purpose: Serverpod Cloud only ships the executable, `config/`, `web/` and `migrations/`. The order of levels that people have solved must not change.
+- `sync/sync.dart` (`PlayerSync`): copies a player's data to the device and brings back what they did offline. `apply` can run twice without harm, replays every game by the rules, lets the later version of a game win, keeps the best stars and rechecks trophies.
+
 ### Server (`mrchesscoach_server/lib/src/`)
 
-Chess (`chess/`):
-
-- `game_endpoint.dart`: `client.game.*` (`levels`, `startGame(level, color?, coachEnabled)`, `activeGame`, `finishedGames`, `getGame`, `move`, `retry`, `playOn`, `undo`, `resign`). Requires login. The server is the authority on the rules. With the coach on, a mistake, miss or blunder pauses the game (`awaitingDecision`) until `retry` (the move is retracted but kept for the mistake trainer) or `playOn`. Every response carries `lastFeedback`/`opponentFeedback` (MoveAnalysis) and `legalMoves` (non-persisted). Lesson goals (draw / keep advantage) are checked after each turn. `createGame` is shared with the learn endpoint.
-- `chess_engine.dart`: the Stockfish wrapper, using the `stockfish_dart` package from pub.dev. Only ONE embedded Stockfish can run per process, so it is a singleton guarded by a lock (tests call `ChessEngine.instance.shutdown()` in `tearDownAll`; `dart_test.yaml` runs files with `concurrency: 1`). `analyse()` returns multi-PV lines with White-relative scores.
-- `levels.dart`: the level definitions. The three lowest levels use Skill Level 0 with a shallow depth, because Stockfish's Elo limit bottoms out around 1320.
-- `chess_rules.dart`: replays UCI moves with `dartchess`, optionally from a start FEN (lessons).
-
-Coach (`coach/`):
-
-- `game_coach.dart`: analyses each position once (MultiPV 2), caches recent analyses on the game (`analysisCache`), classifies every move of both sides and stores `MoveAnalysis` rows. `backfill` fills in missing verdicts for reviews.
-- `move_classifier.dart`: winning chances (Lichess curve), the chess.com-style classes (brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss, blunder) and Lichess accuracy.
-- `coach_ai.dart`: the language model via `dartantic_ai`. Configured by passwords: `geminiApiKey` (also `openaiApiKey`/`anthropicApiKey`) and optional `coachModel` (`provider:model`, default `google:gemini-3.8-flash`; older Gemini models are retired for new keys). `CoachAi.override` swaps in a fake for tests.
-- `coach_writer.dart`: all prompts. The model only gets engine-verified facts (lines in SAN, win chances, loose pieces from `position_facts.dart`) and must not invent moves. The system prompt keeps answers brief and in the coach's voice (the opponent's moves are "my" moves). Every text has a template fallback, so the app works without the model (and when the per-user rate limit in `CoachEndpoint` is hit); `_clip` trims long answers at a sentence end.
-- `coach_endpoint.dart`: `client.coach.*`: `moveVerdicts`, `explainMove` (cached on the row), `hint(level 1-3)` (idea, piece, move), `threat` (null-move analysis), `ask` (chat about any FEN), `review` (accuracy, win graph, key moments, cached AI summary in `game_summary`).
-- `learn_endpoint.dart`: `client.learn.*`: opening courses (`openings`, `opening`, `completeOpening`, `startOpeningGame`), position lessons (`lessons`, `startLesson`), puzzles (`puzzleSets`, `nextPuzzle`, `puzzleMove`, `explainPuzzle`; the solution stays on the server, the active puzzle is kept in memory per user), the mistake trainer (`nextMistake`, `mistakeMove`) and `legalMoves(fen)`.
-- `progress_endpoint.dart`: `client.progress.progress()`: stats, charts data, theme strengths, mistake motifs and rule-based recommendations.
-- `stats_service.dart`: puzzle rating (Elo with a settling K), streaks, lesson progress.
-- `content/`: hand-written `openings.dart` (12 courses with per-move commentary) and `lessons.dart` (endgame and middlegame positions), validated by `test/unit/openings_content_test.dart` and `test/unit/lessons_content_test.dart` (the latter checks every position with Stockfish). `catalog.dart` converts them for the API; `opening_book.dart` gives "book" verdicts and opening names.
-- `puzzles.dart`: parses `content/puzzle_data.dart`, a CSV compiled into the server: 4,894 puzzles selected from the Lichess puzzle database (CC0; popular, well-rated, spread over 32 themes and ratings 400–2800, plus opening traps). It is Dart code on purpose: Serverpod Cloud builds its own image with only the executable, `config/`, `web/` and `migrations/`, so data files next to the server are lost in production. Keep any runtime resource the server needs in Dart code (or under `web/` if it may be public). `test/unit/puzzle_catalog_test.dart` guards this.
-- Auth: `auth/email_idp_endpoint.dart` extends `EmailOtpIdpBaseEndpoint` (passwordless sign-in with one-time codes; in development the codes are logged by the server, see `tail_runner_logs`).
+- `chess/`, `coach/`: `client.game.*`, `client.coach.*`, `client.learn.*`, `client.progress.*`. `coach_ai.dart` is the language model via `dartantic_ai`, configured by passwords: `geminiApiKey` (also `openaiApiKey`/`anthropicApiKey`) and optional `coachModel` (`provider:model`, default `google:gemini-3.8-flash`). `CoachAi.override` swaps in a fake for tests.
+- `account/`: guest and signed-in accounts. A guest who signs in brings everything along: `guestTicket` before, `claimGuest` after. `auth/`: anonymous sign-in and email codes (in development the codes are in the runner log).
+- `play/`: `client.play.*`: invitations, quick match, moves, draws, rematches, chat, reactions, reports and blocks. The database is the truth (row locks in `match_service.dart`); messages only wake up the `watch` streams, which also look by themselves now and then. Glicko-2 rating per pace (`glicko.dart`).
+- `sync/`: `client.sync.download` and `upload`.
+- `web/`: serves the Flutter web app; `tool/pack_web.dart` packs it after `serverpod run flutter_build`.
+- Trophies are only for beating the coach without help or undo; the server keeps track.
 
 ### Flutter (`mrchesscoach_flutter/lib/`)
 
-Scrollables can be dragged with a mouse or trackpad too (`scrollBehavior` in `main.dart`), so carousels swipe on the web.
+Every main screen must fit a phone (down to 375x667) WITHOUT scrolling; only menus and lists scroll. Layouts: phone, tablet portrait (≥`Breakpoints.tablet`), wide (≥`Breakpoints.desktop` or landscape: board left, `Panel` right), and low (a phone on its side). Interface always lies on top of the scene. Scrollables can be dragged with a mouse too.
 
-Every main screen must fit a phone (down to 375x667) WITHOUT scrolling: compute the board size from the remaining height and let the coach's chat area take what is left (long messages scroll inside it). Layouts: phone, tablet portrait (≥`Breakpoints.tablet` 700, centered column) and wide (≥`Breakpoints.desktop` 1000 or a landscape tablet: board left, `Panel` right).
+- `offline/`: `CoachClient` extends the generated client. When the network fails, calls to `game`, `coach`, `learn` and `progress` go to the `Device`: the shared package on a SQLite copy of the player's data (`device_native.dart`; `device_none.dart` on the web). `reconnect` uploads what was done and takes a fresh copy. Playing others needs the network. The engine has no iOS, Android or web build yet, so offline play is for Mac, Windows and Linux.
+- `macos/place_engine.sh`: a build phase that puts the engine's library next to its loader. Flutter wraps each in a framework of its own, where the loader does not find it.
+- `account.dart` (start-up, guest, sign-in, sign-out), `sign_in_storage.dart` (the app's preferences, so that a Mac never asks for the keychain), `settings.dart`, `audio/sfx.dart`.
+- `theme.dart`: palette, `Typo`, `Breakpoints`, `AmbientBackground`. Lettering (`TitleText`, Alegreya) only for titles and large buttons; everything else is the system font (Roboto, bundled, on the web).
+- `widgets/`: `surface.dart` (`Surface`, `OnPaper`, `Veil`), `panel.dart`, `paper_dialog.dart`, `buttons.dart` (`GameButton`: raised from 48 px on; `RoundButton`, `Segments`, `OnOff`), `navigation.dart` (`BottomTabs`, `SideRail`), `motion.dart`, `fx.dart` (`FxScope`, one per screen: particles, shake, flash; never inside something that scrolls), `chess_board.dart` with `board/`, `game_panels.dart`, `result_card.dart`.
+- The coach: `coach_clips.dart` plays his rendered films (`CoachMood`), `coach_avatar.dart` has `CoachBust` (big), `CoachAvatar` (medallion), `CoachChat` and bubbles whose pointer finds him, `coach_presence.dart` (`OneCoach`) sees to it that he is never on the screen twice, `opposite.dart` is the start screen where you sit opposite him, and the flight from there to the board.
+- `rules/` and `screens/rules_screen.dart`: chess for beginners, 15 lessons, checked in the app without the server.
+- `game/chess_model.dart`: a small, display-only chess model. `dartchess` does NOT support the web, so only `offline/device_native.dart` may reach it. Legal moves come from the server or the device.
+- `play/`: matches against people, the invitation card (link, QR, share), chat.
+- `dev/remote.dart` and `tool/remote.dart`: drive a debug build from the command line: `dart run tool/remote.dart run tap text=Play then wait 1000 then shot out.png 1`, `run display w=390 h=844 top=47 bottom=34`, `run move uci=e2e4`, `run enter text=…`, `run texts`, `run network off=true` (plays as if the network were gone). `VM_SERVICE` picks the app.
 
-- `theme.dart`: palette (onyx, ivory, gold; `paper`/`ink` for speech bubbles), `Typo` text styles (Cormorant Garamond, Manrope, IBM Plex Mono; bundled in `assets/fonts/` as Latin subsets of only the weights used, built by `tool/subset_fonts.py`, so the web engine loads them before the app starts; no `google_fonts`, no runtime fetching. A new weight or a character outside the subset needs a rebuild of the fonts), `Breakpoints`, `AmbientBackground` (the GLSL shader `shaders/ambient.frag`: lamp light with slow light shafts, tintable via `tint`/`intensity`, with a gradient fallback, plus rising embers), `Panel`, `GoldButton`, `GhostButton`.
-- `widgets/fx.dart`: the effects kit. `FxScope` (one per screen) hosts a particle layer (sprite atlas via `drawAtlas`: sparks, stars, flares, confetti, shards, smoke, shockwaves, fireworks), `shake()` and `flash()`; fire effects from any widget with `context.fx(localPoint, (scope, at) => ...)`. Also `LightRays`, `Shine`, `GoldText`, `Pressable`, `Entrance`, `EmberField` and `FxPageRoute`/`pushFx` (circular reveal). Effects must work on the web build (no flutter_gpu: Serverpod Cloud serves the Flutter web app).
-- `game/chess_model.dart`: a small, display-only chess model (FEN parsing, applying a move). `dartchess` does NOT support web (64-bit bitboards), so the app must not depend on it. Legal moves always come from the server.
-- `game/game_controller.dart`: `ChangeNotifier` for one game: optimistic moves, verdicts, the coach pause (retry / show best / play on), the hint ladder, threats and explanations (key moments are explained automatically).
-- `widgets/chess_board.dart`: the board, drawn from `assets/images/board.png` (coordinates are erased from the art and drawn on the frame so they follow the orientation) and `assets/images/pieces/{w,b}{k,q,r,b,n,p}.png` (grid fractions are the `_grid*` constants). Tap and drag to move (raw pointer events via `Listener`), animations, coloured `BoardArrow`s, a pulsing marked square, verdict badges, the promotion picker, and effects (move trails, capture shatter, check shockwave, verdict flares; `effects: false` while browsing).
-- `widgets/coach_avatar.dart`: `CoachMood` (neutral, happy, thoughtful, surprised; `assets/images/coach/*.webp`), `CoachAvatar` (medallion that swaps expressions with a reaction pop; it only breathes and bobs with `lively: true`, which the game uses), `CoachBubble` (ivory paper; use `BubbleText` styles inside), `CoachChat` (avatar + scrolling bubbles), `CoachSays`, `TypewriterText`, `CoachThinking`.
-- `widgets/coach_panel.dart`: the game's chat (`GameCoachChat`: the verdict on the player's move, hints, threats), `gameMood`/`gameAccent`, and the `PauseBar` that replaces the action bar after a mistake. `widgets/ask_coach_dialog.dart` (the "Ask" chat), `widgets/move_badge.dart` (verdict colours and badges), `widgets/game_panels.dart` (`EvalStrip`/`EvalBar`, `MaterialRow`, `MoveStrip` with ‹ › browsing, `MoveList`, `ActionBar`), `widgets/recent_games.dart`.
-- `screens/`: sign-in (armchair coach + OTP form); lobby (`PlayHome` hero with Continue / New game, the `NewGameSheet` level carousel; Play / Learn / Progress tabs, bottom tabs on phones; recent games live on the Progress tab); game screen (layout of `reference/game_layout.webp`: top bar with the level badge on the right and a status line only for check, a pause or the result; an eval strip without numbers; coach chat; board; captured pieces; move strip; action bar Resign · Hint · Threats · Ask · Undo; browse earlier positions with ‹ › or arrow keys; the board is always shown from the player's side); `review_screen.dart`; `opening_screen.dart` (learn walkthrough, drill, play out); `puzzle_screen.dart` (rated puzzles and the mistake trainer).
-
-The art was sliced from `reference/` (`board.webp`, `pieces.webp`, `coach_heads.webp`, `coach_armchair.webp`). Black pieces have a baked-in light rim so they stay readable on dark squares.
-
-Known quirk: when many files change at once, the runner's incremental generation can leave the generated code half-written. Run `serverpod generate` in the server package to fix it. Flutter changes to `const` classes, assets, shaders or `pubspec.yaml` are rejected by hot reload: `hot_restart` after them.
+Known quirks: when many files change at once, the runner's incremental generation can leave the generated code half-written; run `serverpod generate` in the server package. Flutter changes to `const` classes, assets, shaders or `pubspec.yaml` need `hot_restart`. `dart format` 3.14.4 breaks `while (x case final y?)`.
 
 ## Working with the server
 
@@ -79,7 +80,7 @@ Only when the MCP is not available or `serverpod runner start` cannot bring the 
 - `serverpod generate` to regenerate the client and the generated server code.
 - `serverpod create-migration` after changing a model with a `table` (add `--force` for destructive changes). It only writes the migration; the runner applies pending migrations when it boots the server.
 
-Tests need no Docker. `config/test.yaml` sets `database.dataPath`, so Serverpod starts and manages the test database (an embedded PostgreSQL) itself, and the project's `docker-compose.yaml` is not used for it. Just run `dart test` in the server package.
+Tests need no Docker. `config/test.yaml` sets `database.dataPath`, so Serverpod starts and manages the test database (an embedded PostgreSQL) itself, and the project's `docker-compose.yaml` is not used for it. Just run `dart test` in the server package. The shared package has tests of its own (`dart test`), the app too (`flutter test`; `test/offline` runs the whole coach on a device database).
 
 Checklist after doing changes, in this order:
 

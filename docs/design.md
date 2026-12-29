@@ -14,6 +14,8 @@ same studio made it, and it keeps a character of its own: classy, a bit blocky, 
 | Background | No painted scenery behind the game: the board takes most of the room. Generated art is fine for loading screens and the like |
 | Coach | A low-poly 3D character, modelled and rigged in Blender, rendered as smooth moves between moods. Recognisable: grey hair, glasses, navy suit, red bow tie. Has to look really good; if Blender does not get there, video from today's art |
 | Layout | Phones, tablets and desktop, portrait and landscape. Nothing scrolls except menus |
+| Offline | On a computer everything but playing others works without a network, as close to the real thing as possible: same strengths, verdicts, hints and puzzles. Only the coach's words are simpler. What was done is handed back when the network returns |
+| Beginners | 15 short lessons on the rules. The first tap on Play asks once whether you have played before, so experienced players skip them |
 | Sign-in | None until someone plays another player. Signing in also saves the progress and brings along what a guest has done |
 | Puzzles | Checkmate in 1, 2, 3 and 4+ come first, each with numbered levels, up to 3 stars and one big Play button. Below: Daily puzzle, Tactics, Your mistakes. Always say who moves and what wins |
 | Multiplayer pace | Live with a clock (3, 10, 30 minutes) and relaxed with 3 days per move. A rating for each pace |
@@ -24,6 +26,25 @@ same studio made it, and it keeps a character of its own: classy, a bit blocky, 
 | Logo | Viktor's drawing (`art/logo/logo.svg`), used exactly as it is, with the light-trail reveal of Blocks & Spells |
 | Sound | Reuse effects and stingers from Blocks & Spells where they make sense, list the missing ones, write Suno prompts for the music |
 | Platforms | Web and Mac are polished and tested now |
+
+## Look of the interface (agreed 29 December 2026)
+
+- More grown-up than the other games: common mobile patterns (tab bar at the bottom, rail on wide screens,
+  sheets), light on bevels, no golden frames. Cute icons and effects stay.
+- Large buttons have a small bevel, with enough light behind them to see it. Small ones are flat.
+- Standard icons for buttons and tabs, filled when selected and outlined otherwise. Picture art for the flame,
+  trophies, stars and cards.
+- System font for all text, also in the tab bar. The lettering is for titles and large buttons.
+- Phones: logo at the top left, a tight column with settings, trophies and streak at the top right, the counters
+  aligned to the left. A soft shadow over the tab bar when a list runs under it.
+- Start screen: you sit opposite the coach at the table. No empty space, one burst of light behind him, soft
+  strokes in the background. The logo shines once in a while, not all the time. From there the camera flies to
+  the board.
+- The interface always lies on top of the scene.
+- The coach is never on the screen twice, also not behind a dialog. The pointer of a bubble points at him.
+- Pieces on the board are flat side views with room below them and a small drop shadow.
+- The coach stays close to the drawings in `reference/`: mouth flat at the top, straight teeth, natural shoulders,
+  arms and hands, resting poses. No handkerchief.
 
 ## What Viktor tends to ask for (from the chats of the other games)
 
