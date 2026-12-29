@@ -31,8 +31,8 @@ dependencies:
     sdk: flutter
   mrchesscoach_client:
     path: ../mrchesscoach_client
-  serverpod_auth_idp_flutter: 4.1.2
-  serverpod_flutter: 4.1.2
+  serverpod_auth_idp_flutter: 4.2.0
+  serverpod_flutter: 4.2.0
 
 dev_dependencies:
   # Used for agents to drive the app through the Dart MCP
