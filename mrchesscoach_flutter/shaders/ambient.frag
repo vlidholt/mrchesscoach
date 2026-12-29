@@ -55,17 +55,17 @@ void main() {
 
   float glow = exp(-dist * dist * 2.2);
 
-  vec3 low = vec3(0.036, 0.033, 0.031);
-  vec3 high = vec3(0.080, 0.068, 0.052);
+  vec3 low = vec3(0.112, 0.094, 0.073);
+  vec3 high = vec3(0.086, 0.073, 0.056);
   vec3 warm = mix(vec3(0.17, 0.14, 0.10), uTint * 0.22, 0.35);
-  // Lighter at the top, darker at the bottom.
+  // A little lighter at the bottom, so that the buttons stand on it.
   vec3 col = mix(high, low, smoothstep(0.0, 0.95, uv.y));
   col += warm * glow * (0.70 + 0.35 * uIntensity);
   col += uTint * stroke * (0.055 + 0.075 * uIntensity) * (0.45 + 0.55 * glow);
 
   // Vignette.
   float v = smoothstep(1.2, 0.3, length((uv - 0.5) * vec2(1.15, 1.0)) * 1.35);
-  col *= mix(0.6, 1.0, v);
+  col *= mix(0.72, 1.0, v);
 
   // Static film grain, which also keeps the gradients from banding.
   col += (hash(floor(frag)) - 0.5) * 0.018;

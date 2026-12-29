@@ -300,7 +300,13 @@ class GameButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: ShapeDecoration(
           shape: shape,
-          color: raised ? Color.lerp(fill, Colors.black, 0.42) : null,
+          color: raised
+              ? Color.lerp(
+                  fill,
+                  Colors.black,
+                  color == ButtonColor.dark ? 0.62 : 0.42,
+                )
+              : null,
           shadows: [
             if (color == ButtonColor.play && !off && !pressed)
               const BoxShadow(
