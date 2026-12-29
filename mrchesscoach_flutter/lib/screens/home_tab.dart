@@ -49,8 +49,9 @@ class HomeTab extends StatelessWidget {
     },
   );
 
-  /// Phones and upright tablets: he sits between the logo and the buttons,
-  /// which stand on the near edge of the table.
+  /// Phones and upright tablets: he sits above the buttons, which stand on the
+  /// near edge of the table. On phones the logo is at the top left, and the
+  /// lobby puts its numbers at the right.
   Widget _tall(BuildContext context, Size size) {
     final big = size.width >= Breakpoints.tablet;
     final scale = big
@@ -61,10 +62,25 @@ class HomeTab extends StatelessWidget {
     const seen = Opposite.boardBottom - Opposite.top;
     // The table may be cut off at the sides, the board may not.
     final widest = (size.width - 12) / Opposite.boardWidth;
-    final logo = min(size.width * 0.5, size.height * 0.185 / LogoReveal.shape);
-    final room = size.height - ways - logo * LogoReveal.shape * 0.94;
-    final table = min(widest, room / seen);
+    // Room between the logo and his hair.
+    final air = 20 * scale;
+    final double table, logo;
+    if (big) {
+      logo = min(size.width * 0.42, size.height * 0.185 / LogoReveal.shape);
+      table = min(
+        widest,
+        (size.height - ways - logo * LogoReveal.shape - air) / seen,
+      );
+    } else {
+      table = min(widest, (size.height - ways - 14) / seen);
+      // At the left, above his hair or beside it, whichever is larger.
+      final above = size.height - ways - seen * table - air - 6;
+      final beside = size.width / 2 - Opposite.head * table / 2 - 14 - 12;
+      logo = max(min(size.width * 0.52, above / LogoReveal.shape), beside);
+    }
+    final left = size.height - ways - seen * table - logo * LogoReveal.shape;
     return Stack(
+      clipBehavior: Clip.none,
       alignment: Alignment.topCenter,
       children: [
         Positioned(
@@ -73,10 +89,8 @@ class HomeTab extends StatelessWidget {
           child: _Seat(size: table),
         ),
         Positioned(
-          top: max(
-            0,
-            (size.height - ways - seen * table - logo * LogoReveal.shape) * 0.5,
-          ),
+          left: big ? null : 14,
+          top: big ? max(0, (left - air) * 0.5) : 6,
           child: PopIn(from: 0.8, child: GameLogo(width: logo)),
         ),
         Positioned(
@@ -104,6 +118,7 @@ class HomeTab extends StatelessWidget {
     final left = max(0.0, (size.width - whole) / 2);
     final top = size.height - table * 0.97;
     return Stack(
+      clipBehavior: Clip.none,
       children: [
         Positioned(
           left: left - table * (0.96 - Opposite.boardWidth) / 2,
@@ -178,7 +193,7 @@ class HomeTab extends StatelessWidget {
                 delay: const Duration(milliseconds: 260),
                 child: GameButton(
                   label: 'Play a friend',
-                  picture: 'ui/play_friend',
+                  icon: FluentIcons.people_24_filled,
                   color: ButtonColor.dark,
                   width: double.infinity,
                   height: row,
@@ -192,7 +207,7 @@ class HomeTab extends StatelessWidget {
                 delay: const Duration(milliseconds: 330),
                 child: GameButton(
                   label: 'Quick match',
-                  picture: 'ui/quick_match',
+                  icon: FluentIcons.flash_24_filled,
                   color: ButtonColor.dark,
                   width: double.infinity,
                   height: row,

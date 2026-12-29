@@ -181,8 +181,8 @@ def torso(p, B, C):
         lathe([(15, 0), (15, 7), (9, 9)], (0, 0, 0), gold, GOLD, B @ Matrix.Translation((22, y, 236 - (y + 1096) * .18)) @ Matrix.Rotation(PI / 2, 4, "X"), 8)
 
     to = C.inverted() @ B
-    # The right arm lies on the table; the left hand is on one of his pieces.
-    for s, elbow, wrist in ((-1, (-640, TABLE + 60, 230), (-392, TABLE + 62, 392)), (1, (700, TABLE + 96, 250), tuple(LEFT @ Vector((0, 172, -168))))):
+    # Both arms lie on the table, not quite alike.
+    for s, elbow, wrist in ((-1, (-640, TABLE + 60, 230), (-392, TABLE + 62, 392)), (1, (668, TABLE + 60, 214), (400, TABLE + 62, 372))):
         sh = to @ Vector((s * 352, -676, -60))
         e, w = np.array(elbow, float), np.array(wrist, float)
         limb([sh, e, w], [(108, 100), (90, 86), (66, 60)], suit, SUIT, C, 40 + s)
@@ -199,35 +199,23 @@ def torso(p, B, C):
              shoe, "#141726", C, 9, .06, 8, "shoe")
 
 
-RIGHT = Matrix.Translation((-392, TABLE + 34, 392)) @ rot(57, 0, 0)
-LEFT = Matrix.Translation(Vector(square(6, 0)) + Vector((0, .84 * CELL, -6))) @ rot(-34, 0, 0)
+RIGHT = Matrix.Translation((-392, TABLE + 34, 392)) @ rot(66, 0, 0)
+LEFT = Matrix.Translation((400, TABLE + 34, 372)) @ rot(-71, 0, 0) @ Matrix.Diagonal((-1, 1, 1, 1))
 
 
 def hands(p, C):
-    # The right one lies on the table.
+    """They lie on the table, in front of him. A finger of the right one taps."""
     row = lambda xs, zs, top, low: ([(a, h, c) for a, c, h in zip(xs, zs, top)], [(a, low, c) for a, c in zip(xs, zs)])
     back = [row((-44, -24, 0, 24, 44), (0,) * 5, (44, 56, 59, 56, 44), -4),
             row((-68, -34, 0, 34, 64), (66, 70, 72, 70, 64), (38, 58, 62, 58, 40), -22),
             row((-80, -39, 0, 39, 77), (112, 126, 132, 128, 116), (20, 36, 39, 36, 22), -28)]
-    t = p.get("tap", 0.0)
-    fs = []
-    for i, (dx, ln) in enumerate(((-60, 84), (-20, 104), (20, 112), (58, 100))):
-        lift = 40 * t if i == 2 else 22 * t if i == 1 else 0
-        fs.append(([(dx * 1.12, 8 + lift * .6, 122 + ln * .70), (dx * 1.20, -4 + lift, 124 + ln * 1.22), (dx * 1.24, -18 + lift, 122 + ln * 1.72)], (35, 32, 27), (36, 32, 24)))
-    glove(back, fs, C @ RIGHT, 30)
-    loft(rings([(34, 6, 24), (92, -2, 66), (126, -10, 112), (146, -18, 160)], (.8, 0, -.6), (0, 1, 0), (56, 46, 38, 28), (42, 38, 32, 24)), C @ RIGHT, 60)
-    # The left one comes down on a piece: a sloping back, fingers that drop from the knuckles, the thumb apart.
-    q = lambda a, u, b: (b, u, a)
-    line = lambda bs, a, top, a1, low: ([q(a, h, b) for b, h in zip(bs, top)], [q(a1, low, b) for b in bs])
-    back = [line((-34, -18, 0, 18, 34), -166, (186, 198, 200, 198, 188), -160, 146),
-            line((-54, -28, 0, 26, 50), -80, (186, 206, 209, 204, 184), -84, 142),
-            line((-66, -33, 0, 32, 62), -4, (166, 182, 184, 178, 158), -34, 120),
-            line((-64, -31, 1, 32, 60), 26, (134, 142, 142, 136, 124), -12, 104)]
-    fs = []
-    for b, b1, out, end in ((-48, -31, 0, -6), (-15, -9, 7, 0), (17, 12, 4, 2), (46, 31, -6, 14)):
-        fs.append(([q(27 + out, 84, b * .5 + b1 * .5), q(24 + out, 38, b1 * 1.1), q(12 + out * .5, end, b1)], (30, 28, 23), (36, 32, 25)))
-    glove(back, fs, C @ LEFT, 70)
-    loft(rings([q(-140, 168, -18), q(-112, 124, -58), q(-84, 72, -70), q(-60, 24, -66)], (.2, 0, 1), (-1, 0, 0), (62, 50, 38, 26), (40, 38, 32, 24)), C @ LEFT, 90)
+    for M, t, seed in ((RIGHT, p.get("tap", 0.0), 30), (LEFT, 0.0, 70)):
+        fs = []
+        for i, (dx, ln) in enumerate(((-60, 84), (-20, 104), (20, 112), (58, 100))):
+            lift = 40 * t if i == 2 else 22 * t if i == 1 else 0
+            fs.append(([(dx * 1.12, 8 + lift * .6, 122 + ln * .70), (dx * 1.20, -4 + lift, 124 + ln * 1.22), (dx * 1.24, -18 + lift, 122 + ln * 1.72)], (35, 32, 27), (36, 32, 24)))
+        glove(back, fs, C @ M, seed)
+        loft(rings([(34, 6, 24), (92, -2, 66), (126, -10, 112), (146, -18, 160)], (.8, 0, -.6), (0, 1, 0), (56, 46, 38, 28), (42, 38, 32, 24)), C @ M, seed + 30)
 
 
 def him(p):

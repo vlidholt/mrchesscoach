@@ -98,7 +98,7 @@ class MoveBadge extends StatelessWidget {
               style: Typo.body(
                 size * (glyph.length > 1 ? 0.46 : 0.6),
                 color: Colors.white,
-                weight: FontWeight.w800,
+                weight: FontWeight.w700,
               ).copyWith(height: 1, letterSpacing: -0.5),
             )
           : Icon(classification.icon, size: size * 0.62, color: Colors.white),
@@ -125,7 +125,7 @@ class MoveBadgeLabel extends StatelessWidget {
           style: Typo.body(
             size,
             color: classification.color,
-            weight: FontWeight.w800,
+            weight: FontWeight.w700,
           ),
         ),
       ],

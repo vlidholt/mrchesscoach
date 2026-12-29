@@ -17,11 +17,11 @@ abstract final class BubbleText {
   static TextStyle get body => Typo.body(
     14.5,
     color: Palette.ink,
-    weight: FontWeight.w600,
+    weight: FontWeight.w500,
   ).copyWith(height: 1.4);
 
   static TextStyle get small =>
-      Typo.body(13, color: Palette.inkMuted, weight: FontWeight.w600);
+      Typo.body(13, color: Palette.inkMuted, weight: FontWeight.w500);
 
   static TextStyle get headline =>
       Typo.title(20, color: Palette.ink).copyWith(height: 1.1);
@@ -335,7 +335,7 @@ class _Reaction extends StatelessWidget {
                 style: Typo.body(
                   s * 0.62,
                   color: color,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w700,
                 ).copyWith(height: 1),
               ),
       ),

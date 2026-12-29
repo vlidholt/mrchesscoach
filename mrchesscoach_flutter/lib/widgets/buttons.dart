@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import '../audio/sfx.dart';
 import '../theme.dart';
-import 'art.dart';
 import 'lettering.dart';
 import 'motion.dart';
 import 'surface.dart';
@@ -193,7 +192,6 @@ class GameButton extends StatelessWidget {
     required this.onPressed,
     this.color = ButtonColor.gold,
     this.icon,
-    this.picture,
     this.width,
     this.height = 50,
     this.busy = false,
@@ -207,7 +205,6 @@ class GameButton extends StatelessWidget {
     this.width = 260,
     this.height = 62,
     this.icon,
-    this.picture,
     this.busy = false,
   }) : color = ButtonColor.play;
 
@@ -216,8 +213,6 @@ class GameButton extends StatelessWidget {
   final ButtonColor color;
   final IconData? icon;
 
-  /// The name of a picture in front of the label.
-  final String? picture;
   final double? width;
   final double height;
   final bool busy;
@@ -267,17 +262,14 @@ class GameButton extends StatelessWidget {
                           color: ink,
                         ),
                       )
-                    else if (picture case final picture?)
-                      ArtImage(picture, height: size * 1.5)
                     else if (icon case final icon?)
                       Icon(icon, size: size * 1.05, color: ink),
-                    if (busy || icon != null || picture != null)
-                      SizedBox(width: size * 0.4),
+                    if (busy || icon != null) SizedBox(width: size * 0.4),
                     Label(
                       label,
                       size: size,
                       color: ink,
-                      weight: FontWeight.w800,
+                      weight: FontWeight.w700,
                     ),
                   ],
                 ),
@@ -437,7 +429,6 @@ class RoundButton extends StatelessWidget {
     super.key,
     required this.label,
     this.icon,
-    this.picture,
     this.text,
     required this.onPressed,
     this.size = 44,
@@ -445,9 +436,6 @@ class RoundButton extends StatelessWidget {
 
   final String label;
   final IconData? icon;
-
-  /// The name of a picture, in place of an [icon].
-  final String? picture;
 
   /// A letter or two, in place of an [icon].
   final String? text;
@@ -474,14 +462,13 @@ class RoundButton extends StatelessWidget {
             shape: BoxShape.circle,
             color: ink.withValues(alpha: pressed ? 0.2 : 0.09),
           ),
-          child: switch ((text, picture)) {
-            (final text?, _) => Label(
+          child: switch (text) {
+            final text? => Label(
               text,
               size: size * 0.4,
               color: ink,
-              weight: FontWeight.w800,
+              weight: FontWeight.w700,
             ),
-            (_, final picture?) => ArtImage(picture, height: size * 0.56),
             _ => Icon(
               icon,
               size: size * 0.5,
@@ -639,7 +626,7 @@ class Segments extends StatelessWidget {
                             label,
                             size: size,
                             weight: i == index
-                                ? FontWeight.w800
+                                ? FontWeight.w700
                                 : FontWeight.w700,
                             color: paper
                                 ? (i == index ? Palette.ink : Palette.inkMuted)

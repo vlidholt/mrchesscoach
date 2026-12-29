@@ -18,13 +18,13 @@ void main() async {
   runApp(const ChessCoachApp());
 }
 
-/// The OFL licenses of the bundled fonts, read only when the licenses page
+/// The licenses of the bundled fonts, read only when the licenses page
 /// is opened.
 Stream<LicenseEntry> _fontLicenses() async* {
-  const fonts = {'Alegreya': 'Alegreya'};
+  const fonts = {'Alegreya': 'Alegreya-OFL', 'Roboto': 'Roboto-LICENSE'};
   for (final MapEntry(key: family, value: file) in fonts.entries) {
     final text = await rootBundle.loadString(
-      'assets/fonts/licenses/$file-OFL.txt',
+      'assets/fonts/licenses/$file.txt',
     );
     yield LicenseEntryWithLineBreaks([family], text);
   }

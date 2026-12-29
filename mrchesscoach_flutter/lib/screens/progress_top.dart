@@ -365,7 +365,7 @@ class _Stone extends StatelessWidget {
                     builder: (context, text) => Label(
                       value == null ? '–' : '$text$unit',
                       size: 27,
-                      weight: FontWeight.w800,
+                      weight: FontWeight.w700,
                       color: Palette.goldLight,
                     ),
                   ),

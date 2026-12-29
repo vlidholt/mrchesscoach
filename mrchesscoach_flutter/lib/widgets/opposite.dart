@@ -27,6 +27,9 @@ class Opposite extends StatelessWidget {
   static const boardBottom = 0.865;
   static const boardWidth = 0.73;
 
+  /// How wide his head is.
+  static const head = 0.23;
+
   /// Where he is in the picture.
   static const _him = Rect.fromLTRB(0.22, 0.08, 0.80, 0.62);
 
@@ -49,7 +52,7 @@ class Opposite extends StatelessWidget {
           top: -size * 0.24,
           width: size * 1.2,
           height: size * 1.2,
-          child: const LightRays(opacity: 0.16, rays: 14, speed: 0.02),
+          child: const LightRays(opacity: 0.34, rays: 9, speed: 0.012),
         ),
         Positioned(
           left: size * 0.05,

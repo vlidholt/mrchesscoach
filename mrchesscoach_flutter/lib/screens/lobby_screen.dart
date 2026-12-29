@@ -40,14 +40,14 @@ class LobbyScreen extends StatefulWidget {
 
 /// The pages of the menu.
 enum HomePage {
-  play('Play', 'ui/play_coach'),
-  puzzles('Puzzles', 'ui/mate_2'),
-  learn('Learn', 'ui/learn'),
-  progress('Progress', 'ui/progress');
+  play('Play', FluentIcons.chess_20_filled),
+  puzzles('Puzzles', FluentIcons.puzzle_piece_24_filled),
+  learn('Learn', FluentIcons.book_open_24_filled),
+  progress('Progress', FluentIcons.data_bar_vertical_ascending_24_filled);
 
-  const HomePage(this.label, this.picture);
+  const HomePage(this.label, this.icon);
   final String label;
-  final String picture;
+  final IconData icon;
 }
 
 class _LobbyScreenState extends State<LobbyScreen> {
@@ -346,7 +346,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
           _snack('Could not open the lesson.');
         }
       default:
-        setState(() => _page = HomePage.play);
+        setState(() {
+          _page = HomePage.play;
+          _goesOn = false;
+        });
     }
   }
 
@@ -359,7 +362,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
   void _setPage(HomePage page) {
     if (page == _page) return;
-    setState(() => _page = page);
+    setState(() {
+      _page = page;
+      _goesOn = false;
+    });
     _load(pickLevel: false);
   }
 
@@ -428,9 +434,24 @@ class _LobbyScreenState extends State<LobbyScreen> {
     return KeyedSubtree(key: ValueKey((_page, _player)), child: page);
   }
 
+  /// Whether the page goes on below the edge of the screen.
+  bool _goesOn = false;
+
+  bool _onScroll(Notification notification) {
+    final metrics = switch (notification) {
+      ScrollMetricsNotification(depth: 0, :final metrics) => metrics,
+      ScrollUpdateNotification(depth: 0, :final metrics) => metrics,
+      _ => null,
+    };
+    if (metrics != null && metrics.axis == Axis.vertical) {
+      final goesOn = metrics.extentAfter > 1;
+      if (goesOn != _goesOn) setState(() => _goesOn = goesOn);
+    }
+    return false;
+  }
+
   static final _places = <NavItem>[
-    for (final page in HomePage.values)
-      (label: page.label, picture: page.picture),
+    for (final page in HomePage.values) (label: page.label, icon: page.icon),
   ];
 
   @override
@@ -454,9 +475,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
       size: 40,
       onPressed: () => showSettings(context),
     );
-    final page = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 260),
-      child: _content(),
+    final page = NotificationListener<Notification>(
+      onNotification: _onScroll,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        child: _content(),
+      ),
     );
     void go(int i) => _setPage(HomePage.values[i]);
     return Scaffold(
@@ -494,6 +518,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   ],
                 );
               }
+              // On a phone the first page has them beside the logo.
+              final corner =
+                  _page == HomePage.play && c.maxWidth < Breakpoints.tablet;
               return Column(
                 children: [
                   Expanded(
@@ -501,29 +528,55 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       bottom: false,
                       child: Column(
                         children: [
-                          SizedBox(
-                            height: 52,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              child: Row(
-                                children: [
-                                  trophies,
-                                  const SizedBox(width: 4),
-                                  streak,
-                                  const Spacer(),
-                                  settings,
-                                ],
+                          if (!corner)
+                            SizedBox(
+                              height: 52,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    trophies,
+                                    const SizedBox(width: 4),
+                                    streak,
+                                    const Spacer(),
+                                    settings,
+                                  ],
+                                ),
                               ),
                             ),
+                          Expanded(
+                            child: Stack(
+                              fit: StackFit.expand,
+                              clipBehavior: Clip.none,
+                              children: [
+                                page,
+                                if (corner)
+                                  Positioned(
+                                    top: 6,
+                                    right: 12,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        settings,
+                                        const SizedBox(height: 12),
+                                        trophies,
+                                        const SizedBox(height: 10),
+                                        streak,
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                          Expanded(child: page),
                         ],
                       ),
                     ),
                   ),
                   BottomTabs(
+                    raised: _goesOn,
                     items: _places,
                     index: _page.index,
                     onChanged: go,

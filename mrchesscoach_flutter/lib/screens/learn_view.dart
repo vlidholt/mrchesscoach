@@ -392,7 +392,7 @@ class _RuleTile extends StatelessWidget {
               const ArtImage('ui/check', width: 28)
             else
               const Icon(
-                FluentIcons.chevron_right_24_regular,
+                FluentIcons.chevron_right_24_filled,
                 size: 20,
                 color: Palette.muted,
               ),

@@ -718,7 +718,7 @@ class _Clock extends StatelessWidget {
           child: Label(
             text(ms, tempo),
             size: height * 0.46,
-            weight: FontWeight.w800,
+            weight: FontWeight.w700,
             color: running && !low ? Palette.ink : Palette.paper,
           ),
         ),

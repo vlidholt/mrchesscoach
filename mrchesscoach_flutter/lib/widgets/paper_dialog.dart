@@ -122,7 +122,7 @@ ThemeData paperTheme(BuildContext context) {
   );
   return ThemeData(
     brightness: Brightness.light,
-    fontFamily: Typo.family,
+    fontFamily: Typo.text,
     colorScheme: const ColorScheme.light(
       primary: Color(0xFF7A5A22),
       onPrimary: Palette.paper,

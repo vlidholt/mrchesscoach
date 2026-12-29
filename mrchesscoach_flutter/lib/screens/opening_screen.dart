@@ -1335,7 +1335,7 @@ class _OpeningScreenState extends State<OpeningScreen> {
             label: _playing ? 'Pause' : 'Auto-play',
             icon: _playing
                 ? FluentIcons.pause_24_filled
-                : Icons.play_arrow_rounded,
+                : FluentIcons.play_24_filled,
             tooltip: 'Play through the line (space)',
             highlight: _playing,
             onTap: _toggleAutoplay,
@@ -1602,7 +1602,7 @@ class _DrillStatus extends StatelessWidget {
       status = Text(
         'Not that one…',
         key: const ValueKey('wrong'),
-        style: Typo.body(13.5, color: Palette.loss, weight: FontWeight.w800),
+        style: Typo.body(13.5, color: Palette.loss, weight: FontWeight.w700),
       );
     } else if (yourMove) {
       status = Text.rich(
@@ -1618,7 +1618,7 @@ class _DrillStatus extends StatelessWidget {
               style: Typo.body(
                 13.5,
                 color: Palette.gold,
-                weight: FontWeight.w800,
+                weight: FontWeight.w700,
               ),
             ),
           ],
@@ -1671,7 +1671,7 @@ class _DrillStatus extends StatelessWidget {
                       style: Typo.body(
                         13,
                         color: const Color(0xFFF0A040),
-                        weight: FontWeight.w800,
+                        weight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -1792,7 +1792,7 @@ class _LevelPicker extends StatelessWidget {
                       style: Typo.body(
                         14,
                         color: Palette.ivory,
-                        weight: FontWeight.w800,
+                        weight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -1843,7 +1843,7 @@ class _Tag extends StatelessWidget {
             style: Typo.body(
               12,
               color: ink,
-              weight: FontWeight.w800,
+              weight: FontWeight.w700,
             ),
           ),
         ],

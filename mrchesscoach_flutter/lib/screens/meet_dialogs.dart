@@ -135,7 +135,7 @@ class TempoPicker extends StatelessWidget {
                         Label(
                           item.label.split(' ').first,
                           size: 27,
-                          weight: FontWeight.w800,
+                          weight: FontWeight.w700,
                         ),
                         const SizedBox(height: 7),
                         Label(

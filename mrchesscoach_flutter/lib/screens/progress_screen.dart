@@ -1079,7 +1079,7 @@ class _MoveQualityPanel extends StatelessWidget {
                     style: Typo.body(
                       14,
                       color: Palette.gold,
-                      weight: FontWeight.w800,
+                      weight: FontWeight.w700,
                     ),
                   ),
                   TextSpan(

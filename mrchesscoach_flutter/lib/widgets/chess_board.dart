@@ -1202,7 +1202,7 @@ class _CoordinatesPainter extends CustomPainter {
         style:
             Typo.body(
               size,
-              weight: FontWeight.w800,
+              weight: FontWeight.w700,
               color: const Color(0xFFF3D795),
             ).copyWith(
               height: 1,

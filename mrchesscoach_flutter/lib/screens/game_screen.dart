@@ -888,7 +888,7 @@ class _BrowsePill extends StatelessWidget {
             style: Typo.body(
               12.5,
               color: Palette.ivory,
-              weight: FontWeight.w800,
+              weight: FontWeight.w700,
             ),
           ),
           const SizedBox(width: 10),
@@ -912,7 +912,7 @@ class _BrowsePill extends StatelessWidget {
                   style: Typo.body(
                     11.5,
                     color: Palette.onyx,
-                    weight: FontWeight.w800,
+                    weight: FontWeight.w700,
                   ),
                 ),
               ],

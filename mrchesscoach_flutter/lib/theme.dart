@@ -43,26 +43,54 @@ abstract final class Palette {
   static const clear = Color(0x002A2219);
 }
 
-/// Text styles, all in Alegreya. Only the logo has letters of its own.
-///
-/// The fonts are bundled (see `fonts:` in pubspec.yaml) as static weights: 500,
-/// 700, 800, 900 and 500 italic. A weight that is not bundled renders with the
-/// nearest one. Alegreya looks smaller than its size says, so [body] and
-/// [label] enlarge it to what a sans serif of that size would look like.
+/// Titles are set in the lettering of the game, everything that is read or
+/// small in the font of the system, which is clearest there.
 abstract final class Typo {
-  static const family = 'Alegreya';
+  static const titles = 'Alegreya';
+
+  /// The font of the system. A web page drawn by Flutter cannot use it, so
+  /// Roboto comes with the app.
+  static final String text = kIsWeb
+      ? 'Roboto'
+      : switch (defaultTargetPlatform) {
+          TargetPlatform.macOS => '.AppleSystemUIFont',
+          TargetPlatform.iOS => 'CupertinoSystemText',
+          TargetPlatform.windows => 'Segoe UI',
+          _ => 'Roboto',
+        };
+
   static const _figures = [
     FontFeature.liningFigures(),
     FontFeature.tabularFigures(),
   ];
 
+  /// System fonts look larger than the lettering at the same size.
+  static const _smaller = 0.88;
+
   static TextStyle plain(
     double size, {
     Color color = Palette.ivory,
-    FontWeight weight = FontWeight.w700,
-    double height = 1.2,
+    FontWeight weight = FontWeight.w600,
+    double height = 1.25,
   }) => TextStyle(
-    fontFamily: family,
+    fontFamily: text,
+    fontSize: size * _smaller,
+    // Material would spread the letters.
+    letterSpacing: 0,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    decoration: TextDecoration.none,
+    fontFeatures: _figures,
+  );
+
+  static TextStyle _lettering(
+    double size,
+    Color color,
+    FontWeight weight,
+    double height,
+  ) => TextStyle(
+    fontFamily: titles,
     fontSize: size,
     fontWeight: weight,
     color: color,
@@ -73,26 +101,20 @@ abstract final class Typo {
 
   /// The one large headline of a screen.
   static TextStyle display(double size, {Color color = Palette.ivory}) =>
-      plain(size, color: color, weight: FontWeight.w900, height: 1);
+      _lettering(size, color, FontWeight.w900, 1);
 
   static TextStyle title(double size, {Color color = Palette.ivory}) =>
-      plain(size, color: color, weight: FontWeight.w800, height: 1.08);
+      _lettering(size, color, FontWeight.w800, 1.08);
 
   static TextStyle body(
     double size, {
     Color color = Palette.parchment,
-    FontWeight weight = FontWeight.w500,
-  }) => plain(
-    size * 1.12,
-    color: color,
-    // Semibold is not bundled; bold is closer to it on dark than medium.
-    weight: weight == FontWeight.w600 ? FontWeight.w700 : weight,
-    height: 1.25,
-  );
+    FontWeight weight = FontWeight.w400,
+  }) => plain(size * 1.12, color: color, weight: weight, height: 1.32);
 
   /// Names of groups and settings.
   static TextStyle label({Color color = Palette.gold, double size = 11}) =>
-      plain(size * 1.35, color: color, weight: FontWeight.w800);
+      plain(size * 1.3, color: color);
 
   /// Moves and numbers, whose figures line up.
   static TextStyle mono(double size, {Color color = Palette.parchment}) =>
@@ -102,7 +124,7 @@ abstract final class Typo {
 ThemeData buildTheme() {
   final base = ThemeData(
     brightness: Brightness.dark,
-    fontFamily: Typo.family,
+    fontFamily: Typo.text,
     useMaterial3: true,
     colorScheme: const ColorScheme.dark(
       primary: Palette.gold,
@@ -116,11 +138,11 @@ ThemeData buildTheme() {
   );
   return base.copyWith(
     textTheme: base.textTheme.apply(
-      fontFamily: Typo.family,
+      fontFamily: Typo.text,
       bodyColor: Palette.ivory,
       displayColor: Palette.ivory,
     ),
-    primaryTextTheme: base.primaryTextTheme.apply(fontFamily: Typo.family),
+    primaryTextTheme: base.primaryTextTheme.apply(fontFamily: Typo.text),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: Palette.smoke,
       contentTextStyle: Typo.body(14, color: Palette.ivory),

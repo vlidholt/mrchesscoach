@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
-import 'art.dart';
 import 'lettering.dart';
 import 'motion.dart';
 
 /// One place of the menu.
-typedef NavItem = ({String label, String picture});
+typedef NavItem = ({String label, IconData icon});
 
 /// The tab bar at the bottom of a phone. It reaches to the lower edge of the
 /// screen and leaves [inset] free for the home indicator.
@@ -17,6 +16,7 @@ class BottomTabs extends StatelessWidget {
     required this.index,
     required this.onChanged,
     required this.inset,
+    this.raised = false,
   });
 
   final List<NavItem> items;
@@ -24,16 +24,28 @@ class BottomTabs extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final double inset;
 
+  /// Whether a page goes on behind the bar, which then casts a shadow on it.
+  final bool raised;
+
   static const height = 58.0;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: Color(0xF5181510),
-      border: Border(top: BorderSide(color: Color(0x1FFFF3DC))),
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: const Duration(milliseconds: 220),
+    decoration: BoxDecoration(
+      color: const Color(0xFF181510),
+      border: const Border(top: BorderSide(color: Color(0x1FFFF3DC))),
+      boxShadow: [
+        BoxShadow(
+          color: Color.fromRGBO(0, 0, 0, raised ? 0.6 : 0),
+          blurRadius: 22,
+          offset: const Offset(0, -5),
+        ),
+      ],
     ),
     child: Padding(
-      padding: EdgeInsets.only(bottom: inset * 0.7),
+      // As far from the home indicator as from the upper edge.
+      padding: EdgeInsets.only(bottom: inset * 0.5),
       child: SizedBox(
         height: height,
         child: Row(
@@ -123,20 +135,6 @@ class _Tab extends StatelessWidget {
   final bool open;
   final VoidCallback onPressed;
 
-  /// Takes the colour out of the pictures that are not open.
-  static const _grey = ColorFilter.matrix(<double>[
-    0.36, 0.42, 0.12, 0, 6, //
-    0.32, 0.42, 0.12, 0, 4, //
-    0.28, 0.38, 0.12, 0, 0, //
-    0, 0, 0, 0.75, 0, //
-  ]);
-  static const _full = ColorFilter.matrix(<double>[
-    1, 0, 0, 0, 0, //
-    0, 1, 0, 0, 0, //
-    0, 0, 1, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ]);
-
   @override
   Widget build(BuildContext context) => PressButton(
     label: item.label,
@@ -148,17 +146,18 @@ class _Tab extends StatelessWidget {
         children: [
           Bump(
             trigger: open,
-            child: ColorFiltered(
-              colorFilter: open ? _full : _grey,
-              child: ArtImage(item.picture, height: 28),
+            child: Icon(
+              item.icon,
+              size: 25,
+              color: open ? Palette.goldBright : Palette.muted,
             ),
           ),
           const SizedBox(height: 3),
           Label(
             item.label,
-            size: 13.5,
+            size: 13,
             color: open ? Palette.goldBright : Palette.muted,
-            weight: open ? FontWeight.w800 : FontWeight.w700,
+            weight: open ? FontWeight.w700 : FontWeight.w500,
           ),
         ],
       ),

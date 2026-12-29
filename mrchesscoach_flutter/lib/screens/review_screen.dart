@@ -1326,7 +1326,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                     style: Typo.body(
                       12,
                       color: cls.color,
-                      weight: FontWeight.w800,
+                      weight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -1432,7 +1432,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                       style: Typo.body(
                         13.5,
                         color: Color.lerp(cls.color, Palette.ink, 0.3)!,
-                        weight: FontWeight.w800,
+                        weight: FontWeight.w700,
                       ),
                     ),
                     const TextSpan(text: '  '),
@@ -2305,7 +2305,7 @@ class _InlineLink extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               label,
-              style: Typo.body(13, color: color, weight: FontWeight.w800),
+              style: Typo.body(13, color: color, weight: FontWeight.w700),
             ),
           ],
         ),

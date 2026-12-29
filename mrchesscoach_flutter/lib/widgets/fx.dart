@@ -968,43 +968,96 @@ class _RaysPainter extends CustomPainter {
   final double opacity;
   final double angle;
 
+  /// How bright it is around the circle, for a number of rays: soft beams of
+  /// different width and strength, with dark between them.
+  static final _beams = <int, List<double>>{};
+  static const _steps = 144;
+
+  static List<double> _around(int rays) => _beams.putIfAbsent(rays, () {
+    final random = Random(rays * 7 + 1);
+    final beams = [
+      for (var i = 0; i < rays; i++)
+        (
+          at: (i + random.nextDouble() * 0.4) / rays,
+          width: (0.13 + random.nextDouble() * 0.17) / rays,
+          strength: 0.45 + random.nextDouble() * 0.55,
+        ),
+    ];
+    return [
+      for (var step = 0; step <= _steps; step++)
+        beams
+            .fold<double>(0, (sum, beam) {
+              var away = (step % _steps / _steps - beam.at).abs();
+              away = min(away, 1 - away) / beam.width;
+              return sum + beam.strength * exp(-away * away / 2);
+            })
+            .clamp(0.0, 1.0),
+    ];
+  });
+
+  void _fan(
+    Canvas canvas,
+    Offset c,
+    double r,
+    int rays,
+    double turn,
+    double o,
+  ) {
+    final around = _around(rays);
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = SweepGradient(
+          colors: [for (final b in around) color.withValues(alpha: b * o)],
+          stops: [for (var i = 0; i <= _steps; i++) i / _steps],
+          transform: GradientRotation(turn),
+        ).createShader(Rect.fromCircle(center: c, radius: r)),
+    );
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.shortestSide / 2;
-    final paint = Paint()
-      ..blendMode = BlendMode.plus
-      ..shader = ui.Gradient.radial(
+    canvas.saveLayer(
+      Rect.fromCircle(center: c, radius: r),
+      Paint()..blendMode = BlendMode.plus,
+    );
+    // Two fans that turn against each other, so that the light never repeats.
+    _fan(canvas, c, r, rays, angle, opacity);
+    _fan(canvas, c, r, max(3, rays * 2 ~/ 3), -angle * 0.7, opacity * 0.7);
+    // They fade outwards, and in the middle, where they would meet in a point.
+    canvas
+      ..drawCircle(
         c,
         r,
-        [
-          color.withValues(alpha: opacity),
-          color.withValues(alpha: opacity * 0.4),
-          color.withValues(alpha: 0),
-        ],
-        [0, 0.4, 1],
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = ui.Gradient.radial(
+            c,
+            r,
+            const [
+              Color(0x33000000),
+              Color(0xFF000000),
+              Color(0x66000000),
+              Color(0x00000000),
+            ],
+            const [0, 0.22, 0.6, 1],
+          ),
+      )
+      ..restore()
+      ..drawCircle(
+        c,
+        r * 0.55,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.radial(c, r * 0.55, [
+            color.withValues(alpha: opacity * 0.6),
+            color.withValues(alpha: 0),
+          ]),
       );
-    final path = Path();
-    for (var i = 0; i < rays; i++) {
-      final a = angle + i * 2 * pi / rays;
-      final w = (i.isEven ? 0.09 : 0.05) * pi;
-      path
-        ..moveTo(c.dx, c.dy)
-        ..lineTo(c.dx + cos(a - w) * r, c.dy + sin(a - w) * r)
-        ..lineTo(c.dx + cos(a + w) * r, c.dy + sin(a + w) * r)
-        ..close();
-    }
-    canvas.drawPath(path, paint);
-    canvas.drawCircle(
-      c,
-      r * 0.55,
-      Paint()
-        ..blendMode = BlendMode.plus
-        ..shader = ui.Gradient.radial(c, r * 0.55, [
-          color.withValues(alpha: opacity * 0.6),
-          color.withValues(alpha: 0),
-        ]),
-    );
   }
 
   @override

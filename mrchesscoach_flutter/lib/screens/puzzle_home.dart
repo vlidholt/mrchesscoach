@@ -492,7 +492,7 @@ class _LevelStone extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Label('$level', size: 20, weight: FontWeight.w800),
+                Label('$level', size: 20, weight: FontWeight.w700),
                 const SizedBox(height: 5),
                 SizedBox(
                   height: 11,

@@ -298,7 +298,7 @@ class _Verdict extends StatelessWidget {
               style: Typo.body(
                 13.5,
                 color: Color.lerp(a.classification.color, Palette.ink, 0.3)!,
-                weight: FontWeight.w800,
+                weight: FontWeight.w700,
               ),
             ),
             const SizedBox(width: 6),
@@ -325,7 +325,7 @@ class _Verdict extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Want to take it back and try again?',
-            style: BubbleText.small.copyWith(fontWeight: FontWeight.w800),
+            style: BubbleText.small.copyWith(fontWeight: FontWeight.w700),
           ),
         ],
       ],
@@ -372,7 +372,7 @@ class _WhyLink extends StatelessWidget {
               style: Typo.body(
                 13,
                 color: Palette.goldDeep,
-                weight: FontWeight.w800,
+                weight: FontWeight.w700,
               ),
             ),
           ],

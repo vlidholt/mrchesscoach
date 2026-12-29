@@ -6,7 +6,7 @@ import 'surface.dart';
 /// The proportions of Alegreya, from the font files, relative to the size.
 ///
 /// Its line box leaves room for tails and accents, which puts most texts off
-/// centre. [Label] and [TitleText] use this to put what the eye takes for the
+/// centre. [TitleText] uses this to put what the eye takes for the
 /// text in the middle.
 abstract final class Lettering {
   static const ascent = 1.016;
@@ -31,15 +31,15 @@ abstract final class Lettering {
   }
 }
 
-/// A short plain text whose capitals or figures are centred in its box, for
-/// pills, badges and tags. Sizes are in design points.
+/// A short plain text on one line, for pills, badges, buttons and tags. Sizes
+/// are in design points.
 class Label extends StatelessWidget {
   const Label(
     this.text, {
     super.key,
     required this.size,
     this.color,
-    this.weight = FontWeight.w700,
+    this.weight = FontWeight.w600,
   });
 
   final String text;
@@ -50,25 +50,20 @@ class Label extends StatelessWidget {
   final FontWeight weight;
 
   @override
-  Widget build(BuildContext context) {
-    const middle = (Lettering.ascent - Lettering.descent) / 2;
-    return Transform.translate(
-      offset: Offset(0, (Lettering.middle(text) - middle) * size),
-      child: Text(
-        text,
-        maxLines: 1,
-        softWrap: false,
-        style: Typo.plain(
-          size,
-          color: color ?? (OnPaper.of(context) ? Palette.ink : Palette.paper),
-          weight: weight,
-        ).copyWith(leadingDistribution: TextLeadingDistribution.even),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    text,
+    maxLines: 1,
+    softWrap: false,
+    style: Typo.plain(
+      size,
+      color: color ?? (OnPaper.of(context) ? Palette.ink : Palette.paper),
+      weight: weight,
+    ).copyWith(leadingDistribution: TextLeadingDistribution.even),
+  );
 }
 
-/// A headline of one line, which shrinks to fit narrow places.
+/// A headline of one line, which shrinks to fit narrow places. Its capitals or
+/// figures are centred in its box.
 class TitleText extends StatelessWidget {
   const TitleText(
     this.text, {
@@ -84,8 +79,22 @@ class TitleText extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: Label(text, size: size, color: color, weight: FontWeight.w800),
-  );
+  Widget build(BuildContext context) {
+    const middle = (Lettering.ascent - Lettering.descent) / 2;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Transform.translate(
+        offset: Offset(0, (Lettering.middle(text) - middle) * size),
+        child: Text(
+          text,
+          maxLines: 1,
+          softWrap: false,
+          style: Typo.title(size, color: color).copyWith(
+            height: 1.2,
+            leadingDistribution: TextLeadingDistribution.even,
+          ),
+        ),
+      ),
+    );
+  }
 }
