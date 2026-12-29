@@ -379,23 +379,27 @@ enum PendingAction { move, undo, hint, threat, resign, retry, playOn }
 
 /// Material on the board, for the captured-pieces display.
 class MaterialBalance {
-  MaterialBalance(BoardState position) {
-    for (final piece in position.pieces.values) {
-      final counts = piece.color == Side.white ? _white : _black;
-      counts[piece.role] = (counts[piece.role] ?? 0) + 1;
-    }
+  /// What was captured since [from], a FEN; lessons start with few pieces.
+  MaterialBalance(BoardState position, {String? from})
+    : _white = _count(position, Side.white),
+      _black = _count(position, Side.black) {
+    final start = BoardState.fromFen(from ?? BoardState.initialFen);
+    _startWhite = _count(start, Side.white);
+    _startBlack = _count(start, Side.black);
   }
 
-  final _white = <Role, int>{};
-  final _black = <Role, int>{};
+  final Map<Role, int> _white, _black;
+  late final Map<Role, int> _startWhite, _startBlack;
 
-  static const _start = {
-    Role.pawn: 8,
-    Role.knight: 2,
-    Role.bishop: 2,
-    Role.rook: 2,
-    Role.queen: 1,
-  };
+  static Map<Role, int> _count(BoardState position, Side side) {
+    final counts = <Role, int>{};
+    for (final piece in position.pieces.values) {
+      if (piece.color == side) {
+        counts[piece.role] = (counts[piece.role] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
 
   static const values = {
     Role.pawn: 1,
@@ -407,7 +411,9 @@ class MaterialBalance {
 
   /// Pieces [side] has captured, most valuable first.
   List<Role> capturedBy(Side side) {
-    final opponent = side == Side.white ? _black : _white;
+    final (opponent, start) = side == Side.white
+        ? (_black, _startBlack)
+        : (_white, _startWhite);
     return [
       for (final role in [
         Role.queen,
@@ -416,7 +422,8 @@ class MaterialBalance {
         Role.knight,
         Role.pawn,
       ])
-        for (var i = 0; i < (_start[role]! - (opponent[role] ?? 0)); i++) role,
+        for (var i = 0; i < ((start[role] ?? 0) - (opponent[role] ?? 0)); i++)
+          role,
     ];
   }
 

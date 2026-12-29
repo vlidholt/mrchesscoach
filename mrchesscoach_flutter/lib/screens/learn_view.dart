@@ -500,19 +500,29 @@ class _PatternTile extends StatelessWidget {
 }
 
 /// What a lesson is about, and what to do in it.
-class _LessonDialog extends StatelessWidget {
+class _LessonDialog extends StatefulWidget {
   const _LessonDialog({required this.lesson});
 
   final LessonInfo lesson;
 
   @override
+  State<_LessonDialog> createState() => _LessonDialogState();
+}
+
+class _LessonDialogState extends State<_LessonDialog> {
+  /// The tips are enough to start; the idea behind them is for the curious.
+  bool _more = false;
+
+  @override
   Widget build(BuildContext context) {
-    final l = lesson;
+    final l = widget.lesson;
     final side = l.side == PlayerColor.white ? Side.white : Side.black;
     final size = MediaQuery.sizeOf(context);
     final broad = size.width >= 640;
     final board = SizedBox.square(
-      dimension: broad ? 250 : min(size.width - 110, size.height * 0.27),
+      dimension: broad
+          ? min(250, size.height - 240)
+          : min(size.width - 110, size.height * 0.3),
       child: IgnorePointer(
         child: ChessBoardView(
           position: BoardState.fromFen(l.fen),
@@ -522,36 +532,60 @@ class _LessonDialog extends StatelessWidget {
         ),
       ),
     );
-    final words = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          l.concept,
-          style: Typo.body(15, color: Palette.ink).copyWith(height: 1.35),
-        ),
-        const SizedBox(height: 10),
-        for (final tip in l.tips)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 5),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 5, right: 9, left: 2),
-                  child: Gem(),
+    final few = size.height < (broad ? 520 : 760);
+    final words = AnimatedSize(
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_more)
+            Text(
+              l.concept,
+              style: Typo.body(16, color: Palette.ink).copyWith(height: 1.35),
+            )
+          else ...[
+            for (final tip in l.tips.take(few ? 2 : 4))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6, right: 10, left: 2),
+                      child: Gem(),
+                    ),
+                    Expanded(
+                      child: Text(
+                        tip,
+                        style: Typo.body(16, color: Palette.ink),
+                      ),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  child: Text(tip, style: Typo.body(14, color: Palette.ink)),
-                ),
-              ],
+              ),
+          ],
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFF7A5A22),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              textStyle: Typo.plain(16),
             ),
+            onPressed: () => setState(() => _more = !_more),
+            child: Text(_more ? 'Back to the tips' : 'Tell me more'),
           ),
-      ],
+        ],
+      ),
     );
     return PaperDialog(
       title: l.title,
       width: broad ? 640 : 420,
+      footer: GameButton.play(
+        width: 220,
+        height: size.height < 520 ? 52 : 66,
+        onPressed: () => Navigator.of(context).pop(true),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -573,15 +607,9 @@ class _LessonDialog extends StatelessWidget {
             )
           else ...[
             board,
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             words,
           ],
-          const SizedBox(height: 16),
-          GameButton.play(
-            width: 220,
-            height: 66,
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
         ],
       ),
     );

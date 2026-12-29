@@ -12,12 +12,16 @@ class PaperDialog extends StatelessWidget {
     required this.child,
     this.width = 400,
     this.closable = true,
+    this.footer,
   });
 
   final String title;
   final Widget child;
   final double width;
   final bool closable;
+
+  /// Stays below what scrolls.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) => Dialog(
@@ -30,25 +34,36 @@ class PaperDialog extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Panel.dialog(
-            child: SingleChildScrollView(
-              child: SizedBox(
-                width: double.infinity,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 26),
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: Typo.title(28, color: Palette.ink),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 26),
+                            child: Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: Typo.title(28, color: Palette.ink),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          child,
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    child,
-                  ],
+                  ),
                 ),
-              ),
+                if (footer case final footer?) ...[
+                  const SizedBox(height: 12),
+                  footer,
+                ],
+              ],
             ),
           ),
           if (closable)

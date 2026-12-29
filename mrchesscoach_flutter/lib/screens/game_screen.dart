@@ -456,7 +456,10 @@ class _GameScreenState extends State<GameScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
               child: MaterialRow(
-                balance: MaterialBalance(_controller.position),
+                balance: MaterialBalance(
+                  _controller.position,
+                  from: _controller.game.startFen,
+                ),
                 playerSide: _controller.playerSide,
                 size: materialHeight - 4,
               ),
@@ -513,7 +516,10 @@ class _GameScreenState extends State<GameScreen> {
                 height: material,
                 alignment: Alignment.bottomCenter,
                 child: MaterialRow(
-                  balance: MaterialBalance(_controller.position),
+                  balance: MaterialBalance(
+                    _controller.position,
+                    from: _controller.game.startFen,
+                  ),
                   playerSide: _controller.playerSide,
                   size: 22,
                 ),

@@ -439,7 +439,7 @@ class _MoveListState extends State<MoveList> {
     if (moves.isEmpty) {
       return Center(
         child: Text(
-          'The board is set. Your opening move.',
+          'The board is set.',
           textAlign: TextAlign.center,
           style: Typo.display(20, color: Palette.muted),
         ),
@@ -867,7 +867,7 @@ class _MoveStripState extends State<MoveStrip> {
             child: moves.isEmpty
                 ? Center(
                     child: Text(
-                      'Your opening move',
+                      'The board is set',
                       style: Typo.body(13, color: Palette.muted),
                     ),
                   )
