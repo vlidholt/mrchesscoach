@@ -71,7 +71,7 @@ class _StartScreenState extends State<StartScreen> with WidgetsBindingObserver {
         Sfx.instance.load().then((_) => Sfx.instance.music(Song.menu)),
       );
       // The logo gets the time it needs to appear.
-      final rest = const Duration(milliseconds: 1700) - shown.elapsed;
+      final rest = Duration(milliseconds: kIsWeb ? 0 : 1700) - shown.elapsed;
       await Future<void>.delayed(
         rest > const Duration(milliseconds: 350)
             ? rest
@@ -123,7 +123,13 @@ class LoadingScreen extends StatelessWidget {
                 width: 320,
                 height: 260,
                 child: LogoReveal.ready
-                    ? const Center(child: GameLogo(width: 320, reveals: true))
+                    ? const Center(
+                        child: GameLogo(
+                          width: 320,
+                          // The page showed it already.
+                          reveals: !kIsWeb,
+                        ),
+                      )
                     : null,
               ),
               const SizedBox(height: 28),
@@ -148,7 +154,11 @@ class LoadingScreen extends StatelessWidget {
                       )
                     : Align(
                         alignment: Alignment.topCenter,
-                        child: GoldBar(value: progress),
+                        // The page filled the first half.
+                        child: GoldBar(
+                          value: kIsWeb ? 0.5 + progress / 2 : progress,
+                          from: kIsWeb ? 0.5 : 0,
+                        ),
                       ),
               ),
             ],
@@ -161,9 +171,17 @@ class LoadingScreen extends StatelessWidget {
 
 /// A golden bar in a dark groove.
 class GoldBar extends StatelessWidget {
-  const GoldBar({super.key, required this.value, this.height = 18});
+  const GoldBar({
+    super.key,
+    required this.value,
+    this.from = 0,
+    this.height = 18,
+  });
 
   final double value;
+
+  /// Where it starts to fill.
+  final double from;
   final double height;
 
   @override
@@ -178,7 +196,7 @@ class GoldBar extends StatelessWidget {
         border: Border.all(color: Palette.goldDeep, width: 1.5),
       ),
       child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: value.clamp(0, 1)),
+        tween: Tween(begin: from, end: value.clamp(0, 1)),
         duration: const Duration(milliseconds: 500),
         curve: Curves.easeOutCubic,
         builder: (context, v, _) => Align(

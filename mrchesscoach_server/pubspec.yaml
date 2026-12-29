@@ -36,14 +36,17 @@ serverpod:
       windows: >-
         (if exist web\app rmdir /S /Q web\app)
         & cd /D ..\mrchesscoach_flutter
-        & set ARGS=web --base-href /
+        & set ARGS=web --wasm --no-web-resources-cdn --base-href /
         && (call flutter build %ARGS% || (flutter clean && call flutter build %ARGS%))
         && xcopy /E /I /Y build\web ..\mrchesscoach_server\web\app
+        && cd /D ..\mrchesscoach_server
+        && dart run tool/pack_web.dart web/app
       posix: |
         rm -rf ../mrchesscoach_server/web/app
         cd ../mrchesscoach_flutter
-        set -- web --base-href / --output ../mrchesscoach_server/web/app
-        flutter build "$@" || { flutter clean && flutter build "$@"; }
+        set -- web --wasm --no-web-resources-cdn --base-href / --output ../mrchesscoach_server/web/app
+        { flutter build "$@" || { flutter clean && flutter build "$@"; }; } &&
+          cd ../mrchesscoach_server && dart run tool/pack_web.dart web/app
 
   # Companion Flutter apps that `serverpod start` can launch (Ctrl+R), keyed
   # by a display alias. The default device is the web server, opening the

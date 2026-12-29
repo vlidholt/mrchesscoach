@@ -1,24 +1,22 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
+  <!-- Replaced by the `--base-href` argument of `flutter build`. -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Play chess against a friendly coach who grades every move and trains you.">
+  <meta name="description" content="Play chess with a friendly coach who explains every move, solve checkmate puzzles and challenge your friends. Play now, right in your browser.">
+  <meta name="theme-color" content="#0B0A09">
+
+  <!--
+    Only our own scripts. The sign-in package would fetch one from Google at
+    every visit, for a way to sign in that the game does not offer.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:">
+
+  <!-- As Flutter sets it later, so that nothing changes its size then. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -30,47 +28,245 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png"/>
   <link rel="icon" href="favicon.ico" sizes="any"/>
 
-  <title>Mr. Chess Coach</title>
-  <meta name="theme-color" content="#0B0A09">
+  <title>Mr. Chess Coach: Play, learn and get better at chess</title>
+
+  <!-- How a link to the game looks elsewhere. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mr. Chess Coach">
+  <meta property="og:title" content="Mr. Chess Coach">
+  <meta property="og:description" content="Play chess with a friendly coach, solve checkmate puzzles and challenge your friends. Right in your browser.">
+
   <link rel="manifest" href="manifest.json">
+
+  <!--
+    What shows until Flutter runs: the loading screen of the app, with the same
+    logo and bar in the same places, so that one turns into the other.
+    LoadingScreen in lib/screens/start_screen.dart goes on from here.
+  -->
   <style>
+    @font-face { font-family: Loading; src: url(loading/alegreya.woff2) format('woff2'); font-weight: 700; }
     html, body { margin: 0; height: 100%; background: #0B0A09; }
-    /* Shown until the app paints its first frame. */
-    #splash {
-      position: fixed; inset: 0; display: flex;
-      align-items: center; justify-content: center;
-      background: radial-gradient(circle at 50% 38%, #2A2219 0%, #0B0A09 60%);
-      transition: opacity 300ms ease-out;
+    #loading {
+      position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none;
+      background: #0B0A09 radial-gradient(circle at 50% 33%, #3a2f20 0, #221b13 34vmax, #0b0a09 78vmax);
+      transition: opacity .6s ease-out;
     }
-    #splash img {
-      width: 112px; height: 112px;
-      box-sizing: border-box;
-      border: 3px solid #D4AF6A;
-      border-radius: 25px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 28px rgba(212, 175, 106, 0.35);
-      animation: breathe 2.4s ease-in-out infinite;
+    #loading.gone { opacity: 0; }
+    #loading div, #loading img { position: absolute; }
+    /* The lamp breathes. */
+    #lamp {
+      left: 50%; top: 33%; width: 130vmax; height: 130vmax; margin: -65vmax;
+      background: radial-gradient(circle, #d4af6a30 0, #d4af6a12 24%, #0000 56%);
+      animation: breathe 3.2s ease-in-out infinite alternate;
     }
-    @keyframes breathe { 50% { transform: scale(1.04); } }
+    #logo { left: 50%; top: calc(50% - 59px); width: 320px; translate: -50% -50%; }
+    #shine {
+      left: 50%; top: calc(50% - 59px); width: 320px; aspect-ratio: 1448 / 1111; translate: -50% -50%;
+      background: linear-gradient(105deg, #0000 42%, #fffc 50%, #0000 58%) 130% 0 / 300% 100% no-repeat;
+      -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+      mix-blend-mode: soft-light;
+      animation: shine 3.4s ease-in-out infinite;
+    }
+    #bar {
+      box-sizing: border-box; left: 50%; top: calc(50% + 99px); width: 260px; height: 18px; margin-left: -130px;
+      padding: 3px; border: 1.5px solid #9C7A3C; border-radius: 9px; background: #0B0A09;
+    }
+    #fill {
+      position: relative !important; height: 100%; width: 6%; border-radius: 9px;
+      background: linear-gradient(#FFF0C4, #F2CF7E, #D4AF6A);
+      transition: width .5s ease-out;
+    }
+    #say {
+      left: 16px; right: 16px; top: calc(50% + 132px);
+      font: 700 17px / 1.25 Loading, Georgia, serif; color: #F1E9DA; text-align: center;
+      transition: opacity .35s;
+    }
+    #loading.gone #say { opacity: 0; }
+    #say a { color: inherit; pointer-events: auto; }
+    @keyframes breathe { from { opacity: .6; } to { opacity: 1; } }
+    @keyframes shine { 0%, 40% { background-position: 130% 0; } 80%, 100% { background-position: -30% 0; } }
+    @media (prefers-reduced-motion: reduce) { #loading * { animation: none !important; } #shine { display: none; } }
   </style>
 </head>
 <body>
-  <div id="splash"><img src="icons/Icon-192.png" alt="Mr. Chess Coach"></div>
+  <div id="loading" role="status">
+    <div id="lamp"></div>
+    <img id="logo" src="loading/logo.webp" alt="Mr. Chess Coach">
+    <div id="shine"></div>
+    <div id="bar"><div id="fill"></div></div>
+    <div id="say"></div>
+  </div>
   <script>
-    window.addEventListener("flutter-first-frame", function () {
-      var splash = document.getElementById("splash");
-      if (!splash) return;
-      splash.style.opacity = "0";
-      setTimeout(function () { splash.remove(); }, 320);
+    // Tells the player what is going on.
+    const loading = (() => {
+      const screen = document.getElementById('loading'), fill = document.getElementById('fill'), words = document.getElementById('say');
+      const mask = `url(${document.getElementById('logo').src})`, shine = document.getElementById('shine').style;
+      shine.webkitMaskImage = shine.maskImage = mask;
+      const say = (html) => {
+        words.style.opacity = 0;
+        setTimeout(() => { words.innerHTML = html; words.style.opacity = 1; }, words.innerHTML ? 350 : 0);
+      };
+      let been = false;
+      try { been = localStorage.getItem('been'); } catch {}
+      say(been ? 'Welcome back! I’m setting up the board.' : 'I’m setting up the board. The first time takes a few seconds.');
+      const later = [
+        setTimeout(say, 9000, 'Still looking for the white queen…'),
+        setTimeout(say, 20000, 'Still loading. It will be faster next time.'),
+        setTimeout(say, 60000, 'This takes unusually long. <a href="?again=1">Try again</a>'),
+      ];
+      addEventListener('flutter-first-frame', () => {
+        later.forEach(clearTimeout);
+        try { localStorage.setItem('been', 1); } catch {}
+        reached(1);
+        screen.classList.add('gone');
+        setTimeout(() => screen.remove(), 700);
+      });
+      // The app takes over the bar in the middle. Without news it creeps on,
+      // slower and slower.
+      let shown = 0;
+      const reached = (part) => {
+        shown = Math.max(shown, part);
+        fill.style.width = 6 + 94 * 0.5 * shown + '%';
+      };
+      // An old page may ask for parts that an update has replaced. A new address
+      // brings a new page, wherever the old one was kept.
+      const here = new URL(location), tried = here.searchParams.has('again');
+      window.again = (error) => {
+        console.error(error);
+        if (tried) return say('The game did not load. <a href="?again=1">Try again</a>');
+        here.searchParams.set('again', Date.now());
+        location.replace(here);
+      };
+      again.tried = tried;
+      if (tried) {
+        here.searchParams.delete('again');
+        history.replaceState(null, '', here);
+      }
+      const creep = setInterval(() => screen.isConnected ? reached(shown + (0.95 - shown) * 0.04) : clearInterval(creep), 400);
+      return { reached };
+    })();
+  </script>
+  <script>
+    // Fetches the game in few and compressed parts. tool/pack_web.dart makes
+    // them after a build and fills them in here; without them, as while
+    // developing, everything loads file by file. If a part cannot be used, its
+    // files are fetched one by one too.
+    const packed = null;
+    if (packed && window.DecompressionStream) (() => {
+      const plain = window.fetch.bind(window);
+      const base = new URL('.', document.baseURI).href;
+      const types = { wasm: 'application/wasm', json: 'application/json' };
+      const reply = (path, body) => new Response(body, { headers: { 'content-type': types[path.split('.').pop()] ?? 'application/octet-stream' } });
+
+      // The names carry a fingerprint, so the browser may keep them for good.
+      async function open(url, options, count) {
+        const response = await plain(url, options);
+        // The server answers with the page for what it does not have.
+        if (!response.ok || response.headers.get('content-type')?.includes('html')) throw Error('No ' + url);
+        const counted = count ? response.body.pipeThrough(new TransformStream({
+          transform(chunk, out) { count(chunk.length); out.enqueue(chunk); },
+        })) : response.body;
+        return counted.pipeThrough(new DecompressionStream('gzip'));
+      }
+
+      // The program and its drawing engine, which the first picture waits for.
+      const { code } = packed;
+      let got = 0, total = 0;
+      const count = (bytes) => loading.reached(Math.min((got += bytes) / total * 0.9, 0.95));
+
+      // Many files in one, each used as soon as it is there: first how long
+      // the list of files is, then the list, then one file after the other.
+      function unpack(url, options) {
+        const files = new Map(), waiting = new Map();
+        const list = (async () => {
+          const reader = (await open(url, options)).getReader();
+          let chunk = new Uint8Array(0);
+          async function take(size) {
+            const bytes = new Uint8Array(size);
+            for (let at = 0; at < size;) {
+              if (!chunk.length) {
+                const { done, value } = await reader.read();
+                if (done) throw Error('Incomplete ' + url);
+                chunk = value;
+              }
+              const part = chunk.subarray(0, size - at);
+              bytes.set(part, at);
+              at += part.length;
+              chunk = chunk.subarray(part.length);
+            }
+            return bytes;
+          }
+          const size = new DataView((await take(4)).buffer).getUint32(0);
+          const contents = JSON.parse(new TextDecoder().decode(await take(size)));
+          for (const [path] of contents.files) files.set(path, new Promise((yes, no) => waiting.set(path, [yes, no])));
+          for (const file of files.values()) file.catch(() => {});
+          (async () => {
+            try {
+              for (const [path, size] of contents.files) waiting.get(path)[0](await take(size));
+            } catch (error) {
+              console.warn(error);
+              for (const [, no] of waiting.values()) no(error);
+            }
+            // Some are read twice, but nothing needs them for long.
+            setTimeout(() => files.clear(), 60000);
+          })();
+          return contents;
+        })();
+        list.catch((error) => console.warn(error));
+        return { list, files };
+      }
+
+      const start = unpack(packed.start, { priority: 'low' });
+      let sound;
+      async function find(path) {
+        if (code[path]) {
+          const [name, size] = code[path];
+          total += size;
+          return reply(path, await open(name, {}, count));
+        }
+        if (!path.startsWith('assets/')) return null;
+        const contents = await start.list;
+        const early = start.files.get(path);
+        if (early) return reply(path, await early);
+        if (contents.sounds.includes(path)) {
+          sound ??= unpack(contents.sound);
+          await sound.list;
+          const file = sound.files.get(path);
+          if (file) return reply(path, await file);
+        }
+        const [mark, small] = contents.others[path] ?? [];
+        if (small) return reply(path, await open(path + '.packed?v=' + mark));
+        return mark ? plain(path + '?v=' + mark) : null;
+      }
+      window.fetch = async (what, options) => {
+        const url = new URL(what.url ?? what, document.baseURI).href;
+        if (url.startsWith(base) && (options?.method ?? what.method ?? 'GET') === 'GET') {
+          try {
+            const found = await find(decodeURIComponent(url.slice(base.length)));
+            if (found) return found;
+          } catch (error) { console.warn(error); }
+        }
+        return plain(what, options);
+      };
+    })();
+
+    // The sound engine loads once the app asks for it, behind the pictures.
+    // Its script picks the build that suits the headers of the server, and
+    // then puts a promise of its own in this place.
+    Object.defineProperty(window, 'flutter_soloud_ready', {
+      configurable: true,
+      get() {
+        delete window.flutter_soloud_ready;
+        return window.flutter_soloud_ready = new Promise((yes, no) => {
+          const script = document.createElement('script');
+          script.src = 'assets/packages/flutter_soloud/web/init_soloud.js';
+          script.onload = () => yes(window.flutter_soloud_ready);
+          script.onerror = no;
+          document.head.append(script);
+        });
+      },
     });
   </script>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

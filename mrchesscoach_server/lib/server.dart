@@ -8,6 +8,7 @@ import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 import 'src/account/account_service.dart';
 import 'src/cache_busting.dart';
 import 'src/generated/serverpod.dart';
+import 'src/web/cache_web_app.dart';
 import 'src/web/routes/app_config_route.dart';
 
 /// The starting point of the Serverpod server.
@@ -64,13 +65,11 @@ void run(List<String> args) async {
   final appDir = Directory(Uri(path: 'web/app').toFilePath());
   if (appDir.existsSync()) {
     // Serve the flutter web app under /.
+    pod.webServer.addMiddleware(cacheWebApp, '/');
     pod.webServer.addRoute(
-      FlutterRoute(
-        appDir,
-        // If building the Flutter app with WASM, set the below parameter to
-        // true and add the --wasm flag to the flutter build command.
-        enableWasmHeaders: false,
-      ),
+      // Its headers isolate the page, which WebAssembly needs to draw and to
+      // play sound on threads of their own.
+      FlutterRoute(appDir),
       '/',
     );
   } else {
