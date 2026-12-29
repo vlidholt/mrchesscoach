@@ -22,7 +22,9 @@ void run(List<String> args) async {
   pod.initializeAuthServices(
     tokenManagerBuilders: [
       // Use JWT for authentication keys towards the server.
-      JwtConfigFromPasswords(),
+      // A guest has no other way back to their progress than this token, so
+      // it lasts through a long break from the game.
+      JwtConfigFromPasswords(refreshTokenLifetime: const Duration(days: 365)),
     ],
     identityProviderBuilders: [
       // Configure the email identity provider for email/password authentication.

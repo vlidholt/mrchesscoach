@@ -1784,7 +1784,6 @@ class _ReviewScreenState extends State<ReviewScreen> {
             delay: Duration(milliseconds: 70 * k),
             child: panels && s is! _SummaryCard
                 ? Panel(
-                    radius: 18,
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
                     child: s,
                   )

@@ -7,6 +7,10 @@ import 'package:flutter/scheduler.dart';
 
 import 'widgets/fx.dart';
 
+export 'widgets/buttons.dart';
+export 'widgets/panel.dart';
+export 'widgets/paper_dialog.dart';
+
 /// The palette: onyx lacquer, ivory and brushed gold, taken from the board.
 abstract final class Palette {
   static const onyx = Color(0xFF0B0A09);
@@ -19,6 +23,12 @@ abstract final class Palette {
   static const gold = Color(0xFFD4AF6A);
   static const goldDeep = Color(0xFF9C7A3C);
   static const goldGlow = Color(0x66D4AF6A);
+  static const goldBright = Color(0xFFF2CF7E);
+  static const goldLight = Color(0xFFFFF0C4);
+
+  /// The Play button, and nothing else.
+  static const emeraldDeep = Color(0xFF0B4A2E);
+  static const moon = Color(0xFF9CC4FF);
   static const win = Color(0xFF8FBF7A);
   static const loss = Color(0xFFD9745F);
   static const draw = Color(0xFFB9AE98);
@@ -28,74 +38,76 @@ abstract final class Palette {
   static const paperShade = Color(0xFFEFE2C6);
   static const ink = Color(0xFF2A2219);
   static const inkMuted = Color(0xFF7A6C58);
+
+  static const shadow = Color(0x99120C06);
+  static const veil = Color(0xB3080604);
+  static const clear = Color(0x002A2219);
 }
 
-/// Text styles. Cormorant for display, Manrope for UI, Plex Mono for moves.
+/// Text styles, all in Alegreya. Only the logo has letters of its own.
 ///
-/// The fonts are bundled (see `fonts:` in pubspec.yaml) as static weights
-/// subset to Latin: Manrope 400–800, Cormorant Garamond 700 and 600 italic,
-/// Plex Mono 500 and 700. A weight that is not bundled renders with the
-/// nearest one, so add the file before using a new weight.
+/// The fonts are bundled (see `fonts:` in pubspec.yaml) as static weights: 500,
+/// 700, 800, 900 and 500 italic. A weight that is not bundled renders with the
+/// nearest one. Alegreya looks smaller than its size says, so [body] and
+/// [label] enlarge it to what a sans serif of that size would look like.
 abstract final class Typo {
-  static const serif = 'Cormorant Garamond';
-  static const sans = 'Manrope';
-  static const monospace = 'IBM Plex Mono';
+  static const family = 'Alegreya';
+  static const _figures = [
+    FontFeature.liningFigures(),
+    FontFeature.tabularFigures(),
+  ];
 
+  static TextStyle plain(
+    double size, {
+    Color color = Palette.ivory,
+    FontWeight weight = FontWeight.w700,
+    double height = 1.2,
+  }) => TextStyle(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    decoration: TextDecoration.none,
+    fontFeatures: _figures,
+  );
+
+  /// The one large headline of a screen.
   static TextStyle display(double size, {Color color = Palette.ivory}) =>
-      TextStyle(
-        fontFamily: serif,
-        fontSize: size,
-        fontWeight: FontWeight.w600,
-        fontStyle: FontStyle.italic,
-        height: 0.95,
-        color: color,
-        letterSpacing: -0.5,
-      );
+      plain(size, color: color, weight: FontWeight.w900, height: 1);
 
   static TextStyle title(double size, {Color color = Palette.ivory}) =>
-      TextStyle(
-        fontFamily: serif,
-        fontSize: size,
-        fontWeight: FontWeight.w700,
-        height: 1.05,
-        color: color,
-      );
+      plain(size, color: color, weight: FontWeight.w800, height: 1.08);
 
   static TextStyle body(
     double size, {
     Color color = Palette.parchment,
     FontWeight weight = FontWeight.w500,
-  }) => TextStyle(
-    fontFamily: sans,
-    fontSize: size,
-    fontWeight: weight,
+  }) => plain(
+    size * 1.12,
     color: color,
-    height: 1.35,
+    // Semibold is not bundled; bold is closer to it on dark than medium.
+    weight: weight == FontWeight.w600 ? FontWeight.w700 : weight,
+    height: 1.25,
   );
 
-  /// Small capitals used for labels: "NEW GAME", "LEVEL".
+  /// Names of groups and settings.
   static TextStyle label({Color color = Palette.gold, double size = 11}) =>
-      TextStyle(
-        fontFamily: sans,
-        fontSize: size,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 2.6,
+      plain(
+        size * 1.18,
         color: color,
-      );
+        weight: FontWeight.w800,
+      ).copyWith(letterSpacing: 1.1);
 
+  /// Moves and numbers, whose figures line up.
   static TextStyle mono(double size, {Color color = Palette.parchment}) =>
-      TextStyle(
-        fontFamily: monospace,
-        fontSize: size,
-        fontWeight: FontWeight.w500,
-        color: color,
-      );
+      plain(size * 1.12, color: color);
 }
 
 ThemeData buildTheme() {
   final base = ThemeData(
     brightness: Brightness.dark,
-    fontFamily: Typo.sans,
+    fontFamily: Typo.family,
     useMaterial3: true,
     colorScheme: const ColorScheme.dark(
       primary: Palette.gold,
@@ -109,11 +121,11 @@ ThemeData buildTheme() {
   );
   return base.copyWith(
     textTheme: base.textTheme.apply(
-      fontFamily: Typo.sans,
+      fontFamily: Typo.family,
       bodyColor: Palette.ivory,
       displayColor: Palette.ivory,
     ),
-    primaryTextTheme: base.primaryTextTheme.apply(fontFamily: Typo.sans),
+    primaryTextTheme: base.primaryTextTheme.apply(fontFamily: Typo.family),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: Palette.smoke,
       contentTextStyle: Typo.body(14, color: Palette.ivory),
@@ -389,240 +401,5 @@ class AppIcon extends StatelessWidget {
         semanticLabel: 'Mr. Chess Coach',
       ),
     );
-  }
-}
-
-/// A dark glass panel with a hairline gold edge.
-class Panel extends StatelessWidget {
-  const Panel({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(20),
-    this.radius = 22,
-    this.highlight = false,
-  });
-
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final double radius;
-  final bool highlight;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      padding: padding,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xE6221E18), Color(0xE6120F0C)],
-        ),
-        border: Border.all(
-          color: highlight
-              ? Palette.gold
-              : Palette.goldDeep.withValues(alpha: 0.45),
-          width: highlight ? 1.2 : 0.7,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.55),
-            blurRadius: 30,
-            offset: const Offset(0, 16),
-          ),
-          if (highlight)
-            BoxShadow(
-              color: Palette.goldGlow,
-              blurRadius: 24,
-              spreadRadius: -6,
-            ),
-        ],
-      ),
-      child: child,
-    );
-  }
-}
-
-/// The primary call to action: a brushed-gold pill.
-class GoldButton extends StatefulWidget {
-  const GoldButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.icon,
-    this.busy = false,
-    this.compact = false,
-  });
-
-  final String label;
-  final IconData? icon;
-  final VoidCallback? onPressed;
-  final bool busy;
-  final bool compact;
-
-  @override
-  State<GoldButton> createState() => _GoldButtonState();
-}
-
-class _GoldButtonState extends State<GoldButton> {
-  bool _hover = false;
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = widget.onPressed != null && !widget.busy;
-    return MouseRegion(
-      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTapDown: enabled ? (_) => setState(() => _down = true) : null,
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: enabled
-            ? (_) {
-                setState(() => _down = false);
-                widget.onPressed!();
-              }
-            : null,
-        child: AnimatedScale(
-          scale: _down ? 0.97 : (_hover ? 1.02 : 1),
-          duration: const Duration(milliseconds: 140),
-          child: AnimatedOpacity(
-            opacity: enabled || widget.busy ? 1 : 0.45,
-            duration: const Duration(milliseconds: 200),
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: widget.compact ? 18 : 28,
-                vertical: widget.compact ? 12 : 18,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(100),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFF1D79B), Palette.gold, Color(0xFFA9823F)],
-                  stops: [0, 0.45, 1],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Palette.gold.withValues(alpha: _hover ? 0.45 : 0.25),
-                    blurRadius: _hover ? 28 : 18,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (widget.busy)
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Palette.onyx,
-                      ),
-                    )
-                  else if (widget.icon != null)
-                    Icon(widget.icon, size: 20, color: Palette.onyx),
-                  if (widget.busy || widget.icon != null)
-                    const SizedBox(width: 10),
-                  Text(
-                    widget.label,
-                    style: Typo.body(
-                      widget.compact ? 14 : 16,
-                      color: Palette.onyx,
-                      weight: FontWeight.w800,
-                    ).copyWith(letterSpacing: 0.4),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A quiet outlined button for secondary actions.
-class GhostButton extends StatefulWidget {
-  const GhostButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-    this.tooltip,
-    this.busy = false,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final String? tooltip;
-  final bool busy;
-
-  @override
-  State<GhostButton> createState() => _GhostButtonState();
-}
-
-class _GhostButtonState extends State<GhostButton> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = widget.onPressed != null && !widget.busy;
-    final color = enabled
-        ? Palette.ivory
-        : Palette.muted.withValues(alpha: 0.6);
-    final button = MouseRegion(
-      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: enabled ? widget.onPressed : null,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: _hover && enabled
-                ? Palette.gold.withValues(alpha: 0.12)
-                : Colors.white.withValues(alpha: 0.03),
-            border: Border.all(
-              color: _hover && enabled
-                  ? Palette.gold
-                  : Palette.goldDeep.withValues(alpha: 0.35),
-              width: 0.8,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              widget.busy
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Palette.gold,
-                      ),
-                    )
-                  : Icon(widget.icon, size: 20, color: color),
-              const SizedBox(height: 6),
-              Text(
-                widget.label,
-                style: Typo.body(12, color: color, weight: FontWeight.w700),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    return widget.tooltip == null
-        ? button
-        : Tooltip(message: widget.tooltip!, child: button);
   }
 }

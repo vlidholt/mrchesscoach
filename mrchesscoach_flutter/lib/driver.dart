@@ -2,6 +2,7 @@
 // ignore: depend_on_referenced_packages
 import 'package:flutter_driver/driver_extension.dart';
 
+import 'dev/remote.dart';
 import 'main.dart' as app;
 
 void main() {
@@ -11,5 +12,6 @@ void main() {
     // parameter to true to switch from manual to automated usage.
     enableTextEntryEmulation: false,
   );
+  DevRemote.start();
   app.main();
 }

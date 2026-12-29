@@ -25,14 +25,20 @@ resolution: workspace
 
 dependencies:
   # Referenced by Flutter's own widgets; tree-shaken to a few KB.
+  app_links: ^7.2.2
   cupertino_icons: ^1.0.5
   fluentui_system_icons: ^1.1.273
   flutter:
     sdk: flutter
+  flutter_scene: ^0.25.1
+  flutter_soloud: ^5.6.1
   mrchesscoach_client:
     path: ../mrchesscoach_client
+  qr_flutter: ^4.1.0
   serverpod_auth_idp_flutter: 4.2.0
   serverpod_flutter: 4.2.0
+  share_plus: ^13.3.1
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   # Used for agents to drive the app through the Dart MCP
@@ -41,6 +47,7 @@ dev_dependencies:
   flutter_lints: '>=3.0.0 <7.0.0'
   flutter_test:
     sdk: flutter
+  vm_service: ^15.4.0
 
 dependency_overrides:
   flutter_secure_storage: ^10.0.0
@@ -71,6 +78,10 @@ flutter:
     - assets/images/
     - assets/images/pieces/
     - assets/images/coach/
+    - assets/images/ui/
+    - assets/models/
+    - assets/sounds/
+    - assets/music/
     - assets/fonts/licenses/
 
   shaders:
@@ -80,28 +91,16 @@ flutter:
   # first frame instead of being fetched at runtime. On the web, the engine
   # downloads every font in the manifest before the app starts.
   fonts:
-    - family: Manrope
+    - family: Alegreya
       fonts:
-        - asset: assets/fonts/Manrope-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Manrope-Medium.ttf
+        - asset: assets/fonts/Alegreya-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Manrope-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Manrope-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/Manrope-ExtraBold.ttf
-          weight: 800
-    - family: Cormorant Garamond
-      fonts:
-        - asset: assets/fonts/CormorantGaramond-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/CormorantGaramond-SemiBoldItalic.ttf
-          weight: 600
+        - asset: assets/fonts/Alegreya-MediumItalic.ttf
+          weight: 500
           style: italic
-    - family: IBM Plex Mono
-      fonts:
-        - asset: assets/fonts/IBMPlexMono-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/IBMPlexMono-Bold.ttf
+        - asset: assets/fonts/Alegreya-Bold.ttf
           weight: 700
+        - asset: assets/fonts/Alegreya-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Alegreya-Black.ttf
+          weight: 900

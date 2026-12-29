@@ -1,0 +1,194 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../account.dart';
+import '../audio/sfx.dart';
+import '../settings.dart';
+import '../theme.dart';
+import '../widgets/art.dart';
+import '../widgets/fx.dart';
+
+/// Gets the game ready behind the loading picture, then shows [child].
+class StartScreen extends StatefulWidget {
+  const StartScreen({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<StartScreen> createState() => _StartScreenState();
+}
+
+class _StartScreenState extends State<StartScreen> with WidgetsBindingObserver {
+  double _progress = 0;
+  bool _ready = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_start());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => Sfx.instance.away(
+    state == AppLifecycleState.hidden || state == AppLifecycleState.paused,
+  );
+
+  Future<void> _start() async {
+    setState(() => _failed = false);
+    void step(double progress) {
+      if (mounted) setState(() => _progress = progress);
+    }
+
+    try {
+      await Settings.instance.load();
+      step(0.15);
+      await Art.load();
+      step(0.6);
+      await Account.instance.start().timeout(const Duration(seconds: 20));
+      step(1);
+      // Sound comes after the picture: nobody should wait for it.
+      unawaited(
+        Sfx.instance.load().then((_) => Sfx.instance.music(Song.menu)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      if (mounted) setState(() => _ready = true);
+    } catch (error) {
+      debugPrint('Could not start: $error');
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 700),
+    child: _ready
+        ? ListenableBuilder(
+            listenable: Account.instance,
+            // Someone else plays now, so every screen starts over.
+            builder: (context, _) => KeyedSubtree(
+              key: ValueKey(Account.instance.player),
+              child: widget.child,
+            ),
+          )
+        : LoadingScreen(
+            progress: _progress,
+            failed: _failed,
+            onRetry: _start,
+          ),
+  );
+}
+
+/// The logo and a golden bar.
+class LoadingScreen extends StatelessWidget {
+  const LoadingScreen({
+    super.key,
+    required this.progress,
+    this.failed = false,
+    this.onRetry,
+  });
+
+  final double progress;
+  final bool failed;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: AmbientBackground(
+      intensity: 0.6,
+      child: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AppIcon(size: 96),
+              const SizedBox(height: 20),
+              GoldText('Mr. Chess Coach', style: Typo.display(40)),
+              const SizedBox(height: 36),
+              SizedBox(
+                height: 90,
+                width: 260,
+                child: failed
+                    ? Column(
+                        children: [
+                          Text(
+                            'I cannot reach the club right now.',
+                            textAlign: TextAlign.center,
+                            style: Typo.body(14),
+                          ),
+                          const SizedBox(height: 12),
+                          GoldButton(
+                            label: 'Try again',
+                            compact: true,
+                            onPressed: onRetry,
+                          ),
+                        ],
+                      )
+                    : Align(
+                        alignment: Alignment.topCenter,
+                        child: GoldBar(value: progress),
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A golden bar in a dark groove.
+class GoldBar extends StatelessWidget {
+  const GoldBar({super.key, required this.value, this.height = 18});
+
+  final double value;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    value: '${(value * 100).round()}%',
+    child: Container(
+      height: height,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: Palette.onyx,
+        borderRadius: BorderRadius.circular(height),
+        border: Border.all(color: Palette.goldDeep, width: 1.5),
+      ),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value.clamp(0, 1)),
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeOutCubic,
+        builder: (context, v, _) => Align(
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: v,
+            heightFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(height),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Palette.goldLight,
+                    Palette.goldBright,
+                    Palette.gold,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
