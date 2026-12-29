@@ -74,6 +74,31 @@ def limb(path, sizes, material, colour, M, seed, bevel=7, vary=.07, sides=6):
         hull(pts, material, colour, M, bevel, vary, seed + i, "limb")
 
 
+def sleeve(path, sizes, material, colour, M, seed, sides=8):
+    """One surface along a bent path, so that a shoulder runs into its arm and an elbow bends without a joint."""
+    q = [np.array(v, float) for v in path]
+    n = len(q)
+    way = [q[min(i + 1, n - 1)] - q[max(i - 1, 0)] for i in range(n)]
+    way = [t / np.linalg.norm(t) for t in way]
+    side = np.cross(way[0], (0, 0, 1.0)); side /= np.linalg.norm(side)
+    pts = []
+    for i in range(n):
+        # Carried along without turning around the path.
+        side = side - way[i] * side.dot(way[i]); side /= np.linalg.norm(side)
+        up = np.cross(way[i], side)
+        w, d = sizes[i]
+        for k in range(sides):
+            an = 2 * PI * (k + .5) / sides
+            pts.append(tuple(q[i] + side * math.cos(an) * w + up * math.sin(an) * d))
+    f = []
+    for i in range(n - 1):
+        for k in range(sides):
+            a, b = i * sides + k, i * sides + (k + 1) % sides
+            f.append((a, b, b + sides, a + sides))
+    f.append(tuple(reversed(range(sides)))); f.append(tuple(range((n - 1) * sides, n * sides)))
+    faces(pts, f, material, colour, M, 7, .07, seed, "sleeve")
+
+
 def chair(M):
     m, w = leather(), mat("walnut", .38, coat=.3, spec=.4, ao=.5, dark="#120805")
     box((-690, 690), (-2330, -1900), (-660, 640), m, LEATHER, M, 22, 1)
@@ -159,8 +184,6 @@ def torso(p, B, C):
     for s in (-1, 1):
         hull([(s * 118, -428, -40), (s * 120, -430, -130), (s * 320, -508, -10), (s * 326, -512, -130), (s * 366, -590, -20), (s * 366, -590, -140), (s * 330, -800, 80 + b), (s * 330, -800, -200), (s * 268, -1130, 96), (s * 268, -1130, -190),
               (s * 6, -1130, 206 + b * .5), (s * 100, -800, 170 + b), (s * 150, -520, 90), (s * 285, -610, 112 + b), (s * 30, -500, -200), (s * 30, -1130, -220)], suit, SUIT, B, 8, .08, 13 + s, "chest")
-        # The shoulder carries the sleeve.
-        hull([(s * 230, -486, -20), (s * 235, -490, -130), (s * 345, -520, 0), (s * 350, -524, -140), (s * 432, -600, -12), (s * 434, -606, -138), (s * 426, -740, -26), (s * 426, -740, -134), (s * 300, -780, 30), (s * 300, -780, -170), (s * 340, -640, 66)], suit, SUIT, B, 9, .07, 33 + s, "shoulder")
         z = 14 if s > 0 else 0
         hull([(-s * 24, -1010, 196 + z), (s * 262, -1080, 98), (s * 268, -1100, -190), (0, -1080, -220), (s * 330, -1500, 150), (s * 335, -1500, -210), (0, -1500, -240), (-s * 14, -1440, 262 + z), (s * 90, -1530, 270 + z), (s * 250, -1520, 236)], suit, SUIT, B, 8, .08, 23 + s, "skirt")
         L = [(s * 134, -424, -30), (s * 190, -462, 40), (s * 262, -528, 126 + b), (s * 192, -552, 148 + b), (s * 256, -596, 152 + b), (s * 150, -820, 190 + b), (s * -8, -1040, 222 + b * .6 + z), (s * 30, -960, 214 + b * .6 + z), (s * 106, -640, 176 + b), (s * 134, -490, 104)]
@@ -175,17 +198,18 @@ def torso(p, B, C):
     hull([(-140, -600, 70), (140, -600, 70), (-120, -600, 112), (120, -600, 112), (0, -600, 128), (-150, -800, 136), (150, -800, 136), (0, -800, 166), (-60, -1050, 180), (60, -1050, 180), (0, -1060, 210)], shirt, SHIRT, B, 2, .02, 3, "shirt")
     for y in (-690, -800, -910):
         lathe([(9, 0), (9, 4), (5, 6)], (0, 0, 0), gold, GOLD, B @ Matrix.Translation((0, y, 146 + (-y - 690) * .19)) @ Matrix.Rotation(PI / 2, 4, "X"), 8)
-    # A folded cloth in the breast pocket, and the buttons.
-    hull([(196, -700, 140 + b), (262, -690, 118 + b), (200, -652, 152 + b), (222, -634, 148 + b), (240, -650, 142 + b), (258, -630, 132 + b), (196, -700, 172 + b), (262, -690, 156 + b)], shirt, SHIRT, B, 3, .03, 5)
+    # The buttons.
     for y in (-1096, -1210):
         lathe([(15, 0), (15, 7), (9, 9)], (0, 0, 0), gold, GOLD, B @ Matrix.Translation((22, y, 236 - (y + 1096) * .18)) @ Matrix.Rotation(PI / 2, 4, "X"), 8)
 
     to = C.inverted() @ B
     # Both arms lie on the table, not quite alike.
     for s, elbow, wrist in ((-1, (-640, TABLE + 60, 230), (-392, TABLE + 62, 392)), (1, (668, TABLE + 60, 214), (400, TABLE + 62, 372))):
-        sh = to @ Vector((s * 352, -676, -60))
         e, w = np.array(elbow, float), np.array(wrist, float)
-        limb([sh, e, w], [(108, 100), (90, 86), (66, 60)], suit, SUIT, C, 40 + s)
+        over = [np.array(to @ Vector((s * x, y, zz))) for x, y, zz in ((205, -606, -66), (306, -600, -64), (392, -640, -52))]
+        up, fore = e - over[-1], w - e
+        sleeve(over + [over[-1] + up * .36, over[-1] + up * .80, e, e + fore * .24, e + fore * .62, w],
+               [(112, 96), (112, 100), (116, 104), (106, 100), (94, 92), (96, 88), (92, 84), (78, 72), (66, 60)], suit, SUIT, C, 40 + s)
         t = (w - e) / np.linalg.norm(w - e)
         limb([w + t * 4, w + t * 40], [(56, 50), (54, 47)], shirt, SHIRT, C, 3, 4, .02)
     # Hips and legs.
