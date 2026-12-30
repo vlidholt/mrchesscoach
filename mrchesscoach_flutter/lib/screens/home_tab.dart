@@ -9,6 +9,7 @@ import '../widgets/surface.dart';
 import '../widgets/buttons.dart';
 import '../widgets/fx.dart';
 import '../widgets/logo_reveal.dart';
+import '../widgets/logo_stage.dart';
 import '../widgets/motion.dart';
 import '../widgets/opposite.dart';
 
@@ -96,7 +97,7 @@ class HomeTab extends StatelessWidget {
         Positioned(
           left: big ? null : 14,
           top: big ? max(0, (left - air) * 0.5) : 6,
-          child: PopIn(from: 0.8, child: GameLogo(width: logo)),
+          child: LogoSlot(width: logo),
         ),
         Positioned(
           bottom: 14 * scale,
@@ -144,7 +145,7 @@ class HomeTab extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              PopIn(from: 0.8, child: GameLogo(width: logo)),
+              LogoSlot(width: logo),
               SizedBox(height: size.height * 0.05),
               SizedBox(width: buttons, child: _ways(context, scale)),
             ],

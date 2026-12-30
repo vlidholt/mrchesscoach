@@ -4,11 +4,9 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
-import 'art.dart';
 import 'buttons.dart';
 import 'coach_presence.dart';
 import 'lettering.dart';
-import 'logo_reveal.dart';
 import 'motion.dart';
 import 'stars.dart';
 import 'surface.dart';
@@ -97,43 +95,6 @@ class PuzzleHero extends StatelessWidget {
           ),
         ),
       ],
-    ),
-  );
-}
-
-/// The logo of the game with PUZZLES under it, laid from pieces of a jigsaw.
-class PuzzleLogo extends StatelessWidget {
-  const PuzzleLogo({super.key, required this.width});
-
-  final double width;
-
-  // The picture of `art/logo/puzzles.py`, a little under the logo.
-  static const _tag = 1370 / 1448, _tagShape = 302 / 1370, _under = 70 / 1448;
-
-  /// Height over width.
-  static double get shape =>
-      (LogoReveal.ready ? LogoReveal.shape : 0.75) - _under + _tag * _tagShape;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Mr. Chess Coach Puzzles',
-    image: true,
-    child: ExcludeSemantics(
-      child: SizedBox(
-        width: width,
-        height: width * shape,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            GameLogo(width: width),
-            Positioned(
-              left: width * (1 - _tag) / 2,
-              top: width * (shape - _tag * _tagShape),
-              child: ArtImage('ui/puzzles_tag', width: width * _tag),
-            ),
-          ],
-        ),
-      ),
     ),
   );
 }

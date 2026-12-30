@@ -14,6 +14,7 @@ import '../widgets/art.dart';
 import '../widgets/coach_avatar.dart';
 import '../widgets/fx.dart';
 import '../widgets/lettering.dart';
+import '../widgets/logo_stage.dart';
 import '../widgets/navigation.dart';
 import '../widgets/opposite.dart';
 import '../widgets/pictures.dart';
@@ -77,6 +78,7 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
   HomePage _page = HomePage.play;
   Set<int> _trophies = {};
   int _dayStreak = 0;
+  PuzzleHome? _puzzles;
   List<MatchView> _matches = const [];
   StreamSubscription<PlayHome>? _watch;
 
@@ -187,7 +189,8 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
         _trophies = {
           for (final trophy in results[3] as List<CoachTrophy>) trophy.level,
         };
-        _dayStreak = (results[4] as PuzzleHome).dayStreak;
+        final puzzles = _puzzles = results[4] as PuzzleHome;
+        _dayStreak = puzzles.dayStreak;
         final recent = _active ?? _history.firstOrNull;
         if (pickLevel && recent != null) _level = recent.level;
         _loading = false;
@@ -414,6 +417,8 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
         onMatch: _openMatch,
       ),
       HomePage.puzzles => PuzzleHomeTab(
+        // Comes together with the levels.
+        home: _puzzles!,
         onFirstGame: _firstGame,
         onChanged: () => _load(pickLevel: false),
       ),
@@ -505,9 +510,15 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
 
     final page = NotificationListener<Notification>(
       onNotification: _onScroll,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
-        child: _content(),
+      child: LogoStage(
+        shows:
+            !_loading &&
+            _error == null &&
+            (_page == HomePage.play || _page == HomePage.puzzles),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          child: _content(),
+        ),
       ),
     );
     void go(int i) => _setPage(HomePage.values[i]);

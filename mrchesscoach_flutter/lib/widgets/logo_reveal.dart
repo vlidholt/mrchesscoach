@@ -27,7 +27,12 @@ abstract final class LogoReveal {
 
   static const _assets = ['ui/logo', 'ui/logo_trace', 'fx/glow', 'fx/spark'];
 
-  static ui.FragmentShader? _shader;
+  static ui.FragmentProgram? _program;
+
+  /// Every logo paints with one of its own. The values in a shader may be read
+  /// long after the painting, so that two logos in one frame, as when pages
+  /// change, would both come out in the size of the last.
+  static ui.FragmentShader? shader() => _program?.fragmentShader();
   static late final List<List<Offset>> _trails;
   static late final List<_Spark> _sparks;
 
@@ -54,10 +59,10 @@ abstract final class LogoReveal {
     return rested < 0 ? rested > -_calm + 0.8 : rested % _round > _walk + 1.6;
   }
 
-  static bool get ready => _shader != null;
+  static bool get ready => _program != null;
 
   static Future<void> load() async {
-    if (_shader != null) return;
+    if (_program != null) return;
     final (program, json, _) = await (
       ui.FragmentProgram.fromAsset('shaders/logo_reveal.frag'),
       rootBundle.loadString('assets/images/ui/logo_trace.json'),
@@ -76,7 +81,7 @@ abstract final class LogoReveal {
     _sparks = _scatter();
     _dust = _shed();
     _blown = _blow();
-    _shader = program.fragmentShader();
+    _program = program;
   }
 
   /// Height over width.
@@ -207,12 +212,12 @@ abstract final class LogoReveal {
     Canvas canvas,
     Rect logo,
     double time, {
+    required ui.FragmentShader shader,
     double opacity = 1,
     bool wanders = false,
     double? leaving,
   }) {
-    final shader = _shader;
-    if (shader == null || opacity <= 0) return;
+    if (opacity <= 0) return;
     final since = time - meets;
     // Light runs over the letters soon after, and then every few seconds.
     final shine = since < 0.25 || (wanders && since > 1.2)
@@ -486,30 +491,61 @@ class GameLogo extends StatefulWidget {
 
 class _GameLogoState extends State<GameLogo>
     with SingleTickerProviderStateMixin {
-  static const _rest = LogoReveal.settles + 0.9;
-
-  late final double _from = widget.reveals ? 0 : _rest;
-  late final _time = ValueNotifier<double>(_from);
-  late final Ticker _ticker;
-
-  @override
-  void initState() {
-    super.initState();
-    _ticker = createTicker(
-      (elapsed) {
-        final time = _from + elapsed.inMicroseconds / 1e6;
-        if (LogoReveal.rests(time) && LogoReveal.rests(_time.value)) return;
-        _time.value = time;
-      },
-    );
-  }
+  late final _clock = LogoClock(this, reveals: widget.reveals);
+  final _shader = LogoReveal.shader();
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (calm(context)) {
+    _clock.calm = calm(context);
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    _shader?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shader = _shader;
+    if (shader == null) return SizedBox(width: widget.width);
+    return Semantics(
+      label: 'Mr. Chess Coach',
+      image: true,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size(widget.width, widget.width * LogoReveal.shape),
+          painter: _LogoPainter(_clock, shader),
+        ),
+      ),
+    );
+  }
+}
+
+/// The time of one logo. It only tells of it while something moves.
+class LogoClock extends ValueNotifier<double> {
+  LogoClock(TickerProvider vsync, {bool reveals = false})
+    : _from = reveals ? 0 : _rest,
+      super(reveals ? 0 : _rest) {
+    _ticker = vsync.createTicker((elapsed) {
+      final time = _from + elapsed.inMicroseconds / 1e6;
+      if (LogoReveal.rests(time) && LogoReveal.rests(value)) return;
+      value = time;
+    });
+  }
+
+  static const _rest = LogoReveal.settles + 0.9;
+
+  final double _from;
+  late final Ticker _ticker;
+
+  /// Whether nothing is to move.
+  set calm(bool calm) {
+    if (calm) {
       _ticker.stop();
-      _time.value = _rest;
+      value = _rest;
     } else if (!_ticker.isActive) {
       _ticker.start();
     }
@@ -518,39 +554,26 @@ class _GameLogoState extends State<GameLogo>
   @override
   void dispose() {
     _ticker.dispose();
-    _time.dispose();
     super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!LogoReveal.ready) return SizedBox(width: widget.width);
-    return Semantics(
-      label: 'Mr. Chess Coach',
-      image: true,
-      child: RepaintBoundary(
-        child: CustomPaint(
-          size: Size(widget.width, widget.width * LogoReveal.shape),
-          painter: _LogoPainter(_time),
-        ),
-      ),
-    );
   }
 }
 
 class _LogoPainter extends CustomPainter {
-  _LogoPainter(this.time) : super(repaint: time);
+  _LogoPainter(this.clock, this.shader) : super(repaint: clock);
 
-  final ValueNotifier<double> time;
+  final LogoClock clock;
+  final ui.FragmentShader shader;
 
   @override
   void paint(Canvas canvas, Size size) => LogoReveal.paint(
     canvas,
     Offset.zero & size,
-    time.value,
+    clock.value,
+    shader: shader,
     wanders: true,
   );
 
   @override
-  bool shouldRepaint(_LogoPainter old) => old.time != time;
+  bool shouldRepaint(_LogoPainter old) =>
+      old.clock != clock || old.shader != shader;
 }

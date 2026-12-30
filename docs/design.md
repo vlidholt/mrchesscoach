@@ -49,7 +49,9 @@ same studio made it, and it keeps a character of its own: classy, a bit blocky, 
   the board.
 - The puzzles page has its own logo (ours, with PUZZLES in teal jigsaw pieces below it, which do not move) and
   its own film of the coach, thinking over a beaten king.
-- Screens change with a short fade, nothing flies past.
+- Screens change with a short fade, nothing flies past. The logo is one and the same on Play and Puzzles: it glides
+  to its place on the other page and is never gone in between (`widgets/logo_stage.dart`).
+- A page shows what the lobby has already, at once, and does not ask for it again.
 - The interface always lies on top of the scene.
 - The coach is never on the screen twice, also not behind a dialog. The pointer of a bubble points at him.
   He sits at the left, his words to the right of him and never above him, both within the width of the board. He

@@ -3,15 +3,12 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
-import '../client.dart';
 import '../theme.dart';
 import '../widgets/art.dart';
 import '../widgets/buttons.dart';
-import '../widgets/coach_avatar.dart';
-import '../widgets/connection.dart';
 import '../widgets/fx.dart';
 import '../widgets/lettering.dart';
-import '../widgets/motion.dart';
+import '../widgets/logo_stage.dart';
 import '../widgets/opposite.dart';
 import '../widgets/puzzle_hero.dart';
 import 'first_time.dart';
@@ -24,9 +21,13 @@ const puzzleDifficulties = ['Easy', 'Medium', 'Hard', 'Expert'];
 class PuzzleHomeTab extends StatefulWidget {
   const PuzzleHomeTab({
     super.key,
+    required this.home,
     required this.onChanged,
     required this.onFirstGame,
   });
+
+  /// The lobby has it already, so that the page is there at once.
+  final PuzzleHome home;
 
   /// The player learned the rules here and wants to play.
   final VoidCallback onFirstGame;
@@ -38,42 +39,21 @@ class PuzzleHomeTab extends StatefulWidget {
   State<PuzzleHomeTab> createState() => _PuzzleHomeTabState();
 }
 
-class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
-  /// Kept while the app runs, so that the page is there at once.
-  static PuzzleHome? _last;
+class _PuzzleHomeTabState extends State<PuzzleHomeTab> {
+  /// Kept while the app runs.
   static int? _chosen;
 
-  PuzzleHome? _home = _last;
-  bool _failed = false;
+  PuzzleHome get _home => widget.home;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _chosen ??= _home.difficulty;
   }
 
-  @override
-  void backOnline() {
-    if (_failed) _load();
-  }
+  bool get _isNew => _home.sagas.every((s) => s.stars.isEmpty);
 
-  Future<void> _load() async {
-    setState(() => _failed = false);
-    try {
-      final home = _last = await client.learn.puzzleHome();
-      if (!mounted) return;
-      setState(() {
-        _home = home;
-        _chosen ??= home.difficulty;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _failed = _home == null);
-    }
-  }
-
-  bool get _isNew => _home!.sagas.every((s) => s.stars.isEmpty);
-
-  PuzzleSaga get _saga => _home!.sagas[_chosen ?? _home!.difficulty];
+  PuzzleSaga get _saga => _home.sagas[_chosen ?? _home.difficulty];
 
   bool get _finished => _saga.nextLevel > _saga.levels;
 
@@ -87,7 +67,6 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
     await openPuzzle(context, source);
     if (!mounted) return;
     widget.onChanged();
-    await _load();
   }
 
   Future<void> _play() => _open(PuzzleLevel(_saga.difficulty));
@@ -121,23 +100,6 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
 
   @override
   Widget build(BuildContext context) {
-    if (_failed) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CoachAvatar(size: 90, mood: CoachMood.surprised),
-            const SizedBox(height: 16),
-            Text('I cannot find my puzzles right now.', style: Typo.body(16)),
-            const SizedBox(height: 16),
-            GoldButton(label: 'Try again', onPressed: _load),
-          ],
-        ),
-      );
-    }
-    if (_home == null) {
-      return const Center(child: CoachThinking(label: 'Setting up the board'));
-    }
     return LayoutBuilder(
       builder: (context, c) =>
           c.maxWidth > c.maxHeight * 1.1 ? _wide(c.biggest) : _tall(c.biggest),
@@ -158,7 +120,7 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
     const seen = PuzzleHero.bottom - PuzzleHero.top;
     final widest = (size.width - 8) / PuzzleHero.width;
     final air = 14 * scale;
-    final shape = PuzzleLogo.shape;
+    final shape = LogoSlot.puzzlesShape;
     final double table, logo;
     if (big) {
       logo = min(size.width * 0.40, size.height * 0.23 / shape);
@@ -186,7 +148,7 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
         Positioned(
           left: big ? null : 14,
           top: big ? max(0, (free - air) * 0.5) : 6,
-          child: PopIn(from: 0.8, child: PuzzleLogo(width: logo)),
+          child: LogoSlot(width: logo, puzzles: true),
         ),
         Positioned(
           bottom: 14 * scale,
@@ -201,7 +163,7 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
   Widget _wide(Size size) {
     final scale = (size.height / 600).clamp(0.6, 1.3);
     final column = min(size.width * 0.38, 370 * scale);
-    final shape = PuzzleLogo.shape;
+    final shape = LogoSlot.puzzlesShape;
     final left = size.height - (_controlsHeight + 50) * scale;
     final logo = min(column * 0.86, left / shape).clamp(60.0, 420.0);
     final gap = size.width * 0.05;
@@ -231,7 +193,7 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              PopIn(from: 0.8, child: PuzzleLogo(width: logo)),
+              LogoSlot(width: logo, puzzles: true),
               SizedBox(height: 22 * scale),
               _controls(scale),
             ],
