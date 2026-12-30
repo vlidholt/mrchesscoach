@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:dartchess/dartchess.dart';
-import 'package:stockfish_dart/stockfish_dart.dart' show SearchLimits;
 
 import '../chess/chess_engine.dart';
 import '../chess/chess_rules.dart';
+import '../chess/engine.dart' show SearchLimits;
 import '../context.dart';
 import '../generated/protocol.dart';
 import 'move_classifier.dart';

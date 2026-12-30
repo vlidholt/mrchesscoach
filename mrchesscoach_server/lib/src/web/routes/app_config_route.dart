@@ -9,22 +9,19 @@ class AppConfigWidget extends JsonWidget {
 }
 
 class AppConfigRoute extends WidgetRoute {
-  AppConfigWidget widget;
-
-  AppConfigRoute({
-    required final ServerConfig apiConfig,
-  }) : widget = AppConfigWidget(apiUrl: apiConfig.apiUrl.toString());
-
   @override
   Future<WebWidget> build(Session session, Request request) async {
-    return widget;
+    final config = session.serverpod.config.apiServer;
+    return AppConfigWidget(
+      apiUrl: Uri(
+        scheme: config.publicScheme,
+        host: config.publicHost,
+        // Without a port of its own, as when another project holds it, the
+        // server only knows it once it runs.
+        port: config.publicPort == 0
+            ? session.serverpod.server.port
+            : config.publicPort,
+      ).toString(),
+    );
   }
-}
-
-extension on ServerConfig {
-  Uri get apiUrl => Uri(
-    scheme: publicScheme,
-    host: publicHost,
-    port: publicPort,
-  );
 }

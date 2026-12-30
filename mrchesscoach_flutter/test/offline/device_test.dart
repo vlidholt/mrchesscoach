@@ -4,23 +4,23 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mrchesscoach_flutter/offline/device_native.dart';
+import 'package:mrchesscoach_flutter/offline/local_device.dart';
 import 'package:mrchesscoach_shared/coach.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart' show UuidValue;
 
 void main() {
   late Directory directory;
-  late NativeDevice device;
+  late LocalDevice device;
 
   Future<T> call<T>(
     String endpoint,
     String method, [
     Map<String, dynamic> args = const {},
-  ]) async => await device.call(endpoint, method, args) as T;
+  ]) async => device.call<T>(endpoint, method, args);
 
   setUp(() async {
     directory = await Directory.systemTemp.createTemp('coach');
-    device = await NativeDevice.open('${directory.path}/offline.db');
+    device = await LocalDevice.open('${directory.path}/offline.db');
   });
   tearDown(() async {
     await device.close();
@@ -56,7 +56,13 @@ void main() {
     });
     expect(game.id, greaterThan(PlayerSync.deviceIds));
     expect(game.legalMoves, hasLength(20));
-    for (final uci in ['f2f3', 'g2g4']) {
+    // His replies vary, but giving the queen away is always a blunder.
+    for (final moves in [
+      ['e2e4'],
+      ['d1h5'],
+      ['h5f7', 'h5h7', 'h5g6', 'h5h6'],
+    ]) {
+      final uci = moves.firstWhere(game.legalMoves!.containsKey);
       game = await call('game', 'move', {'gameId': game.id, 'uci': uci});
       if (game.awaitingDecision) break;
     }

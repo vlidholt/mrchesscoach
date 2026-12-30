@@ -49,9 +49,12 @@ class CoachClient extends Client {
   int _step = 1, _slips = 0;
   bool _rated = false;
 
-  /// The device takes over, if there is one. Returns whether it did.
+  /// Whether the device could take over now.
+  bool get canGoOffline => device?.available ?? false;
+
+  /// The device takes over, if it can. Returns whether it did.
   bool goOffline() {
-    if (device == null) return false;
+    if (!canGoOffline) return false;
     _offline.value = true;
     return true;
   }
@@ -79,8 +82,7 @@ class CoachClient extends Client {
         _note(method, args, result);
         return result;
       } catch (error) {
-        if (!isOffline(error)) rethrow;
-        goOffline();
+        if (!isOffline(error) || !goOffline()) rethrow;
         if (_puzzle case final puzzle?) {
           await device.resumePuzzle(
             puzzle,
@@ -93,7 +95,7 @@ class CoachClient extends Client {
     }
     if (!_reads.contains(method)) _done++;
     try {
-      return await device.call(endpoint, method, args) as T;
+      return await device.call<T>(endpoint, method, args);
     } on ChessGameException {
       rethrow;
     } catch (error, stack) {

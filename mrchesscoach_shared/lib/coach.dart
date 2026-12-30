@@ -1,6 +1,6 @@
 /// The coach himself: the rules, his play, his verdicts, the puzzles, the
-/// lessons and the player's statistics. Needs a platform with dart:ffi, so
-/// not the web.
+/// lessons and the player's statistics. The rules count in 64 bits, so in a
+/// browser this has to run as WebAssembly, never as JavaScript.
 library;
 
 export 'mrchesscoach_shared.dart';

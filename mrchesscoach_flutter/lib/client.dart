@@ -20,7 +20,7 @@ final signInStorage = SignInStorage();
 /// Only prepares the client. The account signs in, see `account.dart`.
 Future<void> initializeClient() async {
   client = CoachClient(await serverUrl)
-    ..device = await openDevice()
+    ..device = playsOffline ? await openDevice() : null
     ..connectivityMonitor = FlutterConnectivityMonitor()
     ..authSessionManager = FlutterAuthSessionManager(
       storage: CachedClientAuthSuccessStorage(

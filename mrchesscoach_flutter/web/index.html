@@ -152,6 +152,8 @@
     // developing, everything loads file by file. If a part cannot be used, its
     // files are fetched one by one too.
     const packed = null;
+    // What this browser runs, for `sw.js` to keep.
+    const programs = new Set();
     if (packed && window.DecompressionStream) (() => {
       const plain = window.fetch.bind(window);
       const base = new URL('.', document.baseURI).href;
@@ -207,7 +209,7 @@
               console.warn(error);
               for (const [, no] of waiting.values()) no(error);
             }
-            // Some are read twice, but nothing needs them for long.
+            // Some are read twice, but few are needed for long.
             setTimeout(() => files.clear(), 60000);
           })();
           return contents;
@@ -216,23 +218,37 @@
         return { list, files };
       }
 
-      const start = unpack(packed.start, { priority: 'low' });
+      // Finds one file in a pack, and opens the pack again if it was cleared.
+      // It comes out of the browser's own store then.
+      function pack(url, options) {
+        let open = unpack(url, options);
+        return {
+          list: open.list,
+          async find(path) {
+            if (!(await open.list).files.some(([name]) => name === path)) return null;
+            if (!open.files.has(path)) await (open = unpack(url)).list;
+            return open.files.get(path);
+          },
+        };
+      }
+
+      const start = pack(packed.start, { priority: 'low' });
       let sound;
       async function find(path) {
         if (code[path]) {
           const [name, size] = code[path];
+          programs.add(path);
           total += size;
           return reply(path, await open(name, {}, count));
         }
         if (!path.startsWith('assets/')) return null;
+        const early = await start.find(path);
+        if (early) return reply(path, early);
         const contents = await start.list;
-        const early = start.files.get(path);
-        if (early) return reply(path, await early);
         if (contents.sounds.includes(path)) {
-          sound ??= unpack(contents.sound);
-          await sound.list;
-          const file = sound.files.get(path);
-          if (file) return reply(path, await file);
+          sound ??= pack(contents.sound);
+          const file = await sound.find(path);
+          if (file) return reply(path, file);
         }
         const [mark, small] = contents.others[path] ?? [];
         if (small) return reply(path, await open(path + '.packed?v=' + mark));
@@ -266,6 +282,36 @@
         });
       },
     });
+  </script>
+  <script>
+    // Once the game runs, `sw.js` stores all of it in the browser, so that it
+    // starts at once and without a network. The app waits for this promise
+    // before it wakes the offline coach (lib/offline/device_web.dart). Builds
+    // without offline play leave all of it out.
+    window.offlineParts = new Promise((done) => addEventListener('flutter-first-frame', async () => {
+      const wait = (seconds) => new Promise((yes) => setTimeout(yes, seconds * 1000));
+      await wait(4);
+      const workers = navigator.serviceWorker;
+      if (!packed?.offline || !workers || navigator.connection?.saveData) return done();
+      if (!programs.size) programs.add('main.dart.js');
+      for (let pause = 10; ; pause = Math.min(pause * 2, 600)) {
+        try {
+          await workers.register('sw.js', { updateViaCache: 'none' });
+          const { active } = await workers.ready;
+          const { port1, port2 } = new MessageChannel();
+          const answer = new Promise((yes) => port1.onmessage = ({ data }) => yes(data));
+          active.postMessage({ version: packed.version, programs: [...programs] }, [port2]);
+          const problem = await answer;
+          if (!problem) return done();
+          console.warn('Not all of the game is stored yet: ' + problem);
+        } catch (error) {
+          // As in a private window.
+          console.warn(error);
+          return done();
+        }
+        await wait(pause);
+      }
+    }, { once: true }));
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

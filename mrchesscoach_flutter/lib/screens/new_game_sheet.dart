@@ -319,61 +319,109 @@ class _LevelCard extends StatelessWidget {
   final bool beaten;
   final double height;
 
+  /// Every strength has a colour of its own, from a friendly green to gold.
+  static const _colors = [
+    Color(0xFF7FD08A),
+    Color(0xFF4FC7B5),
+    Color(0xFF5AA9E6),
+    Color(0xFF8C8CF0),
+    Color(0xFFC07CE8),
+    Color(0xFFF08A5D),
+    Color(0xFFE5524B),
+    Color(0xFFFFC94A),
+  ];
+
   static String _thousands(int n) => n.toString().replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
     (_) => ',',
   );
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: height * shape,
-    height: height,
-    child: Stack(
-      clipBehavior: Clip.none,
-      fit: StackFit.expand,
-      children: [
-        Surface(
-          chosen: selected,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Stack(
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.none,
-                  children: [
-                    if (selected)
-                      ArtImage('ui/glow_soft', height: height * 0.62),
-                    ArtImage(
-                      'ui/trophy_${level.index + 1}',
-                      height: height * 0.54,
-                    ),
-                  ],
+  Widget build(BuildContext context) {
+    final color = _colors[level.index.clamp(0, _colors.length - 1)];
+    Color shade(double strength) =>
+        Color.lerp(const Color(0xFF17130F), color, strength)!;
+    return SizedBox(
+      width: height * shape,
+      height: height,
+      child: Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.expand,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            decoration: ShapeDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: selected
+                    ? [shade(0.56), shade(0.20)]
+                    : [shade(0.42), shade(0.14)],
+              ),
+              shape: softShape(
+                16,
+                edge: color.withValues(alpha: selected ? 1 : 0.4),
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      // Light behind the trophy, or gold drowns in warm colours.
+                      SizedBox.square(
+                        dimension: height * 0.66,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              colors: [
+                                Color.lerp(
+                                  color,
+                                  Colors.white,
+                                  0.45,
+                                )!.withValues(alpha: selected ? 0.6 : 0.28),
+                                color.withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      ArtImage(
+                        'ui/trophy_${level.index + 1}',
+                        height: height * 0.54,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Label(level.name, size: height * 0.115),
-              ),
-              SizedBox(height: height * 0.04),
-              Label(
-                _thousands(level.rating),
-                size: height * 0.092,
-                color: Palette.gold,
-              ),
-              SizedBox(height: height * 0.035),
-            ],
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Label(level.name, size: height * 0.115),
+                ),
+                SizedBox(height: height * 0.04),
+                Label(
+                  _thousands(level.rating),
+                  size: height * 0.092,
+                  color: Color.lerp(color, Palette.ivory, 0.45)!,
+                ),
+                SizedBox(height: height * 0.035),
+              ],
+            ),
           ),
-        ),
-        if (beaten)
-          Positioned(
-            top: -4,
-            right: -4,
-            child: ArtImage('ui/check', width: height * 0.2),
-          ),
-      ],
-    ),
-  );
+          if (beaten)
+            Positioned(
+              top: -4,
+              right: -4,
+              child: ArtImage('ui/check', width: height * 0.2),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ColorTile extends StatelessWidget {

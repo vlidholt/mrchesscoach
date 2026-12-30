@@ -36,9 +36,9 @@ class Account extends ChangeNotifier {
     await client.auth.initialize();
     try {
       await _meet().timeout(
-        client.device == null
-            ? const Duration(seconds: 20)
-            : const Duration(seconds: 6),
+        client.canGoOffline
+            ? const Duration(seconds: 6)
+            : const Duration(seconds: 20),
       );
     } catch (error) {
       if (!isOffline(error) || !client.goOffline()) rethrow;

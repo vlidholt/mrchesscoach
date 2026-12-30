@@ -361,10 +361,19 @@ class _FigurePainter extends CustomPainter {
     final cell = CoachClips._cell.toDouble();
     final column = at.$2 % CoachClips._columns;
     final row = at.$2 ~/ CoachClips._columns;
+    // Drawn small, a pixel also takes in some of the frame above, where his
+    // shoulders are. There is nothing at the top of this one to miss.
+    final scale = to.height / cell;
+    final top = max(0.5, 2 / scale);
     canvas.drawImageRect(
       sheet,
-      Rect.fromLTWH(column * cell, row * cell, cell, cell).deflate(0.5),
-      to,
+      Rect.fromLTRB(
+        column * cell + 0.5,
+        row * cell + top,
+        (column + 1) * cell - 0.5,
+        (row + 1) * cell - 0.5,
+      ),
+      Rect.fromLTRB(to.left, to.top + top * scale, to.right, to.bottom),
       Paint()
         ..filterQuality = FilterQuality.medium
         ..color = Color.fromRGBO(0, 0, 0, opacity),

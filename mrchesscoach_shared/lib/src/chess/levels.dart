@@ -1,6 +1,5 @@
-import 'package:stockfish_dart/stockfish_dart.dart';
-
 import '../generated/protocol.dart';
+import 'engine.dart';
 
 /// How the engine plays at one difficulty level.
 class LevelSpec {

@@ -4,6 +4,18 @@
 # them in a framework of its own, so this puts them back together.
 set -e
 frameworks="$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH"
+
+# Without offline play (`playsOffline` in lib/offline/device.dart) the engine
+# has no place in the app. Flutter passes its defines on in base64.
+offline=
+for define in $(echo "$DART_DEFINES" | tr ',' ' '); do
+  [ "$(echo "$define" | base64 --decode)" = "OFFLINE=true" ] && offline=1
+done
+if [ -z "$offline" ]; then
+  rm -rf "$frameworks"/stockfish.framework "$frameworks"/stockfish_*.framework
+  exit 0
+fi
+
 home="$frameworks/stockfish.framework/Versions/A"
 [ -d "$home" ] || exit 0
 identity="${EXPANDED_CODE_SIGN_IDENTITY:--}"

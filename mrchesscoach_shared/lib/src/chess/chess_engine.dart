@@ -1,9 +1,6 @@
-import 'dart:io';
-import 'dart:math';
-
-import 'package:stockfish_dart/stockfish_dart.dart';
 import 'package:synchronized/synchronized.dart';
 
+import 'engine.dart';
 import 'levels.dart';
 
 /// An engine evaluation from White's point of view. Exactly one of
@@ -160,14 +157,7 @@ class ChessEngine {
     await engine?.dispose();
   });
 
-  Future<Stockfish> _ensureStarted() async {
-    return _engine ??= await Stockfish.start(
-      options: StockfishOptions(
-        threads: max(1, min(4, Platform.numberOfProcessors ~/ 2)),
-        hashMb: 64,
-      ),
-    );
-  }
+  Future<Stockfish> _ensureStarted() async => _engine ??= await startEngine();
 
   static bool _whiteToMove(String? startFen, int plies) {
     final whiteStarts = startFen == null || startFen.split(' ')[1] == 'w';

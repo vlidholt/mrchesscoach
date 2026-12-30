@@ -57,7 +57,7 @@ void run(List<String> args) async {
   // We build this configuration based on the servers api url and serve it to
   // the flutter app.
   pod.webServer.addRoute(
-    AppConfigRoute(apiConfig: pod.config.apiServer),
+    AppConfigRoute(),
     '/assets/assets/config.json',
   );
 

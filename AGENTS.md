@@ -11,7 +11,7 @@ Calling `serverpod generate` directly is not needed, but might be useful to trou
 
 ## The app: Mr. Chess Coach
 
-People play chess against "the coach" at 8 named strengths (Novice to Grandmaster), solve checkmate puzzles, learn the rules, openings and endgames, and play each other. The coach is both the opponent and the teacher: he grades every player move and stops them at mistakes. Everything works without signing in (a guest account is made silently) and, on a computer, without a network. Signing in (email with one-time codes) is only needed to play others, and saves the progress.
+People play chess against "the coach" at 8 named strengths (Novice to Grandmaster), solve checkmate puzzles, learn the rules, openings and endgames, and play each other. The coach is both the opponent and the teacher: he grades every player move and stops them at mistakes. Everything works without signing in (a guest account is made silently) and, in builds with offline play, without a network. Signing in (email with one-time codes) is only needed to play others, and saves the progress.
 
 Read `docs/design.md` before changing anything people see: it holds the decisions agreed with Viktor. `docs/art.md` describes the pictures and the scripts in `art/` that make them, `docs/sounds.md` and `docs/music.md` the sound.
 
@@ -38,21 +38,23 @@ In shared code pass `transaction: context.transaction` to EVERY database call: t
 - `account/`: guest and signed-in accounts. A guest who signs in brings everything along: `guestTicket` before, `claimGuest` after. `auth/`: anonymous sign-in and email codes (in development the codes are in the runner log).
 - `play/`: `client.play.*`: invitations, quick match, moves, draws, rematches, chat, reactions, reports and blocks. The database is the truth (row locks in `match_service.dart`); messages only wake up the `watch` streams, which also look by themselves now and then. Glicko-2 rating per pace (`glicko.dart`).
 - `sync/`: `client.sync.download` and `upload`.
-- `web/`: serves the Flutter web app; `tool/pack_web.dart` packs it after `serverpod run flutter_build`.
+- `web/`: serves the Flutter web app; `tool/pack_web.dart` packs it after `serverpod run flutter_build`, and with `--offline` builds the offline coach.
 - Trophies are only for beating the coach without help or undo; the server keeps track.
 
 ### Flutter (`mrchesscoach_flutter/lib/`)
 
 Every main screen must fit a phone (down to 375x667) WITHOUT scrolling; only menus and lists scroll. Layouts: phone, tablet portrait (≥`Breakpoints.tablet`), wide (≥`Breakpoints.desktop` or landscape: board left, `Panel` right), and low (a phone on its side). Interface always lies on top of the scene. Scrollables can be dragged with a mouse too.
 
-- `offline/`: `CoachClient` extends the generated client. When the network fails, calls to `game`, `coach`, `learn` and `progress` go to the `Device`: the shared package on a SQLite copy of the player's data (`device_native.dart`; `device_none.dart` on the web). `reconnect` uploads what was done and takes a fresh copy. Playing others needs the network. The engine has no iOS, Android or web build yet, so offline play is for Mac, Windows and Linux.
-- `macos/place_engine.sh`: a build phase that puts the engine's library next to its loader. Flutter wraps each in a framework of its own, where the loader does not find it.
+- `offline/`: `CoachClient` extends the generated client. When the network fails, calls to `game`, `coach`, `learn` and `progress` go to the `Device`: the shared package on a SQLite copy of the player's data (`LocalDevice` in `local_device.dart`, opened by `device_native.dart`). `reconnect` uploads what was done and takes a fresh copy. Playing others needs the network. On the web the same `LocalDevice` runs in a worker: `device_web.dart` is the page's side, `web_worker.dart` the worker (a program of its own, compiled to WebAssembly because `dartchess` counts in 64 bits), `web_messages.dart` what they say to each other. The page starts the engine (`web/offline/engine.js`) and gives the worker a line to it. `web/sw.js` stores the whole game in the browser, so a new version shows from the second load on. There the database has one connection: a call that forgets its transaction waits for ever. The engine has no iOS or Android build yet.
+- OFFLINE PLAY IS OFF unless a build asks for it: `playsOffline` in `offline/device.dart`, set with `--dart-define=OFFLINE=true`; `OFFLINE=true serverpod run flutter_build` for the web. The engine and `dartchess` are under the GPL, and builds that are given away leave both out until Viktor has decided about the licence. Do not turn it on for a release or a deployment without asking. On the server they are not given away.
+- `assets/config.json` holds the live server, which release builds use. The runner passes its own address to debug builds, and the server fills the file in on the web.
+- `macos/place_engine.sh`: a build phase that takes the engine out of builds without offline play, and otherwise puts its library next to its loader. Flutter wraps each in a framework of its own, where the loader does not find it.
 - `account.dart` (start-up, guest, sign-in, sign-out), `sign_in_storage.dart` (the app's preferences, so that a Mac never asks for the keychain), `settings.dart`, `audio/sfx.dart`.
 - `theme.dart`: palette, `Typo`, `Breakpoints`, `AmbientBackground`. Lettering (`TitleText`, Alegreya) only for titles and large buttons; everything else is the system font (Roboto, bundled, on the web).
 - `widgets/`: `surface.dart` (`Surface`, `OnPaper`, `Veil`), `panel.dart`, `paper_dialog.dart`, `buttons.dart` (`GameButton`: raised from 48 px on; `RoundButton`, `Segments`, `OnOff`), `navigation.dart` (`BottomTabs`, `SideRail`), `motion.dart`, `fx.dart` (`FxScope`, one per screen: particles, shake, flash; never inside something that scrolls), `chess_board.dart` with `board/`, `game_panels.dart`, `result_card.dart`.
 - The coach: `coach_clips.dart` plays his rendered films (`CoachMood`), `coach_avatar.dart` has `CoachBust` (big), `CoachAvatar` (medallion), `CoachChat` and bubbles whose pointer finds him, `coach_presence.dart` (`OneCoach`) sees to it that he is never on the screen twice, `opposite.dart` is the start screen where you sit opposite him, and the flight from there to the board.
 - `rules/` and `screens/rules_screen.dart`: chess for beginners, 15 lessons, checked in the app without the server.
-- `game/chess_model.dart`: a small, display-only chess model. `dartchess` does NOT support the web, so only `offline/device_native.dart` may reach it. Legal moves come from the server or the device.
+- `game/chess_model.dart`: a small, display-only chess model. `dartchess` does NOT run as JavaScript and is under the GPL, so only `offline/local_device.dart` may reach it. Legal moves come from the server or the device.
 - `play/`: matches against people, the invitation card (link, QR, share), chat.
 - `dev/remote.dart` and `tool/remote.dart`: drive a debug build from the command line: `dart run tool/remote.dart run tap text=Play then wait 1000 then shot out.png 1`, `run display w=390 h=844 top=47 bottom=34`, `run move uci=e2e4`, `run enter text=…`, `run texts`, `run network off=true` (plays as if the network were gone). `VM_SERVICE` picks the app.
 
