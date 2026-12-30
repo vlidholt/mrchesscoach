@@ -112,9 +112,8 @@ class _SignInDialogState extends State<_SignInDialog> {
   });
 
   Future<void> _verify() => _run(() async {
-    final navigator = Navigator.of(context);
     await Account.instance.signIn(_request!, _code.text.trim());
-    navigator.pop(true);
+    if (mounted) PaperDialog.close(context, true);
   });
 
   @override
@@ -229,14 +228,14 @@ class _NameDialogState extends State<NameDialog> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
-    final navigator = Navigator.of(context);
     try {
       await Account.instance.rename(_name.text);
-      navigator.pop(true);
+      if (mounted) PaperDialog.close(context, true);
     } catch (error) {
       if (!mounted) return;
       setState(() {

@@ -8,7 +8,8 @@ import 'dart:typed_data';
 /// Serverpod Cloud compresses text on the way, but not programs, shaders or
 /// fonts, which are most of the download, and every file that it has not sent
 /// lately takes a second or more. So this puts what a start needs into one
-/// compressed file, in the order it is needed, and all sounds into another. It
+/// compressed file, in the order it is needed, all other pictures into a second
+/// one, which the loading screen waits for too, and all sounds into a third. It
 /// compresses the other files that gain from it, and gives every file a
 /// fingerprint, so that browsers can keep it for good (see `cache_web_app.dart`).
 /// The script in `mrchesscoach_flutter/web/index.html` unpacks it all again.
@@ -28,6 +29,11 @@ void main(List<String> args) {
     for (final part in _start) ...paths.where(part.hasMatch),
   }.toList();
   final sounds = paths.where(_sounds.hasMatch).toList();
+  final pictures = [
+    for (final path in paths)
+      if (path.startsWith('assets/assets/images/') && !start.contains(path))
+        path,
+  ];
   final others = {
     for (final path in paths)
       // The server makes this one up for each request.
@@ -38,11 +44,20 @@ void main(List<String> args) {
   final sound = _pack(app, 'sound', [
     for (final path in sounds) (path, files[path]!),
   ]);
+  final picture = _pack(app, 'pictures', [
+    for (final path in pictures) (path, files[path]!),
+  ]);
   final first = _pack(
     app,
     'start',
     [for (final path in start) (path, files[path]!)],
-    also: {'sound': sound, 'sounds': sounds, 'others': others},
+    also: {
+      'sound': sound,
+      'sounds': sounds,
+      'picture': picture,
+      'pictures': pictures,
+      'others': others,
+    },
   );
 
   // The program, and the engines that draw it in different browsers. Chrome and
@@ -104,14 +119,13 @@ void main(List<String> args) {
   stdout.writeln(
     'Packed the web app: page ${html.length ~/ 1000} kB, program '
     '${program ~/ 1000} kB, start ${size(first)} kB (${start.length} files), '
+    'pictures ${size(picture)} kB (${pictures.length} files), '
     'sounds ${size(sound)} kB (${sounds.length} files).',
   );
 }
 
-/// What a start reads until the home screen, in this order. Whatever is missing
-/// here still loads, only later and on its own, as the network panel of a
-/// browser shows. The coach's other moods stay out: they are large, and he
-/// fetches each when he needs it.
+/// What a start reads first, in this order. All other pictures are in the
+/// second pack by themselves, so none can be forgotten.
 final _start = [
   r'/(AssetManifest\.bin|FontManifest)\.json$',
   r'\.(ttf|otf)$',
@@ -119,9 +133,8 @@ final _start = [
   r'/ui/(logo|slices)',
   r'/fx/',
   r'/ui/(?!trophy_)',
-  r'/coach/(coach\.json|neutral|armchair\.)',
-  r'/coach/armchair_idle',
   r'/images/(board|pieces/[wb]\w)\.',
+  r'/opposite/(library_|chair|table|pieces|him\.)',
 ].map(RegExp.new);
 
 final _sounds = RegExp(r'^assets/assets/sounds/|/music/(victory|fail)\.');

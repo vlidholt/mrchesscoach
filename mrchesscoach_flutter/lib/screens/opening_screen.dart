@@ -723,6 +723,8 @@ class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Only windows on top of it are typed in.
+      resizeToAvoidBottomInset: false,
       body: FxScope(
         key: _fx,
         child: AmbientBackground(

@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-/// The invitation whose link opened the app: `https://…/play/CODE` on the web
-/// and `mrchesscoach://play/CODE` elsewhere.
+/// The invitation whose link opened the app: `https://mrchesscoach.com/play/CODE`
+/// on the web and where the system hands such links to the app, and
+/// `mrchesscoach://play/CODE` everywhere else.
 class Invites extends ChangeNotifier {
   Invites._();
   static final instance = Invites._();
@@ -45,6 +47,18 @@ class Invites extends ChangeNotifier {
         ? parts[at + 1].toUpperCase()
         : null;
   }
+
+  /// Whether this is a browser on a device that there is an app for.
+  static bool get appCanOpen =>
+      kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  /// Goes on with the invitation [code] in the app, if it is installed.
+  static Future<void> openInApp(String code) => launchUrl(
+    Uri.parse('mrchesscoach://play/$code'),
+    webOnlyWindowName: '_self',
+  );
 
   /// Hands the invitation over, once.
   String? take() {

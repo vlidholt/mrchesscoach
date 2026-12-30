@@ -56,12 +56,6 @@ Wooden chess piece knocking another wooden chess piece over, one crisp hard clac
 Heavy wooden chess piece with a felt base sliding quickly across a wooden board and stopping with a soft knock, half a second, close-up, dry
 ```
 
-**`king_falls`**: checkmate, the king tips over (stand-in: none)
-
-```text
-Large wooden chess king tipping over slowly and falling on a wooden board, one heavy knock, then it rolls a little and comes to rest, one and a half seconds, close-up, dry
-```
-
 **`tick`**: every second of your last ten in a timed match (stand-in: none)
 
 ```text

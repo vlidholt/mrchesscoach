@@ -1,7 +1,4 @@
-import 'dart:math';
 import 'dart:ui';
-
-import '../theme.dart';
 
 /// What can lie on a square, beneath the piece.
 enum Mark {
@@ -57,23 +54,35 @@ void paintMark(Canvas canvas, Mark mark) {
         ..drawRect(square, Paint()..color = const Color(0x40FFF3D0))
         ..drawRect(square.deflate(0.035), _line(const Color(0xFFFFF6DE), 0.06));
     case Mark.free:
-      canvas.drawPath(
-        _octagon(0.19),
-        Paint()
-          ..color = const Color(0x80000000)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.04),
-      );
-      _stone(canvas, 0.165);
-    case Mark.capture:
+      const dot = 0.145;
       canvas
-        ..drawPath(
-          _octagon(0.445),
-          _line(const Color(0x73000000), 0.12)
+        ..drawCircle(
+          const Offset(0, 0.02),
+          dot,
+          Paint()
+            ..color = const Color(0x73000000)
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.03),
         )
-        ..drawPath(_octagon(0.44), _line(const Color(0xFF8A5A12), 0.095))
-        ..drawPath(_octagon(0.44), _line(Palette.goldBright, 0.065))
-        ..drawPath(_octagon(0.452), _line(const Color(0xCCFFF1C9), 0.016));
+        ..drawCircle(
+          Offset.zero,
+          dot,
+          Paint()
+            ..shader = Gradient.radial(
+              Offset.zero,
+              dot,
+              const [Color(0xFFFFE7A8), Color(0xFFE9B94E), Color(0xFFA8741F)],
+              const [0, 0.6, 1],
+            ),
+        );
+    case Mark.capture:
+      canvas
+        ..drawCircle(
+          Offset.zero,
+          0.42,
+          _line(const Color(0x66000000), 0.09)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.025),
+        )
+        ..drawCircle(Offset.zero, 0.42, _line(const Color(0xFFE9B94E), 0.07));
     case Mark.check:
       canvas.drawCircle(
         Offset.zero,
@@ -93,12 +102,13 @@ void paintMark(Canvas canvas, Mark mark) {
       );
     case Mark.idea:
       canvas
-        ..drawPath(
-          _octagon(0.45),
+        ..drawCircle(
+          Offset.zero,
+          0.43,
           _line(const Color(0xCC6FB1FF), 0.14)
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.07),
         )
-        ..drawPath(_octagon(0.44), _line(const Color(0xFFD8EAFF), 0.07));
+        ..drawCircle(Offset.zero, 0.42, _line(const Color(0xFFD8EAFF), 0.07));
   }
 }
 
@@ -107,35 +117,6 @@ Paint _line(Color color, double width) => Paint()
   ..strokeWidth = width
   ..strokeJoin = StrokeJoin.miter
   ..color = color;
-
-/// Eight sides, like every stone of the interface.
-Path _octagon(double radius) =>
-    Path()..addPolygon([for (var i = 0; i < 8; i++) _corner(i, radius)], true);
-
-Offset _corner(int i, double radius) =>
-    Offset.fromDirection((i + 0.5) * pi / 4, radius);
-
-/// A cut stone of gold, lit from the top left.
-void _stone(Canvas canvas, double radius) {
-  const light = Color(0xFFFFEDB9), dark = Color(0xFF9A6718);
-  for (var i = 0; i < 8; i++) {
-    final facing = Offset.fromDirection((i + 1) * pi / 4);
-    final lit = (0.5 - (facing.dx * 0.5 + facing.dy * 0.8) * 0.55).clamp(
-      0.0,
-      1.0,
-    );
-    canvas.drawPath(
-      Path()..addPolygon([
-        _corner(i, radius),
-        _corner(i + 1, radius),
-        _corner(i + 1, radius * 0.56),
-        _corner(i, radius * 0.56),
-      ], true),
-      Paint()..color = Color.lerp(dark, light, lit)!,
-    );
-  }
-  canvas.drawPath(_octagon(radius * 0.58), Paint()..color = Palette.goldBright);
-}
 
 /// Paints an arrow of [length] squares, from the origin to the right. [grown]
 /// goes from 0 to 1 as it appears.

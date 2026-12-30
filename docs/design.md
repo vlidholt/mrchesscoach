@@ -28,7 +28,11 @@ same studio made it, and it keeps a character of its own: classy, a bit blocky, 
 | Coach trophies | Only for beating the coach without help or undo: no hint, threats, question to the coach, shown best move, retry or undo in that game. The server keeps track, and the game shows while it is still possible |
 | Logo | Viktor's drawing (`art/logo/logo.svg`), used exactly as it is, with the light-trail reveal of Blocks & Spells |
 | Sound | Reuse effects and stingers from Blocks & Spells where they make sense, list the missing ones, write Suno prompts for the music |
-| Platforms | Web and Mac are polished and tested now |
+| Platforms | Web, Mac and iPhone |
+| Address | https://mrchesscoach.com (30 Dec 2026). Invitations link there, and open in the Mac or iPhone app where it is installed. The old address keeps working, as browsers store a guest's progress by address |
+| First visit on the web | All pictures come before the game opens, behind the loading bar, so none turns up late (30 Dec 2026). A longer first start is fine for that |
+| Marks on the board | Plain round gold dots for free squares and round gold rings for captures, no bevels (30 Dec 2026) |
+| Checkmate | The king stays standing (30 Dec 2026) |
 
 ## Look of the interface (agreed 29 December 2026)
 

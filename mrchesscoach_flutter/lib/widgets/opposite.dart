@@ -35,6 +35,14 @@ class Opposite extends StatelessWidget {
   /// Where he is in the picture.
   static const _him = Rect.fromLTRB(0.22, 0.08, 0.80, 0.62);
 
+  /// The stills it is made of, to be there with the first picture.
+  static const pictures = [
+    '${_folder}chair.webp',
+    '${_folder}table.webp',
+    '${_folder}pieces.webp',
+    '${_folder}him.webp',
+  ];
+
   static Widget _layer(String name) => Image.asset(
     '$_folder$name.webp',
     fit: BoxFit.fill,
@@ -114,6 +122,11 @@ class Library extends StatelessWidget {
     : _name = 'library_wide',
       _shape = 1158 / 2048,
       _eye = 0.36;
+
+  static const pictures = [
+    '${_folder}library_tall.webp',
+    '${_folder}library_wide.webp',
+  ];
 
   /// Where his face is.
   final Offset behind;

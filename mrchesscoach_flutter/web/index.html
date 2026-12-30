@@ -32,6 +32,8 @@
 
   <!-- How a link to the game looks elsewhere. -->
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mrchesscoach.com/">
+  <link rel="canonical" href="https://mrchesscoach.com/">
   <meta property="og:site_name" content="Mr. Chess Coach">
   <meta property="og:title" content="Mr. Chess Coach">
   <meta property="og:description" content="Play chess with a friendly coach, solve checkmate puzzles and challenge your friends. Right in your browser.">
@@ -207,8 +209,6 @@
               console.warn(error);
               for (const [, no] of waiting.values()) no(error);
             }
-            // Some are read twice, but nothing needs them for long.
-            setTimeout(() => files.clear(), 60000);
           })();
           return contents;
         })();
@@ -216,8 +216,14 @@
         return { list, files };
       }
 
+      // What has come stays here, so nothing is ever fetched twice.
       const start = unpack(packed.start, { priority: 'low' });
-      let sound;
+      let sound, pictures;
+      // The other pictures follow at once: the bar waits for them too.
+      start.list.then(async ({ picture }) => {
+        await Promise.allSettled(start.files.values());
+        pictures ??= unpack(picture, { priority: 'low' });
+      }, () => {});
       async function find(path) {
         if (code[path]) {
           const [name, size] = code[path];
@@ -228,10 +234,13 @@
         const contents = await start.list;
         const early = start.files.get(path);
         if (early) return reply(path, await early);
-        if (contents.sounds.includes(path)) {
-          sound ??= unpack(contents.sound);
-          await sound.list;
-          const file = sound.files.get(path);
+        const pack =
+          contents.pictures.includes(path) ? pictures ??= unpack(contents.picture)
+          : contents.sounds.includes(path) ? sound ??= unpack(contents.sound)
+          : null;
+        if (pack) {
+          await pack.list;
+          const file = pack.files.get(path);
           if (file) return reply(path, await file);
         }
         const [mark, small] = contents.others[path] ?? [];

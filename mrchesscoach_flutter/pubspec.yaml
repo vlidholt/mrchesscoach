@@ -39,6 +39,7 @@ dependencies:
   serverpod_flutter: 4.2.0
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   # Used for agents to drive the app through the Dart MCP

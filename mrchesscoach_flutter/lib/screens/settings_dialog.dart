@@ -89,10 +89,9 @@ class _AccountState extends State<_Account> {
   Future<void> _run(Future<void> Function() work) async {
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
     try {
       await work();
-      if (navigator.canPop()) navigator.pop();
+      if (mounted) PaperDialog.close(context);
     } catch (_) {
       messenger.showSnackBar(
         const SnackBar(content: Text('That did not work. Try again.')),
@@ -149,8 +148,9 @@ class _AccountState extends State<_Account> {
                     label: 'Sign in',
                     width: 170,
                     onPressed: () async {
-                      final navigator = Navigator.of(context);
-                      if (await signIn(context, 'Sign in')) navigator.pop();
+                      if (await signIn(context, 'Sign in') && context.mounted) {
+                        PaperDialog.close(context);
+                      }
                     },
                   ),
                 ],

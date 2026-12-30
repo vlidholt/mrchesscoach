@@ -9,6 +9,19 @@ import 'surface.dart';
 /// A dialog on ivory paper, with one headline. It only
 /// scrolls when a keyboard leaves too little room.
 class PaperDialog extends StatelessWidget {
+  /// Closes the window of [context] with [result], after waiting for something.
+  /// The player may have closed it by then, or something may lie on top of it:
+  /// no other page goes away in its place.
+  static void close<T>(BuildContext context, [T? result]) {
+    if (!context.mounted) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    final navigator = Navigator.of(context);
+    route.isCurrent
+        ? navigator.pop(result)
+        : navigator.removeRoute(route, result);
+  }
+
   const PaperDialog({
     super.key,
     required this.title,

@@ -165,7 +165,7 @@ class _GameScreenState extends State<GameScreen> with BackOnline {
       _seenStatus = status;
       if (was == GameStatus.active) {
         _celebrate(status);
-        // The king falls first.
+        // The last move is seen first.
         _overlayDismissed = true;
         Timer(const Duration(milliseconds: 1300), () {
           if (mounted && _controller == c && c.isOver) {
@@ -371,6 +371,8 @@ class _GameScreenState extends State<GameScreen> with BackOnline {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Only windows on top of it are typed in.
+      resizeToAvoidBottomInset: false,
       body: FxScope(
         key: _fx,
         child: AmbientBackground(
@@ -880,9 +882,6 @@ class _GameScreenState extends State<GameScreen> with BackOnline {
               markedSquare: hintSquare,
               badge: showBadge ? (lastMove.to, verdict.classification) : null,
               inCheck: inCheck,
-              mated: san.isEmpty && !browsing
-                  ? c.sanMoves.lastOrNull?.endsWith('#') ?? false
-                  : san.endsWith('#'),
               onMove: c.play,
               effects: !browsing,
             ),

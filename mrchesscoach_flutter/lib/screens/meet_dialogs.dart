@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../audio/sfx.dart';
+import '../account.dart';
 import '../client.dart';
+import '../play/invites.dart';
 import '../play/match_controller.dart';
 import '../play/match_screen.dart';
 import '../theme.dart';
@@ -66,13 +68,30 @@ Future<QuickMatchEnd?> quickMatch(BuildContext context) async {
 /// Asks whether to take up the invitation [code], and starts the game.
 Future<void> takeInvite(BuildContext context, String code) async {
   final InviteInfo? info;
+  MatchView? mine;
   try {
     info = await client.play.inviteInfo(code);
+    if (info != null && Account.instance.canMeet) {
+      // One's own invitation, or a game one is in already.
+      if (info.taken) {
+        try {
+          mine = await client.play.acceptInvite(code);
+        } on ChessGameException {
+          // Somebody else was faster.
+        }
+      } else {
+        final home = await client.play.home();
+        mine = home.running
+            .where((m) => m.inviteCode?.toUpperCase() == code)
+            .firstOrNull;
+      }
+    }
   } catch (error) {
     if (context.mounted) _tell(context, error);
     return;
   }
   if (!context.mounted) return;
+  if (mine != null) return openMatch(context, mine);
   if (info == null || info.taken) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -85,19 +104,12 @@ Future<void> takeInvite(BuildContext context, String code) async {
     );
     return;
   }
-  final accepted = await showDialog<bool>(
+  final match = await showDialog<MatchView>(
     context: context,
     barrierColor: Palette.veil,
-    builder: (_) => _InviteDialog(info: info!),
+    builder: (_) => _InviteDialog(info: info!, code: code),
   );
-  if (accepted != true || !context.mounted) return;
-  if (!await readyToMeet(context) || !context.mounted) return;
-  try {
-    final match = await client.play.acceptInvite(code);
-    if (context.mounted) await openMatch(context, match);
-  } catch (error) {
-    if (context.mounted) _tell(context, error);
-  }
+  if (match != null && context.mounted) await openMatch(context, match);
 }
 
 void _tell(BuildContext context, Object error) => ScaffoldMessenger.of(
@@ -181,13 +193,15 @@ class _FriendDialogState extends State<_FriendDialog> {
   }
 
   Future<void> _run(Future<MatchView> Function() start) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
-    final navigator = Navigator.of(context);
     try {
-      navigator.pop(await start());
+      final match = await start();
+      // Closed in the meantime: the game is among the running ones.
+      if (mounted) PaperDialog.close(context, match);
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -196,6 +210,20 @@ class _FriendDialogState extends State<_FriendDialog> {
         });
       }
     }
+  }
+
+  Future<MatchView> _join() async {
+    if (_entered.isEmpty) {
+      throw ChessGameException(message: 'Enter the code of your friend.');
+    }
+    final match = await client.play.acceptInvite(_entered);
+    // Nobody has taken it up, so it is their own.
+    if (match.status == MatchStatus.waiting) {
+      throw ChessGameException(
+        message: 'This is your own invitation. Send it to a friend.',
+      );
+    }
+    return match;
   }
 
   /// The code itself, or the last part of a pasted link.
@@ -216,8 +244,11 @@ class _FriendDialogState extends State<_FriendDialog> {
               autofocus: true,
               textAlign: TextAlign.center,
               style: Typo.plain(22, color: Palette.ink),
-              onSubmitted: (_) =>
-                  _run(() => client.play.acceptInvite(_entered)),
+              autocorrect: false,
+              enableSuggestions: false,
+              textCapitalization: TextCapitalization.characters,
+              textInputAction: TextInputAction.go,
+              onSubmitted: (_) => _run(_join),
               decoration: const InputDecoration(hintText: 'Code or link'),
             ),
           )
@@ -258,9 +289,7 @@ class _FriendDialogState extends State<_FriendDialog> {
           height: 66,
           busy: _busy,
           onPressed: () => _run(
-            () => _hasCode
-                ? client.play.acceptInvite(_entered)
-                : client.play.invite(_tempo, _rated, null),
+            _hasCode ? _join : () => client.play.invite(_tempo, _rated, null),
           ),
         ),
         const SizedBox(height: 4),
@@ -327,7 +356,6 @@ class _QuickMatchDialogState extends State<_QuickMatchDialog> {
     _timer = Timer(_patience, () {
       if (mounted) setState(() => _long = true);
     });
-    final navigator = Navigator.of(context);
     while (mounted && _seeking) {
       try {
         final id = await client.play.seek(_tempo);
@@ -335,7 +363,7 @@ class _QuickMatchDialogState extends State<_QuickMatchDialog> {
         if (id != null) {
           _found = true;
           Sfx.instance.play('chest');
-          navigator.pop(id);
+          PaperDialog.close(context, id);
           return;
         }
       } catch (error) {
@@ -554,29 +582,77 @@ class _KnightsPainter extends CustomPainter {
 }
 
 /// A friend's invitation.
-class _InviteDialog extends StatelessWidget {
-  const _InviteDialog({required this.info});
+class _InviteDialog extends StatefulWidget {
+  const _InviteDialog({required this.info, required this.code});
 
   final InviteInfo info;
+  final String code;
+
+  @override
+  State<_InviteDialog> createState() => _InviteDialogState();
+}
+
+class _InviteDialogState extends State<_InviteDialog> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _play() async {
+    if (_busy) return;
+    if (!await readyToMeet(context) || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final match = await client.play.acceptInvite(widget.code);
+      if (mounted) PaperDialog.close(context, match);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = messageOf(error);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) => PaperDialog(
-    title: '${info.hostName} wants to play',
+    title: '${widget.info.hostName} wants to play',
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         const ArtImage('ui/play_friend', height: 110),
         const SizedBox(height: 8),
         Text(
-          '${info.tempo.explained}${info.rated ? ', rated' : ''}',
+          '${widget.info.tempo.explained}${widget.info.rated ? ', rated' : ''}',
           style: Typo.body(16, color: Palette.ink),
         ),
+        if (_error case final error?) ...[
+          const SizedBox(height: 10),
+          Text(
+            error,
+            textAlign: TextAlign.center,
+            style: Typo.body(14, color: const Color(0xFFB23A2C)),
+          ),
+        ],
         const SizedBox(height: 18),
-        GameButton.play(
-          width: 230,
-          height: 68,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
+        GameButton.play(width: 230, height: 68, busy: _busy, onPressed: _play),
+        if (Invites.appCanOpen)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => unawaited(Invites.openInApp(widget.code)),
+              child: Text(
+                'Open in the app',
+                style: Typo.body(
+                  14,
+                  color: Palette.inkMuted,
+                ).copyWith(decoration: TextDecoration.underline),
+              ),
+            ),
+          ),
       ],
     ),
   );

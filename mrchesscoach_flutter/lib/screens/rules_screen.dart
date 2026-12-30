@@ -269,6 +269,8 @@ class _RulesScreenState extends State<RulesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    // Only windows on top of it are typed in.
+    resizeToAvoidBottomInset: false,
     body: FxScope(
       key: _fx,
       child: AmbientBackground(
@@ -497,7 +499,6 @@ class _RulesScreenState extends State<RulesScreen> {
             lastMove: _lastMove,
             arrows: _arrows,
             inCheck: position.inCheck,
-            mated: position.isMate,
             onMove: _play,
           ),
         ],

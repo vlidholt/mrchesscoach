@@ -11,13 +11,12 @@ import '../play/invites.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../widgets/art.dart';
-import '../widgets/chess_board.dart';
 import '../widgets/coach_avatar.dart';
 import '../widgets/fx.dart';
 import '../widgets/lettering.dart';
 import '../widgets/navigation.dart';
 import '../widgets/opposite.dart';
-import '../widgets/puzzle_hero.dart';
+import '../widgets/pictures.dart';
 import '../widgets/recent_games.dart';
 import 'first_time.dart';
 import 'game_screen.dart';
@@ -162,10 +161,7 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // The puzzles page is likely next, and its pictures are large.
-    for (final asset in [...allBoardAssets, ...PuzzleHero.pictures]) {
-      precacheImage(AssetImage(asset), context);
-    }
+    unawaited(Pictures.prepareRest(context));
     unawaited(PieceFilm.loadAll());
     unawaited(BoardFlight.load());
   }
@@ -516,6 +512,8 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
     );
     void go(int i) => _setPage(HomePage.values[i]);
     return Scaffold(
+      // Only windows on top of it are typed in.
+      resizeToAvoidBottomInset: false,
       body: FxScope(
         child: AmbientBackground(
           spotlight: const Alignment(-0.1, -0.55),

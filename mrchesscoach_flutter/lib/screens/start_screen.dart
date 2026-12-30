@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/art.dart';
 import '../widgets/coach_clips.dart';
 import '../widgets/logo_reveal.dart';
+import '../widgets/pictures.dart';
 
 /// Gets the game ready behind the loading picture, then shows [child].
 class StartScreen extends StatefulWidget {
@@ -70,9 +71,15 @@ class _StartScreenState extends State<StartScreen> with WidgetsBindingObserver {
       final shown = Stopwatch()..start();
       Sfx.instance.play('logo');
       step(0.2);
-      await (Art.load(), CoachClips.load()).wait;
-      step(0.7);
-      await Account.instance.start().timeout(const Duration(seconds: 20));
+      // The account comes at the same time as the pictures.
+      await [
+        Account.instance.start().timeout(const Duration(seconds: 20)),
+        () async {
+          await Pictures.fetch((part) => step(0.2 + 0.7 * part));
+          await [Art.load(), CoachClips.load()].wait;
+          if (mounted) await Pictures.prepareHome(context);
+        }(),
+      ].wait;
       step(1);
       // Sound comes after the picture: nobody should wait for it.
       unawaited(

@@ -80,7 +80,6 @@ class ChessBoardView extends StatefulWidget {
     this.stars = const {},
     this.badge,
     this.effects = true,
-    this.mated = false,
   });
 
   final BoardState position;
@@ -97,9 +96,6 @@ class ChessBoardView extends StatefulWidget {
 
   /// Whether the side to move is in check.
   final bool inCheck;
-
-  /// Whether that check ends the game. The king falls.
-  final bool mated;
 
   /// Arrows to draw, e.g. a hint, the best move or a threat.
   final List<BoardArrow> arrows;
@@ -483,9 +479,6 @@ class _ChessBoardViewState extends State<ChessBoardView> {
   }
 
   Widget _flatBoard(BoardGeometry g, Set<(Mark, Square)> marks) {
-    final fallen = widget.mated
-        ? widget.position.kingOf(widget.position.turn)
-        : null;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -526,7 +519,7 @@ class _ChessBoardViewState extends State<ChessBoardView> {
             child: IgnorePointer(child: _StarToCollect(size: g.square * 0.62)),
           ),
         for (final ghost in _ghosts) _ghost(g, ghost),
-        for (final s in _sprites) _piece(g, s, fallen: s.square == fallen),
+        for (final s in _sprites) _piece(g, s),
         for (final h in _arrows)
           Positioned.fill(
             key: ValueKey(h.key),
@@ -860,7 +853,7 @@ class _ChessBoardViewState extends State<ChessBoardView> {
     );
   }
 
-  Widget _piece(BoardGeometry g, _Sprite s, {bool fallen = false}) {
+  Widget _piece(BoardGeometry g, _Sprite s) {
     final dragging = _drag?.from == s.square;
     return AnimatedPositioned.fromRect(
       key: ValueKey(s.id),
@@ -871,15 +864,7 @@ class _ChessBoardViewState extends State<ChessBoardView> {
         child: AnimatedOpacity(
           opacity: dragging ? 0.3 : 1,
           duration: const Duration(milliseconds: 120),
-          child: AnimatedRotation(
-            turns: fallen ? 0.25 : 0,
-            alignment: const Alignment(0, 0.4),
-            duration: fallen
-                ? const Duration(milliseconds: 700)
-                : Duration.zero,
-            curve: Curves.bounceOut,
-            child: _PieceImage(piece: s.piece, size: g.square),
-          ),
+          child: _PieceImage(piece: s.piece, size: g.square),
         ),
       ),
     );

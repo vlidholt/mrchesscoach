@@ -10,6 +10,7 @@ import 'src/cache_busting.dart';
 import 'src/generated/serverpod.dart';
 import 'src/web/cache_web_app.dart';
 import 'src/web/routes/app_config_route.dart';
+import 'src/web/routes/app_links_route.dart';
 
 /// The starting point of the Serverpod server.
 void run(List<String> args) async {
@@ -60,6 +61,9 @@ void run(List<String> args) async {
     AppConfigRoute(),
     '/assets/assets/config.json',
   );
+
+  // Links of invitations open in the app where it is installed.
+  pod.webServer.addRoute(AppLinksRoute(), AppLinksRoute.address);
 
   // Checks if the flutter web app has been built and serves it if it has.
   final appDir = Directory(Uri(path: 'web/app').toFilePath());

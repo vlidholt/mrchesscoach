@@ -941,6 +941,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Only windows on top of it are typed in.
+      resizeToAvoidBottomInset: false,
       body: FxScope(
         key: _fx,
         child: AmbientBackground(
@@ -1554,7 +1556,6 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
             badge: _badge,
             markedSquare: _marked,
             inCheck: _inCheck,
-            mated: _phase == _Phase.solved && _mateIn != null,
             onMove: _onMove,
           ),
           if (_phase == _Phase.loading)

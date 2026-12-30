@@ -119,7 +119,7 @@ class _MatchScreenState extends State<MatchScreen> {
           }
         }
       }
-      // The king falls first.
+      // The last move is seen first.
       Timer(const Duration(milliseconds: 1300), () {
         if (mounted) setState(() => _resultOpen = true);
       });
@@ -184,6 +184,11 @@ class _MatchScreenState extends State<MatchScreen> {
     child: Focus(
       autofocus: true,
       child: Scaffold(
+        // Only the talk beside the board is typed in here.
+        resizeToAvoidBottomInset: Breakpoints.sideBySide(
+          MediaQuery.sizeOf(context).width,
+          MediaQuery.sizeOf(context).height,
+        ),
         body: FxScope(
           key: _fx,
           child: AmbientBackground(
@@ -213,9 +218,8 @@ class _MatchScreenState extends State<MatchScreen> {
                           child: InviteCard(
                             match: _c.match,
                             onWithdraw: () async {
-                              final navigator = Navigator.of(context);
                               await _c.resign();
-                              navigator.pop();
+                              if (context.mounted) PaperDialog.close(context);
                             },
                           ),
                         ),
@@ -495,7 +499,6 @@ class _MatchScreenState extends State<MatchScreen> {
               ? null
               : Move.parse(_c.match.moves[ply]),
           inCheck: san.endsWith('+') || san.endsWith('#'),
-          mated: san.endsWith('#'),
           effects: !browsing,
           onMove: _c.play,
         ),

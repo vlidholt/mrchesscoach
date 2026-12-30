@@ -694,13 +694,26 @@ abstract final class MatchService {
       chatAllowed: await _mayChat(session, match),
       inviteCode: waiting ? match.inviteCode : null,
       inviteUrl: waiting && web != null
-          ? inviteUrl(web, match.inviteCode!)
+          ? inviteUrl(
+              web,
+              match.inviteCode!,
+              live: session.serverpod.runMode == ServerpodRunMode.production,
+            )
           : null,
       updatedAt: match.updatedAt,
     );
   }
 
-  static String inviteUrl(ServerConfig web, String code) {
+  /// The game's own address. The hosting knows the server by another one,
+  /// which works as well.
+  static const site = 'https://mrchesscoach.com';
+
+  static String inviteUrl(
+    ServerConfig web,
+    String code, {
+    bool live = false,
+  }) {
+    if (live) return '$site/play/$code';
     final standard = web.publicScheme == 'https' ? 443 : 80;
     final port = web.publicPort == standard ? '' : ':${web.publicPort}';
     return '${web.publicScheme}://${web.publicHost}$port/play/$code';
@@ -762,18 +775,28 @@ abstract final class MatchService {
     return saved;
   }
 
+  /// Wakes up whoever watches. What happened is saved by now, and watchers
+  /// also look by themselves, so nobody waits long for this and it cannot fail.
   static Future<void> _ping(
     Session session,
     PlayerMatch match, {
     int? messageId,
   }) async {
     final ping = MatchPing(matchId: match.id!, messageId: messageId);
-    for (final channel in [
-      matchChannel(match.id!),
-      if (match.whiteId case final id?) playerChannel(id),
-      if (match.blackId case final id?) playerChannel(id),
-    ]) {
-      await session.messages.postMessage(channel, ping);
+    try {
+      await [
+        for (final channel in [
+          matchChannel(match.id!),
+          if (match.whiteId case final id?) playerChannel(id),
+          if (match.blackId case final id?) playerChannel(id),
+        ])
+          session.messages.postMessage(channel, ping),
+      ].wait.timeout(const Duration(seconds: 2));
+    } catch (error) {
+      session.log(
+        'Could not tell the players of match ${match.id}: $error',
+        level: LogLevel.warning,
+      );
     }
   }
 
