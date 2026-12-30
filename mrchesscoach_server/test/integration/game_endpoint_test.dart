@@ -1,4 +1,4 @@
-import 'package:mrchesscoach_shared/coach.dart';
+import 'package:mrchesscoach_server/coach.dart';
 import 'package:test/test.dart';
 
 import 'test_tools/serverpod_test_tools.dart';

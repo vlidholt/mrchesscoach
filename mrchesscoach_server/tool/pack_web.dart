@@ -14,19 +14,8 @@ import 'dart:typed_data';
 /// The script in `mrchesscoach_flutter/web/index.html` unpacks it all again.
 ///
 /// The files themselves stay as they are, in case a pack cannot be used.
-///
-/// With `--offline` it also builds the coach for playing offline, and tells
-/// `mrchesscoach_flutter/web/sw.js` what to keep in the browser. Without, it
-/// takes out everything that is there for that.
-Future<void> main(List<String> args) async {
-  final offline = args.contains('--offline');
-  final app = Directory(args.firstWhere((arg) => !arg.startsWith('--')));
-  if (offline) {
-    await _buildOfflineCoach(app);
-  } else {
-    Directory('${app.path}/offline').deleteSync(recursive: true);
-    File('${app.path}/sw.js').deleteSync();
-  }
+void main(List<String> args) {
+  final app = Directory(args.single);
   final files = {
     for (final file in Directory(
       '${app.path}/assets',
@@ -81,10 +70,6 @@ Future<void> main(List<String> args) async {
     (path, name) => File('${app.path}/$path').copySync('${app.path}/$name'),
   );
 
-  final version = offline
-      ? _tellServiceWorker(app, first, sound, others, code, scripts)
-      : null;
-
   final page = File('${app.path}/index.html');
   var html = page.readAsStringSync();
   void replace(Pattern from, String Function(Match match) to) {
@@ -94,8 +79,7 @@ Future<void> main(List<String> args) async {
 
   replace(
     'const packed = null;',
-    (_) =>
-        'const packed = ${jsonEncode({'offline': offline, 'version': ?version, 'start': first, 'code': code})};',
+    (_) => 'const packed = ${jsonEncode({'start': first, 'code': code})};',
   );
   // No other request before the first picture and the first line of code.
   replace(RegExp(r'loading/[\w.]+'), (match) {
@@ -122,116 +106,6 @@ Future<void> main(List<String> args) async {
     '${program ~/ 1000} kB, start ${size(first)} kB (${start.length} files), '
     'sounds ${size(sound)} kB (${sounds.length} files).',
   );
-}
-
-/// The coach, the puzzles and the player's data in one program, which runs
-/// beside the page (`mrchesscoach_flutter/lib/offline/web_worker.dart`), and
-/// the database that it uses.
-Future<void> _buildOfflineCoach(Directory app) async {
-  final to = '${app.absolute.path}/offline';
-  Future<void> compile(String kind, List<String> options, String from) async {
-    final result = await Process.run(
-      'dart',
-      ['compile', kind, ...options, 'lib/offline/$from.dart'],
-      workingDirectory: '../mrchesscoach_flutter',
-      runInShell: Platform.isWindows,
-    );
-    if (result.exitCode != 0) {
-      throw StateError('$from: ${result.stdout}${result.stderr}');
-    }
-  }
-
-  await Future.wait([
-    compile('wasm', [
-      '-O2',
-      '--no-source-maps',
-      '-o',
-      '$to/device.wasm',
-    ], 'web_worker'),
-    compile('js', [
-      '-O2',
-      '--no-source-maps',
-      '-o',
-      '$to/db_worker.js',
-    ], 'web_database'),
-  ]);
-  for (final rest in ['device.support.js', 'db_worker.js.deps']) {
-    final file = File('$to/$rest');
-    if (file.existsSync()) file.deleteSync();
-  }
-}
-
-/// Writes into `sw.js` what the browser should keep: pairs of the address that
-/// the page asks for and, if it is packed, where to get it. Returns the version
-/// of the game.
-String _tellServiceWorker(
-  Directory app,
-  String start,
-  String sound,
-  Map<String, List<Object>> others,
-  Map<String, List<Object>> code,
-  Map<String, String> scripts,
-) {
-  final inPacks = [..._start, _sounds];
-  final files = <List<String>>[
-    [start],
-    [sound],
-    for (final MapEntry(key: path, value: [mark, ...small]) in others.entries)
-      if (!inPacks.any((part) => part.hasMatch(path)))
-        [small.isEmpty ? '$path?v=$mark' : '$path.packed?v=$mark'],
-    // Loaded by scripts, which do not know about packs and fingerprints.
-    for (final MapEntry(key: path, value: [mark, ...small]) in others.entries)
-      if (path.startsWith('assets/packages/flutter_soloud/web/'))
-        [path, if (small.isNotEmpty) '$path.packed?v=$mark'],
-    ['manifest.json'],
-    ['favicon.png'],
-  ];
-  for (final file
-      in Directory(
-          '${app.path}/offline',
-        ).listSync().whereType<File>().toList()
-        ..sort((a, b) => a.path.compareTo(b.path))) {
-    final path = 'offline/${file.uri.pathSegments.last}';
-    if (path.endsWith('.txt')) continue;
-    final data = file.readAsBytesSync();
-    final name = '${_named(path, data)}.packed';
-    File('${app.path}/$name').writeAsBytesSync(_gzip.encode(data));
-    files.add([path, name]);
-  }
-  final programs = {
-    for (final MapEntry(key: path, value: [name as String, ...])
-        in code.entries)
-      path: [
-        [name],
-        // Its script lies beside it.
-        if (path == 'main.dart.wasm')
-          [scripts['main.dart.mjs']!]
-        else
-          [path.replaceFirst(RegExp(r'\.wasm$'), '.js')],
-        if (path.startsWith('canvaskit/') && path.endsWith('canvaskit.wasm'))
-          [scripts['main.dart.js']!],
-      ],
-    'main.dart.js': [
-      [scripts['main.dart.js']!],
-    ],
-  };
-  // The page itself belongs to the version as well.
-  final template = File('${app.path}/index.html').readAsStringSync();
-  final worker = File('${app.path}/sw.js');
-  final text = worker.readAsStringSync();
-  final contents = {'files': files, 'programs': programs};
-  final version = _fingerprint(
-    utf8.encode('$text$template${jsonEncode(contents)}'),
-  );
-  const place = 'const game = null;';
-  if (!text.contains(place)) throw StateError('sw.js has no $place');
-  worker.writeAsStringSync(
-    text.replaceFirst(
-      place,
-      'const game = ${jsonEncode({'version': version, ...contents})};',
-    ),
-  );
-  return version;
 }
 
 /// What a start reads until the home screen, in this order. Whatever is missing

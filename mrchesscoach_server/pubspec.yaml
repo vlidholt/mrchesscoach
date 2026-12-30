@@ -15,8 +15,6 @@ dependencies:
   crypto: ^3.0.8
   dartantic_ai: ^3.4.2
   dartchess: ^0.15.1
-  mrchesscoach_shared:
-    path: ../mrchesscoach_shared
   serverpod: 4.2.0
   serverpod_auth_idp_server: 4.2.0
   serverpod_cloud_storage: 4.2.0
@@ -34,7 +32,6 @@ serverpod:
     # Windows uses xcopy since flutter's --output flag doesn't work there.
     # See: https://github.com/flutter/flutter/issues/157886
     # On failure, clean and retry once to clear stale Flutter build caches.
-    # With OFFLINE=true in the environment the game can be played offline.
     flutter_build:
       windows: >-
         (if exist web\app rmdir /S /Q web\app)
@@ -46,11 +43,10 @@ serverpod:
         && dart run tool/pack_web.dart web/app
       posix: |
         rm -rf ../mrchesscoach_server/web/app
-        [ "$OFFLINE" = true ] || OFFLINE=
         cd ../mrchesscoach_flutter
-        set -- web --wasm --no-web-resources-cdn --base-href / --output ../mrchesscoach_server/web/app ${OFFLINE:+--dart-define=OFFLINE=true}
+        set -- web --wasm --no-web-resources-cdn --base-href / --output ../mrchesscoach_server/web/app
         { flutter build "$@" || { flutter clean && flutter build "$@"; }; } &&
-          cd ../mrchesscoach_server && dart run tool/pack_web.dart web/app ${OFFLINE:+--offline}
+          cd ../mrchesscoach_server && dart run tool/pack_web.dart web/app
 
   # Companion Flutter apps that `serverpod start` can launch (Ctrl+R), keyed
   # by a display alias. The default device is the web server, opening the

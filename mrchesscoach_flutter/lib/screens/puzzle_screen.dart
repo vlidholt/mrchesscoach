@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
+import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../audio/sfx.dart';
@@ -23,6 +23,8 @@ import '../widgets/motion.dart';
 import '../widgets/move_badge.dart';
 import '../widgets/pips.dart';
 import '../widgets/stars.dart';
+import '../widgets/connection.dart';
+import '../widgets/save_progress.dart';
 import 'game_screen.dart' show TopBar;
 
 /// The set key of the mistake trainer.
@@ -107,7 +109,7 @@ class PuzzleScreen extends StatefulWidget {
   State<PuzzleScreen> createState() => _PuzzleScreenState();
 }
 
-class _PuzzleScreenState extends State<PuzzleScreen> {
+class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
   _Phase _phase = _Phase.loading;
   String? _error;
 
@@ -256,12 +258,17 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     } catch (_) {
       if (!mounted || round != _round) return;
       setState(() {
-        _error =
-            'I couldn\'t reach the server. Check your connection and '
-            'try again.';
+        _error = client.offline.value
+            ? 'You are offline, and I only play online.'
+            : 'I couldn\'t find a puzzle just now. Try again.';
         _phase = _Phase.empty;
       });
     }
+  }
+
+  @override
+  void backOnline() {
+    if (_error != null) _load();
   }
 
   Future<void> _loadPuzzle(int round) async {
@@ -786,7 +793,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   }
 
   void _snack(String message) {
-    if (!mounted) return;
+    // Without a connection there is a card that says so.
+    if (!mounted || client.offline.value) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -1314,6 +1322,27 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     );
   }
 
+  /// Goes [on]. The fifth puzzle in a row and the daily one are good moments
+  /// to suggest saving the progress first.
+  Future<void> _offerToSave(VoidCallback on) async {
+    if (_phase == _Phase.solved) {
+      if (_source is DailyPuzzle) {
+        await offerToSave(
+          context,
+          'A new puzzle waits for you tomorrow. Sign in, and your days in a '
+          'row are safe with me.',
+        );
+      } else if (_solvedThisSession == 5) {
+        await offerToSave(
+          context,
+          'Five puzzles solved, well done! Sign in, and your stars are yours '
+          'on every device.',
+        );
+      }
+    }
+    if (mounted) on();
+  }
+
   /// After a puzzle: on to the next one.
   Widget _onwards(double height) {
     final source = _source;
@@ -1344,7 +1373,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
               label: label,
               width: 420,
               height: height * 0.92,
-              onPressed: act,
+              onPressed: () => _offerToSave(act),
             ),
           ),
           if (source is MateLevel && _phase == _Phase.solved && _stars < 3)

@@ -2,9 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import 'package:serverpod_flutter/serverpod_flutter.dart';
 
+import 'coach_client.dart';
 import 'dev/remote.dart';
-import 'offline/coach_client.dart';
-import 'offline/device.dart';
 import 'sign_in_storage.dart';
 
 /// The Serverpod runner passes its address with
@@ -19,9 +18,9 @@ final signInStorage = SignInStorage();
 
 /// Only prepares the client. The account signs in, see `account.dart`.
 Future<void> initializeClient() async {
+  final monitor = FlutterConnectivityMonitor();
   client = CoachClient(await serverUrl)
-    ..device = playsOffline ? await openDevice() : null
-    ..connectivityMonitor = FlutterConnectivityMonitor()
+    ..connectivityMonitor = monitor
     ..authSessionManager = FlutterAuthSessionManager(
       storage: CachedClientAuthSuccessStorage(
         delegate: KeyValueClientAuthSuccessStorage(
@@ -29,10 +28,11 @@ Future<void> initializeClient() async {
         ),
       ),
     );
+  monitor.addListener(client.networkChanged);
   if (kDebugMode) {
     DevRemote.on('network', (args) async {
       client.unplugged = args['off'] == 'true';
-      return client.offline.value;
+      return !await client.isReachable();
     });
   }
 }

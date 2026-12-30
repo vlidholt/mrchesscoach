@@ -23,6 +23,18 @@ class Settings extends ChangeNotifier {
   bool? get knowsRules => _store?.getBool('knowsRules');
   set knowsRules(bool? value) => _set('knowsRules', value ?? true);
 
+  /// When and how often the coach suggested to save the progress.
+  DateTime? get askedToSave => switch (_store?.getInt('askedToSave')) {
+    final time? => DateTime.fromMillisecondsSinceEpoch(time),
+    null => null,
+  };
+  int get timesAskedToSave => _store?.getInt('timesAskedToSave') ?? 0;
+  void noteAskedToSave() {
+    _store
+      ?..setInt('timesAskedToSave', timesAskedToSave + 1)
+      ..setInt('askedToSave', DateTime.now().millisecondsSinceEpoch);
+  }
+
   void _set(String key, bool value) {
     _store?.setBool(key, value);
     notifyListeners();

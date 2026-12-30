@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:mrchesscoach_shared/coach.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 
+import '../../coach.dart';
 import '../account/account_service.dart';
 import '../generated/protocol.dart';
 import 'match_service.dart';

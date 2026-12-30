@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 
 import '../client.dart';
 import '../rules/lessons.dart';
@@ -20,6 +19,7 @@ import 'game_screen.dart';
 import 'opening_screen.dart';
 import 'puzzle_screen.dart';
 import 'rules_screen.dart';
+import '../widgets/connection.dart';
 
 // -----------------------------------------------------------------------------
 // Navigation helpers, shared with the lobby's recommendations.
@@ -72,7 +72,7 @@ Future<void> openLesson(
       ),
     );
   } catch (_) {
-    if (context.mounted) {
+    if (context.mounted && !client.offline.value) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not start the lesson.')),
       );
@@ -112,7 +112,7 @@ class LearnView extends StatefulWidget {
   State<LearnView> createState() => _LearnViewState();
 }
 
-class _LearnViewState extends State<LearnView> {
+class _LearnViewState extends State<LearnView> with BackOnline {
   static Subject? _chosen;
 
   /// Beginners start with the rules, everyone else with openings.
@@ -167,6 +167,11 @@ class _LearnViewState extends State<LearnView> {
         _failed = _openings.isEmpty;
       });
     }
+  }
+
+  @override
+  void backOnline() {
+    if (_failed) _load();
   }
 
   Future<void> _then(Future<void> navigation) async {

@@ -22,6 +22,7 @@ import '../widgets/lettering.dart';
 import '../widgets/pips.dart';
 import '../widgets/result_card.dart';
 import '../widgets/sideways.dart';
+import '../widgets/save_progress.dart';
 import 'game_screen.dart' show TopBar;
 
 /// Opens a rules lesson. True if the player wants a first real game now.
@@ -565,6 +566,11 @@ class _RulesScreenState extends State<RulesScreen> {
           style: Typo.plain(18, color: Palette.ink),
         ),
         const SizedBox(height: 14),
+        if (last)
+          const SaveInvitation(
+            text: 'Sign in, and I will remember how far you have come.',
+            padding: EdgeInsets.only(bottom: 14),
+          ),
         GameButton.play(
           label: last ? 'Play the coach' : 'Next lesson',
           width: 250,

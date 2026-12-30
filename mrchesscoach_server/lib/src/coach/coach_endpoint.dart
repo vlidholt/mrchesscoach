@@ -1,8 +1,7 @@
-import 'package:mrchesscoach_shared/coach.dart';
 import 'package:serverpod/serverpod.dart';
 
+import '../../coach.dart';
 import '../play/match_service.dart';
-import '../server_context.dart';
 
 /// The AI coach: explanations, hints, threats, questions and reviews.
 class CoachEndpoint extends Endpoint {
@@ -16,29 +15,26 @@ class CoachEndpoint extends Endpoint {
     Session session,
     int gameId,
     int ply,
-  ) async => (await _coach.explainMove(
-    ServerContext(session),
+  ) => _coach.explainMove(
+    CoachContext(session),
     gameId,
     ply,
-  )).forPlayer;
+  );
 
   /// The verdicts recorded so far for a game, in move order.
-  Future<List<MoveAnalysis>> moveVerdicts(Session session, int gameId) async =>
-      [
-        for (final m in await _coach.moveVerdicts(
-          ServerContext(session),
-          gameId,
-        ))
-          m.forPlayer,
-      ];
+  Future<List<MoveAnalysis>> moveVerdicts(Session session, int gameId) =>
+      _coach.moveVerdicts(
+        CoachContext(session),
+        gameId,
+      );
 
   /// A hint for the player's move: 1 = the idea, 2 = the piece, 3 = the move.
   Future<CoachHint> hint(Session session, int gameId, int level) =>
-      _coach.hint(ServerContext(session), gameId, level);
+      _coach.hint(CoachContext(session), gameId, level);
 
   /// What the opponent threatens: their best move if they could move again.
   Future<ThreatInsight> threat(Session session, int gameId) =>
-      _coach.threat(ServerContext(session), gameId);
+      _coach.threat(CoachContext(session), gameId);
 
   /// Answers a question about the position [fen]. About a game against
   /// another player, the coach says nothing.
@@ -50,7 +46,7 @@ class CoachEndpoint extends Endpoint {
     List<CoachChatTurn> history,
     PlayerColor? studentColor,
   ) async {
-    final context = ServerContext(session);
+    final context = CoachContext(session);
     if (await MatchService.isPlaying(session, context.playerId, fen)) {
       throw ChessGameException(
         message: 'You are on your own in this one. Ask me when it is over.',
@@ -61,8 +57,6 @@ class CoachEndpoint extends Endpoint {
 
   /// A full review of a game. Missing verdicts are filled in first, so this
   /// can take a few seconds for older games.
-  Future<GameReview> review(Session session, int gameId) async {
-    final review = await _coach.review(ServerContext(session), gameId);
-    return review.copyWith(moves: [for (final m in review.moves) m.forPlayer]);
-  }
+  Future<GameReview> review(Session session, int gameId) =>
+      _coach.review(CoachContext(session), gameId);
 }

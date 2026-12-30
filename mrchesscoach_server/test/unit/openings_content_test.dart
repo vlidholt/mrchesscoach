@@ -1,5 +1,5 @@
 import 'package:dartchess/dartchess.dart';
-import 'package:mrchesscoach_shared/coach.dart';
+import 'package:mrchesscoach_server/coach.dart';
 import 'package:test/test.dart';
 
 final _arrowPattern = RegExp(r'^[a-h][1-8][a-h][1-8]$');

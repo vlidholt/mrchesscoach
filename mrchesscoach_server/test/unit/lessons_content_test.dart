@@ -2,7 +2,7 @@
 library;
 
 import 'package:dartchess/dartchess.dart' show Chess, Setup;
-import 'package:mrchesscoach_shared/coach.dart';
+import 'package:mrchesscoach_server/coach.dart';
 import 'package:stockfish_dart/stockfish_dart.dart';
 import 'package:test/test.dart';
 

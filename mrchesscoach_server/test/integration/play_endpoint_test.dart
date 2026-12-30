@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:mrchesscoach_shared/coach.dart';
+import 'package:mrchesscoach_server/coach.dart';
 import 'package:mrchesscoach_server/src/generated/protocol.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:test/test.dart';

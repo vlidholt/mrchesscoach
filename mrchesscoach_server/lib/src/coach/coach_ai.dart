@@ -1,5 +1,5 @@
 import 'package:dartantic_ai/dartantic_ai.dart';
-import 'package:mrchesscoach_shared/coach.dart';
+import 'package:mrchesscoach_server/coach.dart';
 import 'package:serverpod/serverpod.dart';
 
 /// The coach's language model, built from the server's passwords.

@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../audio/sfx.dart';
@@ -19,6 +18,7 @@ import '../widgets/sideways.dart';
 import '../widgets/game_panels.dart';
 import '../widgets/motion.dart';
 import '../widgets/move_badge.dart';
+import '../widgets/connection.dart';
 import 'game_screen.dart' show TopBar, reasonText;
 import 'puzzle_screen.dart';
 
@@ -41,7 +41,7 @@ class ReviewScreen extends StatefulWidget {
   State<ReviewScreen> createState() => _ReviewScreenState();
 }
 
-class _ReviewScreenState extends State<ReviewScreen> {
+class _ReviewScreenState extends State<ReviewScreen> with BackOnline {
   final _focus = FocusNode(debugLabel: 'review');
   final _fx = GlobalKey<FxScopeState>();
 
@@ -133,12 +133,17 @@ class _ReviewScreenState extends State<ReviewScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'I couldn\'t reach the server. Check your connection and try '
-              'again.',
+          () => _error = client.offline.value
+              ? 'You are offline, and I only play online.'
+              : 'I couldn\'t look at this game just now. Try again.',
         );
       }
     }
+  }
+
+  @override
+  void backOnline() {
+    if (_error != null) _retry();
   }
 
   void _retry() {

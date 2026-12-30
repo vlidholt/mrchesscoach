@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../audio/sfx.dart';
+import '../client.dart';
 import '../game/chess_model.dart';
 import '../game/game_controller.dart' show MaterialBalance;
 import '../screens/game_screen.dart' show ConfirmDialog;
@@ -72,7 +73,8 @@ class _MatchScreenState extends State<MatchScreen> {
 
   void _showTrouble() {
     final text = _c.trouble.value;
-    if (text == null || !mounted) return;
+    // Without a connection there is a card that says so.
+    if (text == null || !mounted || client.offline.value) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));

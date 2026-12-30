@@ -2,6 +2,3 @@ type: server
 
 client_package_path: ../mrchesscoach_client
 server_test_tools_path: test/integration/test_tools
-
-shared_packages:
-  - ../mrchesscoach_shared

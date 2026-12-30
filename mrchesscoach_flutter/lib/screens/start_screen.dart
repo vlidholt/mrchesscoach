@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../account.dart';
 import '../audio/sfx.dart';
+import '../client.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../widgets/art.dart';
@@ -30,13 +31,20 @@ class _StartScreenState extends State<StartScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    client.offline.addListener(_connection);
     unawaited(_start());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    client.offline.removeListener(_connection);
     super.dispose();
+  }
+
+  /// Starts by itself as soon as the connection is back.
+  void _connection() {
+    if (_failed && !client.offline.value) unawaited(_start());
   }
 
   @override
@@ -134,13 +142,16 @@ class LoadingScreen extends StatelessWidget {
               ),
               const SizedBox(height: 28),
               SizedBox(
-                height: 90,
+                height: 112,
                 width: 260,
                 child: failed
                     ? Column(
                         children: [
                           Text(
-                            'I cannot reach the club right now.',
+                            client.offline.value
+                                ? 'You are offline, and I only play online. '
+                                      'Check your connection.'
+                                : 'I cannot open the club right now.',
                             textAlign: TextAlign.center,
                             style: Typo.body(14),
                           ),

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
+import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../audio/sfx.dart';
 import '../client.dart';
@@ -243,6 +243,23 @@ class GameController extends ChangeNotifier {
     } finally {
       _pending = null;
       notifyListeners();
+    }
+  }
+
+  /// Looks how the game stands on the server: the last move may have arrived
+  /// there before the connection broke.
+  Future<void> refresh() async {
+    if (_pending != null || isOver) return;
+    final moves = _game.moves.length;
+    try {
+      final game = await client.game.getGame(_game.id!);
+      if (_pending != null || _game.moves.length != moves) return;
+      if (game.moves.length == moves && game.status == _game.status) return;
+      _apply(game);
+      notifyListeners();
+      unawaited(_loadVerdicts());
+    } catch (_) {
+      // The next move will tell.
     }
   }
 

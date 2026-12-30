@@ -14,7 +14,8 @@ same studio made it, and it keeps a character of its own: classy, a bit blocky, 
 | Background | No painted scenery behind the game: the board takes most of the room. Generated art is fine for loading screens and the like |
 | Coach | A low-poly 3D character, modelled and rigged in Blender, rendered as smooth moves between moods. Recognisable: grey hair, glasses, navy suit, red bow tie. Has to look really good; if Blender does not get there, video from today's art |
 | Layout | Phones, tablets and desktop, portrait and landscape. Nothing scrolls except menus |
-| Offline | Built, but switched off in what we release until the licence of the chess engine and rules (GPL) is settled. With it, on a computer and in the browser, everything but playing others works without a network, as close to the real thing as possible: same strengths, verdicts, hints and puzzles. Only the coach's words are simpler. What was done is handed back when the network returns |
+| Offline | The game only works online (the engine and rules are under the GPL and stay on the server). Without a connection a card with the coach says so, tries again by itself, and goes away when we are back |
+| Saving | Guests are invited to sign in where they have something to lose: on the progress page, when they win, after the last rules lesson, and now and then after puzzles. Never in the way of playing |
 | Beginners | 15 short lessons on the rules. The first tap on Play asks once whether you have played before, so experienced players skip them |
 | Sign-in | None until someone plays another player. Signing in also saves the progress and brings along what a guest has done |
 | Puzzles | Checkmate in 1, 2, 3 and 4+ come first, each with numbered levels, up to 3 stars and one big Play button. Below: Daily puzzle, Tactics, Your mistakes. Always say who moves and what wins |

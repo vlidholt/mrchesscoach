@@ -3,7 +3,6 @@ import 'dart:math';
 import '../game/chess_model.dart';
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../game/game_controller.dart';

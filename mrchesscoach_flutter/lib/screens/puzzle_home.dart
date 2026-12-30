@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 
 import '../client.dart';
 import '../theme.dart';
@@ -15,6 +14,7 @@ import '../widgets/lettering.dart';
 import '../widgets/motion.dart';
 import '../widgets/stars.dart';
 import 'first_time.dart';
+import '../widgets/connection.dart';
 import 'puzzle_screen.dart';
 
 /// The puzzles: "Checkmate in 1, 2, 3, 4+" with their levels and one big Play
@@ -36,7 +36,7 @@ class PuzzleHomeTab extends StatefulWidget {
   State<PuzzleHomeTab> createState() => _PuzzleHomeTabState();
 }
 
-class _PuzzleHomeTabState extends State<PuzzleHomeTab> {
+class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
   /// Kept while the app runs, so that the page is there at once.
   static PuzzleHome? _last;
   static int? _chosen;
@@ -48,6 +48,11 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void backOnline() {
+    if (_failed) _load();
   }
 
   Future<void> _load() async {

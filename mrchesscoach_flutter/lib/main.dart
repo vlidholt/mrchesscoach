@@ -9,6 +9,7 @@ import 'play/invites.dart';
 import 'screens/lobby_screen.dart';
 import 'screens/start_screen.dart';
 import 'theme.dart';
+import 'widgets/connection.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,7 +46,7 @@ class ChessCoachApp extends StatelessWidget {
       scrollBehavior: const MaterialScrollBehavior().copyWith(
         dragDevices: PointerDeviceKind.values.toSet(),
       ),
-      home: const StartScreen(child: LobbyScreen()),
+      home: const StartScreen(child: ConnectionWatch(child: LobbyScreen())),
     );
   }
 }

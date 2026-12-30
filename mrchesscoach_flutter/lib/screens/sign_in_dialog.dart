@@ -7,6 +7,7 @@ import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
 
 import '../account.dart';
 import '../theme.dart';
+import '../client.dart';
 
 /// Makes sure that the player can meet others: signs in a guest, and asks for
 /// a name if there is none yet. Returns false if they changed their mind.
@@ -33,9 +34,9 @@ Future<bool> signIn(BuildContext context, String title) async {
   try {
     await Account.instance.prepareSignIn();
   } catch (_) {
-    if (context.mounted) {
+    if (context.mounted && !client.offline.value) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('I cannot reach the club right now.')),
+        const SnackBar(content: Text('That did not work. Try again.')),
       );
     }
     return false;

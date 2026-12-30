@@ -5,7 +5,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../audio/sfx.dart';
@@ -23,6 +22,7 @@ import '../widgets/sideways.dart';
 import '../widgets/game_panels.dart';
 import '../widgets/move_badge.dart';
 import 'game_screen.dart';
+import '../widgets/connection.dart';
 import 'puzzle_screen.dart';
 
 enum _Mode { learn, drill, done }
@@ -47,7 +47,7 @@ class OpeningScreen extends StatefulWidget {
   State<OpeningScreen> createState() => _OpeningScreenState();
 }
 
-class _OpeningScreenState extends State<OpeningScreen> {
+class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
   OpeningCourseInfo? _course;
   String? _error;
 
@@ -129,6 +129,15 @@ class _OpeningScreenState extends State<OpeningScreen> {
       _pulse(Palette.gold, 0.7, seconds: 1.4);
     } catch (_) {
       if (mounted) setState(() => _error = 'I couldn\'t open this course.');
+    }
+  }
+
+  @override
+  void backOnline() {
+    if (_error != null) {
+      _load();
+    } else if (_mode == _Mode.drill && _legal.isEmpty && !_waiting) {
+      _loadLegal(_drillRun);
     }
   }
 
@@ -694,7 +703,8 @@ class _OpeningScreenState extends State<OpeningScreen> {
   }
 
   void _snack(String message) {
-    if (!mounted) return;
+    // Without a connection there is a card that says so.
+    if (!mounted || client.offline.value) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));

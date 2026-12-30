@@ -15,6 +15,46 @@ import 'dart:async' as _ida;
 import 'dart:io' as _idi;
 import 'package:mrchesscoach_server/src/generated/account/models/account_info.dart'
     as _idbnggh6;
+import 'package:mrchesscoach_server/src/generated/chess/models/chess_game.dart'
+    as _ijbheviu;
+import 'package:mrchesscoach_server/src/generated/chess/models/chess_level.dart'
+    as _i2zq20a8;
+import 'package:mrchesscoach_server/src/generated/chess/models/coach_trophy.dart'
+    as _iy9vgwwh;
+import 'package:mrchesscoach_server/src/generated/chess/models/player_color.dart'
+    as _i5r84o7o;
+import 'package:mrchesscoach_server/src/generated/coach/models/coach_chat_turn.dart'
+    as _i8706h65;
+import 'package:mrchesscoach_server/src/generated/coach/models/coach_hint.dart'
+    as _i3bic59z;
+import 'package:mrchesscoach_server/src/generated/coach/models/game_review.dart'
+    as _ils1xp2v;
+import 'package:mrchesscoach_server/src/generated/coach/models/lesson_info.dart'
+    as _i74xdee0;
+import 'package:mrchesscoach_server/src/generated/coach/models/mistake_drill.dart'
+    as _iid9qlhw;
+import 'package:mrchesscoach_server/src/generated/coach/models/mistake_drill_result.dart'
+    as _inuxtun6;
+import 'package:mrchesscoach_server/src/generated/coach/models/move_analysis.dart'
+    as _in6d780u;
+import 'package:mrchesscoach_server/src/generated/coach/models/opening_course_info.dart'
+    as _izom1dif;
+import 'package:mrchesscoach_server/src/generated/coach/models/opening_summary.dart'
+    as _ia360mkf;
+import 'package:mrchesscoach_server/src/generated/coach/models/player_progress.dart'
+    as _ixlgbzl2;
+import 'package:mrchesscoach_server/src/generated/coach/models/puzzle_hint.dart'
+    as _izqsvg21;
+import 'package:mrchesscoach_server/src/generated/coach/models/puzzle_home.dart'
+    as _ii3u4tej;
+import 'package:mrchesscoach_server/src/generated/coach/models/puzzle_info.dart'
+    as _itmkk3i1;
+import 'package:mrchesscoach_server/src/generated/coach/models/puzzle_move_result.dart'
+    as _i44xjfpq;
+import 'package:mrchesscoach_server/src/generated/coach/models/puzzle_theme.dart'
+    as _i3qvqsky;
+import 'package:mrchesscoach_server/src/generated/coach/models/threat_insight.dart'
+    as _i5sv6rly;
 import 'package:mrchesscoach_server/src/generated/play/models/invite_info.dart'
     as _idlj77bz;
 import 'package:mrchesscoach_server/src/generated/play/models/match_event.dart'
@@ -27,7 +67,6 @@ import 'package:mrchesscoach_server/src/generated/play/models/play_home.dart'
     as _iz6fm5d9;
 import 'package:mrchesscoach_server/src/generated/play/models/tempo.dart'
     as _i4ql52o8;
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart' as _ipxd6h6s;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -184,8 +223,6 @@ class TestEndpoints {
   late final _ProgressEndpoint progress;
 
   late final _PlayEndpoint play;
-
-  late final _SyncEndpoint sync;
 }
 
 class _InternalTestEndpoints extends TestEndpoints
@@ -228,10 +265,6 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     play = _PlayEndpoint(
-      endpoints,
-      serializationManager,
-    );
-    sync = _SyncEndpoint(
       endpoints,
       serializationManager,
     );
@@ -901,7 +934,7 @@ class _GameEndpoint {
 
   final _is.SerializationManager _serializationManager;
 
-  _ida.Future<List<_ipxd6h6s.ChessLevel>> levels(
+  _ida.Future<List<_i2zq20a8.ChessLevel>> levels(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -923,7 +956,7 @@ class _GameEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_ipxd6h6s.ChessLevel>>);
+                as _ida.Future<List<_i2zq20a8.ChessLevel>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -931,10 +964,10 @@ class _GameEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.ChessGame> startGame(
+  _ida.Future<_ijbheviu.ChessGame> startGame(
     _ist.TestSessionBuilder sessionBuilder,
     int level,
-    _ipxd6h6s.PlayerColor? color,
+    _i5r84o7o.PlayerColor? color,
     bool coachEnabled,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -960,7 +993,7 @@ class _GameEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.ChessGame>);
+                as _ida.Future<_ijbheviu.ChessGame>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -968,7 +1001,7 @@ class _GameEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.ChessGame?> activeGame(
+  _ida.Future<_ijbheviu.ChessGame?> activeGame(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -990,7 +1023,7 @@ class _GameEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.ChessGame?>);
+                as _ida.Future<_ijbheviu.ChessGame?>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -998,7 +1031,7 @@ class _GameEndpoint {
     });
   }
 
-  _ida.Future<List<_ipxd6h6s.ChessGame>> finishedGames(
+  _ida.Future<List<_ijbheviu.ChessGame>> finishedGames(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1020,7 +1053,7 @@ class _GameEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_ipxd6h6s.ChessGame>>);
+                as _ida.Future<List<_ijbheviu.ChessGame>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1028,7 +1061,7 @@ class _GameEndpoint {
     });
   }
 
-  _ida.Future<List<_ipxd6h6s.CoachTrophy>> trophies(
+  _ida.Future<List<_iy9vgwwh.CoachTrophy>> trophies(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1050,7 +1083,7 @@ class _GameEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_ipxd6h6s.CoachTrophy>>);
+                as _ida.Future<List<_iy9vgwwh.CoachTrophy>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1089,7 +1122,7 @@ class _GameEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.ChessGame> getGame(
+  _ida.Future<_ijbheviu.ChessGame> getGame(
     _ist.TestSessionBuilder sessionBuilder,
     int gameId,
   ) async {
@@ -1112,7 +1145,7 @@ class _GameEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.ChessGame>);
+                as _ida.Future<_ijbheviu.ChessGame>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1120,7 +1153,7 @@ class _GameEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.ChessGame> move(
+  _ida.Future<_ijbheviu.ChessGame> move(
     _ist.TestSessionBuilder sessionBuilder,
     int gameId,
     String uci,
@@ -1147,7 +1180,7 @@ class _GameEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.ChessGame>);
+                as _ida.Future<_ijbheviu.ChessGame>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1155,7 +1188,7 @@ class _GameEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.ChessGame> retry(
+  _ida.Future<_ijbheviu.ChessGame> retry(
     _ist.TestSessionBuilder sessionBuilder,
     int gameId,
   ) async {
@@ -1178,7 +1211,7 @@ class _GameEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.ChessGame>);
+                as _ida.Future<_ijbheviu.ChessGame>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1186,7 +1219,7 @@ class _GameEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.ChessGame> playOn(
+  _ida.Future<_ijbheviu.ChessGame> playOn(
     _ist.TestSessionBuilder sessionBuilder,
     int gameId,
   ) async {
@@ -1209,7 +1242,7 @@ class _GameEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.ChessGame>);
+                as _ida.Future<_ijbheviu.ChessGame>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1217,7 +1250,7 @@ class _GameEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.ChessGame> undo(
+  _ida.Future<_ijbheviu.ChessGame> undo(
     _ist.TestSessionBuilder sessionBuilder,
     int gameId,
   ) async {
@@ -1240,7 +1273,7 @@ class _GameEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.ChessGame>);
+                as _ida.Future<_ijbheviu.ChessGame>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1248,7 +1281,7 @@ class _GameEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.ChessGame> resign(
+  _ida.Future<_ijbheviu.ChessGame> resign(
     _ist.TestSessionBuilder sessionBuilder,
     int gameId,
   ) async {
@@ -1271,7 +1304,7 @@ class _GameEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.ChessGame>);
+                as _ida.Future<_ijbheviu.ChessGame>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1290,7 +1323,7 @@ class _CoachEndpoint {
 
   final _is.SerializationManager _serializationManager;
 
-  _ida.Future<_ipxd6h6s.MoveAnalysis> explainMove(
+  _ida.Future<_in6d780u.MoveAnalysis> explainMove(
     _ist.TestSessionBuilder sessionBuilder,
     int gameId,
     int ply,
@@ -1317,7 +1350,7 @@ class _CoachEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.MoveAnalysis>);
+                as _ida.Future<_in6d780u.MoveAnalysis>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1325,7 +1358,7 @@ class _CoachEndpoint {
     });
   }
 
-  _ida.Future<List<_ipxd6h6s.MoveAnalysis>> moveVerdicts(
+  _ida.Future<List<_in6d780u.MoveAnalysis>> moveVerdicts(
     _ist.TestSessionBuilder sessionBuilder,
     int gameId,
   ) async {
@@ -1348,7 +1381,7 @@ class _CoachEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_ipxd6h6s.MoveAnalysis>>);
+                as _ida.Future<List<_in6d780u.MoveAnalysis>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1356,7 +1389,7 @@ class _CoachEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.CoachHint> hint(
+  _ida.Future<_i3bic59z.CoachHint> hint(
     _ist.TestSessionBuilder sessionBuilder,
     int gameId,
     int level,
@@ -1383,7 +1416,7 @@ class _CoachEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.CoachHint>);
+                as _ida.Future<_i3bic59z.CoachHint>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1391,7 +1424,7 @@ class _CoachEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.ThreatInsight> threat(
+  _ida.Future<_i5sv6rly.ThreatInsight> threat(
     _ist.TestSessionBuilder sessionBuilder,
     int gameId,
   ) async {
@@ -1414,7 +1447,7 @@ class _CoachEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.ThreatInsight>);
+                as _ida.Future<_i5sv6rly.ThreatInsight>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1427,8 +1460,8 @@ class _CoachEndpoint {
     String fen,
     List<String> recentSan,
     String question,
-    List<_ipxd6h6s.CoachChatTurn> history,
-    _ipxd6h6s.PlayerColor? studentColor,
+    List<_i8706h65.CoachChatTurn> history,
+    _i5r84o7o.PlayerColor? studentColor,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -1463,7 +1496,7 @@ class _CoachEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.GameReview> review(
+  _ida.Future<_ils1xp2v.GameReview> review(
     _ist.TestSessionBuilder sessionBuilder,
     int gameId,
   ) async {
@@ -1486,7 +1519,7 @@ class _CoachEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.GameReview>);
+                as _ida.Future<_ils1xp2v.GameReview>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1505,7 +1538,7 @@ class _LearnEndpoint {
 
   final _is.SerializationManager _serializationManager;
 
-  _ida.Future<List<_ipxd6h6s.OpeningSummary>> openings(
+  _ida.Future<List<_ia360mkf.OpeningSummary>> openings(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1527,7 +1560,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_ipxd6h6s.OpeningSummary>>);
+                as _ida.Future<List<_ia360mkf.OpeningSummary>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1535,7 +1568,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.OpeningCourseInfo> opening(
+  _ida.Future<_izom1dif.OpeningCourseInfo> opening(
     _ist.TestSessionBuilder sessionBuilder,
     String id,
   ) async {
@@ -1558,7 +1591,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.OpeningCourseInfo>);
+                as _ida.Future<_izom1dif.OpeningCourseInfo>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1689,7 +1722,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.ChessGame> startOpeningGame(
+  _ida.Future<_ijbheviu.ChessGame> startOpeningGame(
     _ist.TestSessionBuilder sessionBuilder,
     String id,
     int level,
@@ -1716,7 +1749,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.ChessGame>);
+                as _ida.Future<_ijbheviu.ChessGame>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1724,7 +1757,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<List<_ipxd6h6s.LessonInfo>> lessons(
+  _ida.Future<List<_i74xdee0.LessonInfo>> lessons(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1746,7 +1779,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_ipxd6h6s.LessonInfo>>);
+                as _ida.Future<List<_i74xdee0.LessonInfo>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1754,7 +1787,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.ChessGame> startLesson(
+  _ida.Future<_ijbheviu.ChessGame> startLesson(
     _ist.TestSessionBuilder sessionBuilder,
     String id,
   ) async {
@@ -1777,7 +1810,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.ChessGame>);
+                as _ida.Future<_ijbheviu.ChessGame>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1785,7 +1818,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<List<_ipxd6h6s.PuzzleTheme>> puzzleSets(
+  _ida.Future<List<_i3qvqsky.PuzzleTheme>> puzzleSets(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1807,7 +1840,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_ipxd6h6s.PuzzleTheme>>);
+                as _ida.Future<List<_i3qvqsky.PuzzleTheme>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1815,7 +1848,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.PuzzleInfo> nextPuzzle(
+  _ida.Future<_itmkk3i1.PuzzleInfo> nextPuzzle(
     _ist.TestSessionBuilder sessionBuilder,
     String setKey,
   ) async {
@@ -1838,7 +1871,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.PuzzleInfo>);
+                as _ida.Future<_itmkk3i1.PuzzleInfo>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1846,7 +1879,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.PuzzleHome> puzzleHome(
+  _ida.Future<_ii3u4tej.PuzzleHome> puzzleHome(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1868,7 +1901,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.PuzzleHome>);
+                as _ida.Future<_ii3u4tej.PuzzleHome>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1876,7 +1909,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.PuzzleInfo> mateLevel(
+  _ida.Future<_itmkk3i1.PuzzleInfo> mateLevel(
     _ist.TestSessionBuilder sessionBuilder,
     int mateIn,
     int level,
@@ -1903,7 +1936,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.PuzzleInfo>);
+                as _ida.Future<_itmkk3i1.PuzzleInfo>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1911,7 +1944,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.PuzzleInfo> dailyPuzzle(
+  _ida.Future<_itmkk3i1.PuzzleInfo> dailyPuzzle(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1933,7 +1966,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.PuzzleInfo>);
+                as _ida.Future<_itmkk3i1.PuzzleInfo>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1941,7 +1974,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.PuzzleHint> puzzleHint(
+  _ida.Future<_izqsvg21.PuzzleHint> puzzleHint(
     _ist.TestSessionBuilder sessionBuilder,
     String puzzleId,
     bool wholeMove,
@@ -1968,7 +2001,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.PuzzleHint>);
+                as _ida.Future<_izqsvg21.PuzzleHint>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1976,7 +2009,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.PuzzleMoveResult> puzzleMove(
+  _ida.Future<_i44xjfpq.PuzzleMoveResult> puzzleMove(
     _ist.TestSessionBuilder sessionBuilder,
     String puzzleId,
     String uci,
@@ -2003,7 +2036,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.PuzzleMoveResult>);
+                as _ida.Future<_i44xjfpq.PuzzleMoveResult>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2042,7 +2075,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.MistakeDrill?> nextMistake(
+  _ida.Future<_iid9qlhw.MistakeDrill?> nextMistake(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -2064,7 +2097,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.MistakeDrill?>);
+                as _ida.Future<_iid9qlhw.MistakeDrill?>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2072,7 +2105,7 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_ipxd6h6s.MistakeDrillResult> mistakeMove(
+  _ida.Future<_inuxtun6.MistakeDrillResult> mistakeMove(
     _ist.TestSessionBuilder sessionBuilder,
     int analysisId,
     String uci,
@@ -2099,7 +2132,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.MistakeDrillResult>);
+                as _ida.Future<_inuxtun6.MistakeDrillResult>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2118,7 +2151,7 @@ class _ProgressEndpoint {
 
   final _is.SerializationManager _serializationManager;
 
-  _ida.Future<_ipxd6h6s.PlayerProgress> progress(
+  _ida.Future<_ixlgbzl2.PlayerProgress> progress(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -2140,7 +2173,7 @@ class _ProgressEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ipxd6h6s.PlayerProgress>);
+                as _ida.Future<_ixlgbzl2.PlayerProgress>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2194,7 +2227,7 @@ class _PlayEndpoint {
     _ist.TestSessionBuilder sessionBuilder,
     _i4ql52o8.Tempo tempo,
     bool rated,
-    _ipxd6h6s.PlayerColor? color,
+    _i5r84o7o.PlayerColor? color,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -2677,78 +2710,5 @@ class _PlayEndpoint {
       _localTestStreamManager.outputStreamController,
     );
     return _localTestStreamManager.outputStreamController.stream;
-  }
-}
-
-class _SyncEndpoint {
-  _SyncEndpoint(
-    this._endpointDispatch,
-    this._serializationManager,
-  );
-
-  final _is.EndpointDispatch _endpointDispatch;
-
-  final _is.SerializationManager _serializationManager;
-
-  _ida.Future<_ipxd6h6s.PlayerData> download(
-    _ist.TestSessionBuilder sessionBuilder,
-    bool games,
-  ) async {
-    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
-      var _localUniqueSession =
-          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
-            endpoint: 'sync',
-            method: 'download',
-          );
-      try {
-        var _localCallContext = await _endpointDispatch.getMethodCallContext(
-          createSessionCallback: (_) => _localUniqueSession,
-          endpointPath: 'sync',
-          methodName: 'download',
-          parameters: _ist.testObjectToJson({'games': games}),
-          serializationManager: _serializationManager,
-        );
-        var _localReturnValue =
-            await (_localCallContext.method.call(
-                  _localUniqueSession,
-                  _localCallContext.arguments,
-                )
-                as _ida.Future<_ipxd6h6s.PlayerData>);
-        return _localReturnValue;
-      } finally {
-        await _localUniqueSession.close();
-      }
-    });
-  }
-
-  _ida.Future<_ipxd6h6s.PlayerData> upload(
-    _ist.TestSessionBuilder sessionBuilder,
-    _ipxd6h6s.PlayerData changes,
-  ) async {
-    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
-      var _localUniqueSession =
-          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
-            endpoint: 'sync',
-            method: 'upload',
-          );
-      try {
-        var _localCallContext = await _endpointDispatch.getMethodCallContext(
-          createSessionCallback: (_) => _localUniqueSession,
-          endpointPath: 'sync',
-          methodName: 'upload',
-          parameters: _ist.testObjectToJson({'changes': changes}),
-          serializationManager: _serializationManager,
-        );
-        var _localReturnValue =
-            await (_localCallContext.method.call(
-                  _localUniqueSession,
-                  _localCallContext.arguments,
-                )
-                as _ida.Future<_ipxd6h6s.PlayerData>);
-        return _localReturnValue;
-      } finally {
-        await _localUniqueSession.close();
-      }
-    });
   }
 }

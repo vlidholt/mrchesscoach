@@ -1,4 +1,4 @@
-import 'package:mrchesscoach_shared/coach.dart';
+import 'package:mrchesscoach_server/coach.dart';
 import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';

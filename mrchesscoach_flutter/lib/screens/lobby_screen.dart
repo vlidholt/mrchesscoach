@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 
 import '../account.dart';
 import '../board/piece_film.dart';
@@ -30,6 +29,7 @@ import 'puzzle_home.dart';
 import 'puzzle_screen.dart';
 import 'review_screen.dart';
 import 'settings_dialog.dart';
+import '../widgets/connection.dart';
 
 /// The menu: continue a game or start one, learn, and see your progress.
 class LobbyScreen extends StatefulWidget {
@@ -63,7 +63,7 @@ enum HomePage {
   final IconData icon, open;
 }
 
-class _LobbyScreenState extends State<LobbyScreen> {
+class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
   List<ChessLevel> _levels = [];
   ChessGame? _active;
   List<ChessGame> _history = [];
@@ -87,9 +87,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     _load();
     if (!Account.instance.isGuest) _watchMatches();
     Account.instance.addListener(_accountChanged);
-    client.offline.addListener(_placeChanged);
-    _lifecycle = AppLifecycleListener(onResume: _reconnect);
-    _placeChanged();
+    client.offline.addListener(_connection);
     Invites.instance.addListener(_takeInvite);
     WidgetsBinding.instance.addPostFrameCallback((_) => _takeInvite());
   }
@@ -107,49 +105,23 @@ class _LobbyScreenState extends State<LobbyScreen> {
     _load();
   }
 
-  AppLifecycleListener? _lifecycle;
-  Timer? _knock;
-
-  /// While the device plays alone, it tries every now and then to reach the
-  /// server.
-  void _placeChanged() {
-    _knock?.cancel();
-    if (client.offline.value) {
-      _knock = Timer.periodic(
-        const Duration(seconds: 20),
-        (_) => _reconnect(),
-      );
-    }
+  void _connection() {
     if (mounted) setState(() {});
   }
 
-  /// Nothing may be open: a game that runs here stays here until it is left.
-  bool get _free => mounted && (ModalRoute.of(context)?.isCurrent ?? false);
-
-  Future<bool> _reconnect() async {
-    if (!client.offline.value) return true;
-    if (!_free) return false;
-    final player = Account.instance.player;
-    final done = await Account.instance.reconnect(free: () => _free);
-    if (done && mounted) {
-      if (player == Account.instance.player) unawaited(_load(pickLevel: false));
-      if (!Account.instance.isGuest) _watchMatches();
-    }
-    return done;
-  }
-
-  /// Playing others needs the server.
-  Future<bool> _online() async {
-    if (await _reconnect()) return true;
-    _snack('You are offline, so nobody can join. I am still here, though!');
-    return false;
+  @override
+  void backOnline() {
+    _takeInvite();
+    _load(pickLevel: false);
+    if (!Account.instance.isGuest) _watchMatches();
   }
 
   /// Someone followed an invitation to this game.
   Future<void> _takeInvite() async {
-    if (!mounted) return;
+    // Without a connection it waits for one.
+    if (!mounted || client.offline.value) return;
     final code = Invites.instance.take();
-    if (code == null || !await _online() || !mounted) return;
+    if (code == null) return;
     await takeInvite(context, code);
     _afterMeeting();
   }
@@ -158,9 +130,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   void dispose() {
     _watch?.cancel();
     _again?.cancel();
-    _knock?.cancel();
-    _lifecycle?.dispose();
-    client.offline.removeListener(_placeChanged);
+    client.offline.removeListener(_connection);
     Account.instance.removeListener(_accountChanged);
     Invites.instance.removeListener(_takeInvite);
     super.dispose();
@@ -184,7 +154,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
     _again?.cancel();
     _again = Timer(const Duration(seconds: 8), () {
       if (!mounted || Account.instance.isGuest) return;
-      client.offline.value ? _rewatch() : _watchMatches();
+      // Without a connection this goes on when it is back.
+      if (!client.offline.value) _watchMatches();
     });
   }
 
@@ -228,7 +199,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'I can\'t reach the club right now.';
+        if (_levels.isEmpty) {
+          _error = client.offline.value
+              ? 'You are offline, and I only play online.'
+              : 'I cannot open the club right now.';
+        }
       });
     }
   }
@@ -370,7 +345,6 @@ class _LobbyScreenState extends State<LobbyScreen> {
           : FxPageRoute<void>(origin: origin, builder: screen),
     );
     if (!mounted) return;
-    unawaited(_reconnect());
     await _load(pickLevel: false);
   }
 
@@ -414,7 +388,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
   }
 
   void _snack(String message) {
-    if (!mounted) return;
+    // Without a connection there is a card that says so.
+    if (!mounted || client.offline.value) return;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
@@ -430,12 +405,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
   }
 
   Future<void> _friend() async {
-    if (!await _online() || !mounted) return;
     if (await playFriend(context)) _afterMeeting();
   }
 
   Future<void> _quickMatch() async {
-    if (!await _online() || !mounted) return;
+    if (!mounted) return;
     final result = await quickMatch(context);
     if (result == QuickMatchEnd.coach && mounted) return _newGame();
     if (result == QuickMatchEnd.friend && mounted) return _friend();
@@ -466,7 +440,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
         active: _active,
         activeLevel: _active == null ? null : _levelOf(_active!),
         starting: _starting,
-        matches: client.offline.value ? const [] : _matches,
+        matches: _matches,
         onContinue: (origin) => _open(_active!, origin: origin),
         onNewGame: _newGame,
         onFriend: _friend,
@@ -554,15 +528,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
         label: 'Offline',
         icon: FluentIcons.cloud_off_24_filled,
         size: 40,
-        onPressed: () async {
-          final back = await _reconnect();
-          _snack(
-            back
-                ? 'We are online again, and everything is saved.'
-                : 'We are offline. I keep everything and save it once we are '
-                      'back.',
-          );
-        },
+        onPressed: () => client.onMissed?.call(),
       );
       return Flex(
         direction: axis,

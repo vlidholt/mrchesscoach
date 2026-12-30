@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
+import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
+import '../coach_client.dart';
 import '../theme.dart';
 import 'fx.dart';
 import 'surface.dart';
@@ -148,5 +149,6 @@ ThemeData paperTheme(BuildContext context) {
 /// What to tell the player about [error].
 String messageOf(Object error) => switch (error) {
   ChessGameException(:final message) => message,
-  _ => 'I cannot reach the club right now.',
+  _ when isOffline(error) => 'You are offline. Check your connection.',
+  _ => 'That did not work. Try again.',
 };

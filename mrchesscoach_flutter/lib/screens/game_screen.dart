@@ -5,7 +5,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../audio/sfx.dart';
@@ -24,6 +23,8 @@ import '../widgets/move_badge.dart';
 import '../widgets/opposite.dart';
 import '../widgets/result_card.dart';
 import 'review_screen.dart';
+import '../widgets/connection.dart';
+import '../widgets/save_progress.dart';
 
 /// What a game practises, if it is part of a lesson or opening course.
 class GameLesson {
@@ -66,7 +67,7 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen> with BackOnline {
   late GameController _controller;
   late Side _orientation;
   bool _overlayDismissed = false;
@@ -90,6 +91,9 @@ class _GameScreenState extends State<GameScreen> {
     Sfx.instance.sitDown();
     _controller = _createController(widget.game);
   }
+
+  @override
+  void backOnline() => _controller.refresh();
 
   GameController _createController(ChessGame game) {
     final controller =
@@ -242,7 +246,8 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _showMessage(String message) {
-    if (!mounted) return;
+    // Without a connection there is a card that says so.
+    if (!mounted || client.offline.value) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -1157,6 +1162,13 @@ class _GameOver extends StatelessWidget {
       medalLabel: trophy ? 'The ${level!.name} trophy is yours' : null,
       onClose: onLook,
       children: [
+        if (won)
+          SaveInvitation(
+            text: trophy
+                ? 'Sign in, and this trophy is yours for good.'
+                : 'Sign in, and I will remember this win.',
+            padding: const EdgeInsets.only(bottom: 14),
+          ),
         GameButton.play(
           label: 'Review with me',
           width: 270,

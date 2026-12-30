@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart' hide Matrix4;
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart' show MoveClass;
+import 'package:mrchesscoach_client/mrchesscoach_client.dart' show MoveClass;
 
 import '../audio/sfx.dart';
 import '../board/geometry.dart';
@@ -171,6 +171,16 @@ class _ChessBoardViewState extends State<ChessBoardView> {
         'ms': '200',
       });
     });
+    // Where the pieces stand on it, such as `Ke1`, and whose turn it is.
+    DevRemote.on(
+      'board',
+      (_) async => [
+        widget.position.turn.name,
+        for (final MapEntry(key: square, value: piece)
+            in widget.position.pieces.entries)
+          '${piece.color.name} ${piece.role.name} ${square.name}',
+      ],
+    );
     _sprites = [
       for (final MapEntry(key: square, value: piece)
           in widget.position.pieces.entries)

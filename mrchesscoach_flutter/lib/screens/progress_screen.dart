@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
-import 'package:mrchesscoach_shared/mrchesscoach_shared.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../account.dart';
@@ -10,6 +9,8 @@ import '../client.dart';
 import '../theme.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/move_badge.dart';
+import '../widgets/connection.dart';
+import '../widgets/save_progress.dart';
 import 'progress_top.dart';
 
 /// The body of the "Progress" tab in the lobby (no Scaffold of its own; it is
@@ -50,7 +51,7 @@ class ProgressView extends StatefulWidget {
 const _accuracyGood = 70.0;
 const _accuracyGreat = 85.0;
 
-class _ProgressViewState extends State<ProgressView> {
+class _ProgressViewState extends State<ProgressView> with BackOnline {
   PlayerProgress? _progress;
   List<TempoRating>? _ratings;
   bool _loading = true;
@@ -61,6 +62,11 @@ class _ProgressViewState extends State<ProgressView> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void backOnline() {
+    if (_error != null) _load();
   }
 
   Future<void> _load() async {
@@ -93,10 +99,10 @@ class _ProgressViewState extends State<ProgressView> {
         _refreshing = false;
         if (!hadData) _error = 'Could not load your progress.';
       });
-      if (hadData) {
+      if (hadData && !client.offline.value) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Could not refresh. Check your connection.'),
+            content: Text('Could not refresh. Try again.'),
           ),
         );
       }
@@ -157,6 +163,15 @@ class _ProgressViewState extends State<ProgressView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (p.gamesPlayed + p.puzzlesSolved + p.lessonsCompleted > 0 ||
+            p.openingsCompleted > 0 ||
+            widget.dailyStreak > 0)
+          const SaveInvitation(
+            text:
+                'Your progress is tied to this device. Sign in to keep it '
+                'safe.',
+            padding: EdgeInsets.only(bottom: 20),
+          ),
         _Entrance(
           index: 0,
           child: TrophyShelf(levels: widget.levels, won: widget.trophies),
