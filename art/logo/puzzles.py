@@ -1,10 +1,9 @@
 """The logo of the puzzles: Viktor's drawing as it is, and under it PUZZLES, laid
-from pieces of a jigsaw, in a colour of its own. The last piece is on its way in.
+from pieces of a jigsaw, in a colour of its own.
 
     python3 art/logo/puzzles.py
 
-Writes ui/puzzles_tag.webp (six pieces), ui/puzzles_last.webp (the last one,
-which the app drops into its place). Eczar is under the Open Font License."""
+Writes ui/puzzles_tag.webp. Eczar is under the Open Font License."""
 import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -49,7 +48,7 @@ def letter(i, y):
     im = Image.new("L", (W * K, H * K), 0)
     d = ImageDraw.Draw(im)
     b = d.textbbox((0, 0), LETTERS[i], font=font)
-    cx = (PAD + (i + .5) * CELL + (6 if i else -4) + (6 if i == len(LETTERS) - 1 else 0)) * K
+    cx = (PAD + (i + .5) * CELL + (6 if i else -4)) * K
     d.text((cx - (b[0] + b[2]) / 2, (y + HEIGHT / 2) * K - (b[1] + b[3]) / 2), LETTERS[i], font=font, fill=255)
     return np.asarray(im, np.float32) / 255
 
@@ -66,7 +65,7 @@ def down(m, by):
     return out
 
 
-def draw(which):
+def draw():
     pic = np.zeros((H * K, W * K, 4), np.float32)
 
     def put(colour, a):
@@ -74,7 +73,7 @@ def draw(which):
         pic[..., :3] = c * a[..., None] + pic[..., :3] * (1 - a[..., None])
         pic[..., 3] = a + pic[..., 3] * (1 - a)
 
-    made = [(i, *piece(i)) for i in which]
+    made = [(i, *piece(i)) for i in range(len(LETTERS))]
     whole = np.max([m for _, m, _ in made], 0)
     put(INK, grow(down(whole, DEEP), EDGE))
     yy = np.arange(H * K, dtype=np.float32)[:, None]
@@ -94,15 +93,12 @@ def draw(which):
     return Image.fromarray((np.clip(np.concatenate([out[..., :3] / np.maximum(a, 1e-4)[..., None], a[..., None]], -1), 0, 1) * 255 + .5).astype(np.uint8))
 
 
-n = len(LETTERS)
-for name, which in (("puzzles_tag", range(n - 1)), ("puzzles_last", [n - 1])):
-    im = draw(list(which))
-    im.save(os.path.join(UI, name + ".webp"), quality=93, method=6, alpha_quality=100)
-    print(name, im.size)
+tag = draw()
+tag.save(os.path.join(UI, "puzzles_tag.webp"), quality=93, method=6, alpha_quality=100)
+print("puzzles_tag", tag.size)
 logo = Image.open(os.path.join(UI, "logo.webp")).convert("RGBA")
 s = Image.new("RGBA", (1500, 1500), "#1E1B16")
 s.alpha_composite(logo, ((1500 - logo.width) // 2, 20))
-tag = Image.alpha_composite(Image.open(os.path.join(UI, "puzzles_tag.webp")).convert("RGBA"), Image.open(os.path.join(UI, "puzzles_last.webp")).convert("RGBA"))
 k = 1.0
 s.alpha_composite(tag.resize((round(tag.width * k), round(tag.height * k))), ((1500 - round(tag.width * k)) // 2, 20 + logo.height - 70))
 s = s.convert("RGB"); s.paste(s.resize((260, 260), Image.LANCZOS), (0, 1240)); s.save(os.path.join(HERE, "../previews/puzzles_logo.png"))

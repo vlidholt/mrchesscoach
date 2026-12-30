@@ -47,8 +47,8 @@ same studio made it, and it keeps a character of its own: classy, a bit blocky, 
 - Start screen: you sit opposite the coach at the table in his library (a painted picture in our colours, the
   same behind the puzzles page). The logo shines once in a while, not all the time. From there the camera flies to
   the board.
-- The puzzles page has its own logo (ours, with PUZZLES in teal jigsaw pieces below it, of which the last one
-  drops in) and its own film of the coach, thinking over a beaten king.
+- The puzzles page has its own logo (ours, with PUZZLES in teal jigsaw pieces below it, which do not move) and
+  its own film of the coach, thinking over a beaten king.
 - Screens change with a short fade, nothing flies past.
 - The interface always lies on top of the scene.
 - The coach is never on the screen twice, also not behind a dialog. The pointer of a bubble points at him.

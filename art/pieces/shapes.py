@@ -54,7 +54,7 @@ def horse(s, scale=1.0, z=0.0, edge=.055, dx=0.0, wide=1.0):
 
 def build(kind, mats, flat, bevel, angle=30):
     """The finished object of a piece; the bishop's mitre is cut on its own."""
-    o = (FLAT if flat else SOLID)[kind]().object(mats, kind, bevel=bevel, angle=angle)
+    o = (straight_king if kind == "straight_king" else (FLAT if flat else SOLID)[kind])().object(mats, kind, bevel=bevel, angle=angle)
     if kind in ("b", "bishop"):
         m = Solid()
         if flat:
@@ -124,15 +124,26 @@ def queen():
     return s
 
 
-def king():
+def king(lean=.58):
     s = foot(Solid(), .40)
-    s.lathe([(.31, .135), (.19, .36, True), (.145, .62, True), (.315, .87, True), (.315, .95), (.17, 1.03, True), (.10, 1.035)])
+    s.lathe([(.31, .135), (.19, .36, True), (.145, .62, True), (.315, .87, True), (.315, .95), (.17, 1.03, True), (.10, 1.035), (0, 1.035)])
     # The cross leans back a little, so that its face is seen from above.
     c = Solid()
     cross(c, 0, .45, .43, .16, slot=1)          # slot 1: solid.py makes it a little lighter
-    M = Matrix.Translation((0, .0, 1.01)) @ Matrix.Rotation(-.58, 4, "X")
+    if lean:
+        M = Matrix.Translation((0, .0, 1.01)) @ Matrix.Rotation(-lean, 4, "X")
+    else:
+        # A knob on the crown holds it.
+        s.lathe([(.15, 1.0), (.135, 1.075), (.10, 1.11), (0, 1.11)])
+        M = Matrix.Translation((0, 0, 1.04)) @ Matrix.Diagonal((1.12, 1.5, 1, 1))
     add(s, c, M)
     return s
+
+
+def straight_king():
+    """For kings that are seen from the side or lie down: a leaning cross would
+    look broken off."""
+    return king(0)
 
 
 SOLID = dict(pawn=pawn, knight=knight, bishop=bishop, rook=rook, queen=queen, king=king)

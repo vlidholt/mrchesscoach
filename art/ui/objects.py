@@ -182,21 +182,6 @@ def coach_ring():
     put(frame(octagon(.875, n=24), octagon(.84, n=24), -.03, .06, .0), "deep", bevel=.004, angle=8)
 
 
-def flame():
-    s = Solid()
-    o = [(0, -.80), (.42, -.66), (.66, -.28), (.62, .12), (.47, .42), (.36, .12), (.27, .42), (.16, .72), (.0, 1.08), (-.12, .72), (-.36, .38), (-.44, .52), (-.60, .14), (-.66, -.28), (-.42, -.66)]
-    s.sculpt([(*p, .05) for p in o], [(.0, .30, .27), (.36, -.24, .24), (-.36, -.24, .24), (0, -.38, .30), (.10, .62, .16), (-.47, .22, .12), (.48, .16, .12)], .05)
-    put(s, "red", bevel=.016)
-    s = Solid()
-    o = [(0, -.72), (.30, -.60), (.44, -.28), (.34, .06), (.17, .30), (.04, .62), (-.10, .30), (-.32, .06), (-.44, -.28), (-.30, -.60)]
-    s.sculpt([(*p, .05) for p in o], [(0, .06, .20), (.22, -.26, .18), (-.22, -.26, .18), (0, -.34, .22)], .05)
-    put(s, "amber", T((0, -.20, 0)), bevel=.014)
-    s = Solid()
-    o = [(0, -.64), (.18, -.52), (.23, -.30), (.12, -.06), (.0, .18), (-.12, -.06), (-.23, -.30), (-.18, -.52)]
-    s.sculpt([(*p, .04) for p in o], [(0, -.30, .13)], .04)
-    put(s, "light", T((0, -.34, 0)), bevel=.010)
-
-
 def trophy(n):
     G = "gold"
     if n == 1:
@@ -326,15 +311,14 @@ def progress():
     for x, h, m in ((-.66, .62, "walnut"), (0, 1.02, "navy"), (.66, 1.44, "green")):
         put(Solid().box((x, 0, -.90 + h / 2), (.50, .42, h)), m, bevel=.035)
     put(Solid().box((0, 0, -.97), (2.12, .60, .14)), "gold", bevel=.03)
-    put(star(.34, .14, cz=.92, edge=.04), "shine", T((.66, -.05, 0)), bevel=.012)
 
 
 # name: (function, centre z, span, pitch in degrees)
 ITEMS = {
     "star_on": (star_on, 0, 2.3, 0), "star_off": (star_off, 0, 2.3, 0), "check": (check, .1, 1.9, 0), "gear": (gear, 0, 2.3, 0),
-    "badge_lock": (badge_lock, 0, 2.3, 0), "coach_ring": (coach_ring, 0, 2.15, 0), "flame": (flame, .14, 2.2, 0),
+    "badge_lock": (badge_lock, 0, 2.3, 0), "coach_ring": (coach_ring, 0, 2.15, 0), 
     "daily": (daily, 0, 2.3, 8), "tactics": (tactics, 0, 2.5, 0), "mistakes": (mistakes, 0, 2.5, 6), "play_coach": (play_coach, 0, 2.5, 9),
-    "play_friend": (play_friend, .05, 2.7, 9), "quick_match": (quick_match, 0, 2.4, 0), "learn": (learn, 0, 2.6, 14), "progress": (progress, .05, 2.8, 10),
+    "play_friend": (play_friend, .05, 2.7, 9), "quick_match": (quick_match, 0, 2.4, 0), "learn": (learn, 0, 2.6, 14), "progress": (progress, -.25, 2.5, 10),
 }
 TALL = (1.30, 1.45, 1.50, 1.55, 1.75, 2.05, 2.35, 2.75)
 ITEMS.update({f"trophy_{i}": (lambda i=i: trophy(i), TALL[i - 1] / 2 - .12, TALL[i - 1], 9) for i in range(1, 9)})

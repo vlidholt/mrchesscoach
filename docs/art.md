@@ -78,7 +78,10 @@ what should be cute: `star_on/off`, `star_big_on/off`, `flame`, `check`, `glow_s
   the locked one, so no extra file.
 - `checkmate.webp`: the winning king and the beaten one at his feet (`art/ui/checkmate.py`), with a light rim, as
   it is shown small on dark ground.
-- `play_coach`, `play_friend`, `progress` icons, 256 px.
+- `flame.webp`: painted by `art/ui/flame.py`, smooth and glossy. The one picture without facets, as fire has none.
+- `play_coach`, `play_friend`, `progress` (three bars) icons, 256 px.
+- Kings that lie down or are seen from the side are `straight_king` in `art/pieces/shapes.py`: the cross of the
+  others leans back for the camera above them, and would look broken off.
 
 ## Logo (`images/ui/`)
 
@@ -86,6 +89,5 @@ what should be cute: `star_on/off`, `star_big_on/off`, `flame`, `check`, `glow_s
 `art/logo/logo.svg` by `art/logo/build.sh`. The drawing is used exactly as it is: its letters are Eczar and
 Molle adjusted by hand (narrowed, tightened, thickened), so the name must never be set again in the fonts.
 
-`puzzles_tag.webp` and `puzzles_last.webp`: PUZZLES in jigsaw pieces of teal enamel, for below the logo; the last
-piece is a picture of its own so that it can drop in. Set in Eczar (`art/logo/Eczar.ttf`, SIL Open Font License) by
-`art/logo/puzzles.py`.
+`puzzles_tag.webp`: PUZZLES in jigsaw pieces of teal enamel, for below the logo. Set in Eczar
+(`art/logo/Eczar.ttf`, SIL Open Font License) by `art/logo/puzzles.py`.

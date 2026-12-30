@@ -16,7 +16,7 @@ T, R = Matrix.Translation, Matrix.Rotation
 
 
 def king(mats, M, at):
-    o = build("king", mats[:2] * 2, False, .0085, 33)
+    o = build("straight_king", mats[:2] * 2, False, .0085, 33)
     bpy.context.view_layer.update()
     M = M @ o.matrix_world
     v = [M @ q.co for q in o.data.vertices]

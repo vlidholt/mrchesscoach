@@ -1,10 +1,8 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 
-import '../audio/sfx.dart';
 import '../theme.dart';
 import 'art.dart';
 import 'buttons.dart';
@@ -104,14 +102,12 @@ class PuzzleHero extends StatelessWidget {
 }
 
 /// The logo of the game with PUZZLES under it, laid from pieces of a jigsaw.
-/// The last piece drops into its place.
-class PuzzleLogo extends StatefulWidget {
+class PuzzleLogo extends StatelessWidget {
   const PuzzleLogo({super.key, required this.width});
 
   final double width;
 
-  // Both pictures of `art/logo/puzzles.py` have the same size and lie on top
-  // of each other, a little under the logo.
+  // The picture of `art/logo/puzzles.py`, a little under the logo.
   static const _tag = 1370 / 1448, _tagShape = 302 / 1370, _under = 70 / 1448;
 
   /// Height over width.
@@ -119,102 +115,27 @@ class PuzzleLogo extends StatefulWidget {
       (LogoReveal.ready ? LogoReveal.shape : 0.75) - _under + _tag * _tagShape;
 
   @override
-  State<PuzzleLogo> createState() => _PuzzleLogoState();
-}
-
-class _PuzzleLogoState extends State<PuzzleLogo>
-    with SingleTickerProviderStateMixin {
-  late final _drop = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 620),
-  );
-  Timer? _wait;
-
-  /// It drops the first time the page is opened, then it is in its place.
-  static bool _laid = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (_laid) {
-      _drop.value = 1;
-      return;
-    }
-    _wait = Timer(const Duration(milliseconds: 900), () {
-      _laid = true;
-      if (!mounted) return;
-      if (MediaQuery.disableAnimationsOf(context)) {
-        _drop.value = 1;
-        return;
-      }
-      _drop.forward().then((_) {
-        if (mounted) Sfx.instance.play('gem');
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _wait?.cancel();
-    _drop.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final w = widget.width;
-    final tag = w * PuzzleLogo._tag;
-    final top = w * (PuzzleLogo.shape - PuzzleLogo._tag * PuzzleLogo._tagShape);
-    return Semantics(
-      label: 'Mr. Chess Coach Puzzles',
-      image: true,
-      child: ExcludeSemantics(
-        child: SizedBox(
-          width: w,
-          height: w * PuzzleLogo.shape,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              GameLogo(width: w),
-              Positioned(
-                left: (w - tag) / 2,
-                top: top,
-                child: ArtImage('ui/puzzles_tag', width: tag),
-              ),
-              Positioned(
-                left: (w - tag) / 2,
-                top: top,
-                child: AnimatedBuilder(
-                  animation: _drop,
-                  builder: (context, child) {
-                    final t = Curves.easeInCubic.transform(_drop.value);
-                    final away = 1 - t;
-                    return Opacity(
-                      opacity: min(1, _drop.value * 5),
-                      child: Transform.translate(
-                        offset: Offset(tag * 0.05, -tag * 0.16) * away,
-                        child: Transform.rotate(
-                          // Around the last piece, not the whole word.
-                          alignment: const Alignment(0.86, 0),
-                          angle: 0.5 * away,
-                          child: Transform.scale(
-                            alignment: const Alignment(0.86, 0),
-                            scale: 1 + 0.5 * away,
-                            child: child,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                  child: ArtImage('ui/puzzles_last', width: tag),
-                ),
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) => Semantics(
+    label: 'Mr. Chess Coach Puzzles',
+    image: true,
+    child: ExcludeSemantics(
+      child: SizedBox(
+        width: width,
+        height: width * shape,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            GameLogo(width: width),
+            Positioned(
+              left: width * (1 - _tag) / 2,
+              top: width * (shape - _tag * _tagShape),
+              child: ArtImage('ui/puzzles_tag', width: width * _tag),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// The levels around the one that is next, on a line that moves along as they

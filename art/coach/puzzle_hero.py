@@ -117,19 +117,20 @@ def him(p):
 
 
 # What stands on the table: kind, side, where (x, z), size of a square, turn, lying.
-PIECES = (("queen", "w", (560, 1290), 400, 20, False), ("rook", "w", (-640, 1200), 400, -14, False), ("king", "b", (-60, 1330), 420, 0, True), ("pawn", "w", (250, 1560), 330, 0, False))
+PIECES = (("queen", "w", (560, 1290), 400, 20, False), ("rook", "w", (-640, 1200), 400, -14, False), ("straight_king", "b", (-120, 1330), 420, 0, True), ("pawn", "w", (345, 1590), 330, 0, False))
 
 
 def big_pieces():
     looks = {"w": pieces_kit.ivory() + pieces_kit.cut_shade("w"), "b": pieces_kit.ebony() + pieces_kit.cut_shade("b")}
     for kind, side, (x, z), size, turn, lying in PIECES:
         m = looks[side]
-        o = shapes.build(kind, m[:2] * 2 if kind == "king" else m, False, .0085, 33)
+        o = shapes.build(kind, m[:2] * 2 if kind == "straight_king" else m, False, .0085, 33)
         bpy.context.view_layer.update()
         k = Matrix.Scale(size * kit.S, 4)
         way = Matrix.Rotation(math.radians(turn), 4, "Z")
         if lying:
-            way = Matrix.Rotation(math.radians(-14), 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Rotation(math.radians(22), 4, "Z")
+            # On the rims of foot and head, the face of the cross towards us.
+            way = Matrix.Rotation(math.radians(-14), 4, "Z") @ Matrix.Rotation(math.radians(95.5), 4, "Y") @ Matrix.Rotation(math.radians(-12), 4, "Z")
         M = k @ way @ o.matrix_world
         low = min((M @ v.co).z for v in o.data.vertices)
         xs = [(M @ v.co).x for v in o.data.vertices]
