@@ -9,6 +9,7 @@ import 'src/account/account_service.dart';
 import 'src/cache_busting.dart';
 import 'src/generated/serverpod.dart';
 import 'src/web/cache_web_app.dart';
+import 'src/web/invitation_preview.dart';
 import 'src/web/routes/app_config_route.dart';
 import 'src/web/routes/app_links_route.dart';
 
@@ -70,6 +71,7 @@ void run(List<String> args) async {
   if (appDir.existsSync()) {
     // Serve the flutter web app under /.
     pod.webServer.addMiddleware(cacheWebApp, '/');
+    pod.webServer.addMiddleware(invitationPreview, '/');
     pod.webServer.addRoute(
       // Its headers isolate the page, which WebAssembly needs to draw and to
       // play sound on threads of their own.

@@ -91,3 +91,10 @@ Molle adjusted by hand (narrowed, tightened, thickened), so the name must never 
 
 `puzzles_tag.webp`: PUZZLES in jigsaw pieces of teal enamel, for below the logo. Set in Eczar
 (`art/logo/Eczar.ttf`, SIL Open Font License) by `art/logo/puzzles.py`.
+
+## For links (`mrchesscoach_flutter/web/`)
+
+`share.jpg` and `share_invite.jpg` (1200 x 630) are what chats and social media show with a link to the game and with
+an invitation: the coach at his board, the logo, one line. Made by `art/share/share.py` from the pictures above. The
+words beside them are in `web/index.html`, and those for invitations in `lib/src/web/invitation_preview.dart` of the
+server. They sell the coaching, the learning and playing friends, and never mention how many puzzles there are.
