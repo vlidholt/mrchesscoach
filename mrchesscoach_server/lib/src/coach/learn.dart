@@ -23,20 +23,14 @@ class _ActivePuzzle {
   _ActivePuzzle(
     this.puzzle,
     this.position, {
-    this.mateIn,
     this.level,
-    this.day,
     this.rates = true,
   });
 
   final Puzzle puzzle;
 
-  /// The level this is, on the ladder of checkmates in [mateIn].
-  final int? mateIn;
-  final int? level;
-
-  /// The day this is the daily puzzle of.
-  final String? day;
+  /// Which of the checkmate levels this is.
+  final MateLevelId? level;
 
   /// Whether the result changes the rating: not when a solved level is
   /// played again.
@@ -282,9 +276,9 @@ class CoachLessons {
     Puzzle puzzle, {
     required int playerRating,
     String? setName,
-    int? mateIn,
+    MateLevelId? id,
+    int? difficulty,
     int? level,
-    String? day,
     bool rates = true,
   }) {
     final start = positionFromFen(puzzle.fen);
@@ -292,9 +286,7 @@ class CoachLessons {
     _active[userId] = _ActivePuzzle(
       puzzle,
       afterSetup,
-      mateIn: mateIn,
-      level: level,
-      day: day,
+      level: id,
       rates: rates,
     );
     return PuzzleInfo(
@@ -308,194 +300,161 @@ class CoachLessons {
       playerRating: playerRating,
       setName: setName,
       mateIn: puzzle.themes.contains('mate') ? puzzle.solverMoves : null,
+      difficulty: difficulty,
       level: level,
-      daily: day != null,
     );
   }
 
-  /// What the puzzle menu shows.
+  /// The results on all checkmate levels, skipped ones with 0 stars.
+  static Future<Map<MateLevelId, MateLevelResult>> _results(
+    CoachContext context,
+    UuidValue userId,
+  ) async => {
+    for (final r in await MateLevelResult.db.find(
+      context,
+      where: (t) => t.userId.equals(userId),
+    ))
+      (mateIn: r.mateIn, level: r.level): r,
+  };
+
+  /// What the page of the puzzles shows.
   Future<PuzzleHome> puzzleHome(CoachContext context) async {
     final userId = _user(context);
     final stats = await StatsService.load(context, userId);
-    final results = await MateLevelResult.db.find(
-      context,
-      where: (t) => t.userId.equals(userId),
-      orderBy: (t) => t.level,
-    );
-    MateLevelResult? last;
-    for (final r in results) {
-      if (last == null || r.updatedAt.isAfter(last.updatedAt)) last = r;
-    }
-    final days = await DailyResult.db.find(
-      context,
-      where: (t) => t.userId.equals(userId),
-      orderBy: (t) => t.day.desc(),
-      limit: 400,
-    );
-    final now = DateTime.now().toUtc();
-    final today = StatsService.day(now);
-    final solvedDays = {for (final d in days) d.day};
-    var streak = 0;
-    // Today still counts as open: the streak lives until the day is over.
-    var day = solvedDays.contains(today)
-        ? now
-        : now.subtract(const Duration(days: 1));
-    while (solvedDays.contains(StatsService.day(day))) {
-      streak++;
-      day = day.subtract(const Duration(days: 1));
+    final results = await _results(context, userId);
+    var difficulty = 0;
+    DateTime? last;
+    final sagas = <PuzzleSaga>[];
+    for (final (i, saga) in PuzzleCatalog.instance.sagas.indexed) {
+      final stars = <int>[];
+      final skipped = <int>[];
+      var next = saga.length + 1, solved = 0, played = 0;
+      for (final (n, id) in saga.indexed) {
+        final result = results[id];
+        stars.add(result?.stars ?? 0);
+        if (result == null) {
+          next = min(next, n + 1);
+          continue;
+        }
+        played = n + 1;
+        if (result.stars == 0) {
+          skipped.add(n + 1);
+        } else {
+          solved++;
+        }
+        if (last == null || result.updatedAt.isAfter(last)) {
+          last = result.updatedAt;
+          difficulty = i;
+        }
+      }
+      sagas.add(
+        PuzzleSaga(
+          difficulty: i,
+          levels: saga.length,
+          nextLevel: next,
+          nextMateIn: next > saga.length
+              ? null
+              : _puzzleOf(saga[next - 1]).solverMoves,
+          stars: stars.sublist(0, played),
+          skipped: skipped,
+          solved: solved,
+          totalStars: stars.fold(0, (a, b) => a + b),
+        ),
+      );
     }
     return PuzzleHome(
-      ladders: [
-        for (final MapEntry(key: mateIn, value: levels)
-            in PuzzleCatalog.instance.mateLevels.entries)
-          _ladder(mateIn, levels.length, [
-            for (final r in results)
-              if (r.mateIn == mateIn) r,
-          ]),
-      ],
-      currentMateIn: last?.mateIn ?? 1,
-      dailyStars: days.where((d) => d.day == today).firstOrNull?.stars,
-      dailyStreak: streak,
-      puzzleRating: stats.puzzleRating,
-      mistakesToReview: await MoveAnalysis.db.count(
-        context,
-        where: (t) => _openMistakes(t, userId),
-      ),
+      sagas: sagas,
+      difficulty: difficulty,
+      dayStreak: StatsService.currentDayStreak(stats),
     );
   }
 
-  static MateLadder _ladder(
-    int mateIn,
-    int levels,
-    List<MateLevelResult> results,
-  ) {
-    // The results come by level. Every chapter is played on its own, so there
-    // may be gaps.
-    final stars = List.filled(results.lastOrNull?.level ?? 0, 0);
-    MateLevelResult? last;
-    for (final r in results) {
-      stars[r.level - 1] = r.stars;
-      if (last == null || r.updatedAt.isAfter(last.updatedAt)) last = r;
-    }
-    var next = last?.level ?? 1;
-    while (next <= stars.length && stars[next - 1] > 0) {
-      next++;
-    }
-    if (next > levels) {
-      // What was left out before.
-      final open = stars.indexOf(0);
-      if (open >= 0) next = open + 1;
-    }
-    return MateLadder(
-      mateIn: mateIn,
-      levels: levels,
-      chapterLevels: levels ~/ PuzzleCatalog.chapters,
-      nextLevel: next,
-      stars: stars,
-      totalStars: stars.fold(0, (a, b) => a + b),
-    );
-  }
+  static Puzzle _puzzleOf(MateLevelId id) =>
+      PuzzleCatalog.instance.mateLevels[id.mateIn]![id.level - 1];
 
-  /// A level on the ladder of checkmates in [mateIn]. Open are the first level
-  /// of every chapter, solved ones, and those that follow a solved one.
-  Future<PuzzleInfo> mateLevel(
+  /// The puzzle at [level] (from 1) of a difficulty, and its result so far.
+  /// Without a level it is the next one.
+  /// Open are the levels that were solved or skipped, and the one after them.
+  Future<(int, MateLevelId, MateLevelResult?)> _openLevel(
     CoachContext context,
-    int mateIn,
+    UuidValue userId,
+    int difficulty,
+    int? wanted,
+  ) async {
+    final saga = PuzzleCatalog.instance.sagas.elementAtOrNull(difficulty);
+    if (saga == null) {
+      throw ChessGameException(message: 'There is no such level.');
+    }
+    final results = await _results(context, userId);
+    final level =
+        wanted ?? saga.indexWhere((id) => !results.containsKey(id)) + 1;
+    if (wanted == null && level == 0) {
+      throw ChessGameException(
+        message: 'That was the last level here. Try the next difficulty!',
+      );
+    }
+    if (level < 1 || level > saga.length) {
+      throw ChessGameException(message: 'There is no such level.');
+    }
+    final result = results[saga[level - 1]];
+    if (result == null &&
+        saga.take(level - 1).any((id) => !results.containsKey(id))) {
+      throw ChessGameException(
+        message: 'Solve or skip the level before it first.',
+      );
+    }
+    return (level, saga[level - 1], result);
+  }
+
+  /// A level of the checkmate puzzles, see [PuzzleCatalog.sagas]. Without
+  /// [wanted] it is the next one.
+  Future<PuzzleInfo> puzzleLevel(
+    CoachContext context,
+    int difficulty,
+    int? wanted,
+  ) async {
+    final userId = _user(context);
+    final (level, id, result) = await _openLevel(
+      context,
+      userId,
+      difficulty,
+      wanted,
+    );
+    final stats = await StatsService.load(context, userId);
+    return _serve(
+      userId,
+      _puzzleOf(id),
+      playerRating: stats.puzzleRating,
+      id: id,
+      difficulty: difficulty,
+      level: level,
+      rates: result == null,
+    );
+  }
+
+  /// Leaves a level for later, which opens the next one.
+  Future<void> skipLevel(
+    CoachContext context,
+    int difficulty,
     int level,
   ) async {
     final userId = _user(context);
-    final levels = PuzzleCatalog.instance.mateLevels[mateIn];
-    if (levels == null || level < 1 || level > levels.length) {
-      throw ChessGameException(message: 'There is no such level.');
-    }
-    final near = {
-      for (final r in await MateLevelResult.db.find(
-        context,
-        where: (t) =>
-            t.userId.equals(userId) &
-            t.mateIn.equals(mateIn) &
-            t.level.between(level - 1, level),
-      ))
-        r.level,
-    };
-    final chapter = levels.length ~/ PuzzleCatalog.chapters;
-    if (near.isEmpty && (level - 1) % chapter != 0) {
-      throw ChessGameException(message: 'Solve the level before it first.');
-    }
-    final stats = await StatsService.load(context, userId);
-    return _serve(
-      userId,
-      levels[level - 1],
-      playerRating: stats.puzzleRating,
-      mateIn: mateIn,
-      level: level,
-      rates: !near.contains(level),
-    );
-  }
-
-  /// The puzzle of the day, the same for everyone.
-  Future<PuzzleInfo> dailyPuzzle(CoachContext context) async {
-    final userId = _user(context);
-    final day = StatsService.day(DateTime.now().toUtc());
-    final done = await DailyResult.db.count(
+    final (_, id, result) = await _openLevel(
       context,
-      where: (t) => t.userId.equals(userId) & t.day.equals(day),
-    );
-    final stats = await StatsService.load(context, userId);
-    return _serve(
       userId,
-      PuzzleCatalog.instance.daily(day),
-      playerRating: stats.puzzleRating,
-      day: day,
-      rates: done == 0,
+      difficulty,
+      level,
     );
-  }
-
-  /// Goes on with a puzzle that was begun elsewhere: [step] of its moves have
-  /// been played, with [slips] on the way. [rated] if it has counted already.
-  Future<void> resumePuzzle(
-    CoachContext context,
-    PuzzleInfo info, {
-    required int step,
-    required int slips,
-    required bool rated,
-  }) async {
-    final puzzle = PuzzleCatalog.instance.byId(info.id);
-    if (puzzle == null) return;
-    final player = _user(context);
-    final day = StatsService.day(DateTime.now().toUtc());
-    final solved = info.level != null
-        ? await MateLevelResult.db.count(
-            context,
-            where: (t) =>
-                t.userId.equals(player) &
-                t.mateIn.equals(PuzzleCatalog.instance.ladderOf(puzzle.id)) &
-                t.level.equals(info.level),
-          )
-        : info.daily
-        ? await DailyResult.db.count(
-            context,
-            where: (t) => t.userId.equals(player) & t.day.equals(day),
-          )
-        : 0;
-    _serve(
-      player,
-      puzzle,
-      playerRating: info.playerRating,
-      mateIn: info.level == null
-          ? null
-          : PuzzleCatalog.instance.ladderOf(puzzle.id),
-      level: info.level,
-      day: info.daily ? day : null,
-      rates: solved == 0,
+    if (result != null) return;
+    await MateLevelResult.db.insertRow(
+      context,
+      MateLevelResult(
+        userId: userId,
+        mateIn: id.mateIn,
+        level: id.level,
+        stars: 0,
+      ),
     );
-    final active = _active[player]!..slips = slips;
-    while (active.step < step) {
-      active.position = active.position.play(
-        Move.parse(puzzle.moves[active.step++])!,
-      );
-    }
-    active.rated = rated;
   }
 
   /// Helps with the current puzzle: first the piece to move, then the move.
@@ -516,16 +475,14 @@ class CoachLessons {
     );
   }
 
-  /// Stores the stars for a solved level or daily puzzle. The best result
-  /// stays.
+  /// Stores the stars for a solved level. The best result stays.
   static Future<int> _award(
     CoachContext context,
     UuidValue userId,
     _ActivePuzzle active,
   ) async {
     final stars = (3 - active.slips).clamp(1, 3);
-    if (active.level case final level?) {
-      final mateIn = active.mateIn!;
+    if (active.level case (:final mateIn, :final level)?) {
       final before = await MateLevelResult.db.findFirstRow(
         context,
         where: (t) =>
@@ -550,18 +507,6 @@ class CoachLessons {
             stars: max(before.stars, stars),
             updatedAt: DateTime.now(),
           ),
-        );
-      }
-    }
-    if (active.day case final day?) {
-      final before = await DailyResult.db.findFirstRow(
-        context,
-        where: (t) => t.userId.equals(userId) & t.day.equals(day),
-      );
-      if (before == null) {
-        await DailyResult.db.insertRow(
-          context,
-          DailyResult(userId: userId, day: day, stars: stars),
         );
       }
     }
@@ -630,6 +575,7 @@ class CoachLessons {
         );
       }
       final stars = await _award(context, userId, active);
+      await StatsService.touch(context, userId);
       active.position = after;
       return PuzzleMoveResult(
         correct: true,

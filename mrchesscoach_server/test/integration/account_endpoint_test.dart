@@ -41,13 +41,18 @@ void main() {
       member = as((await const AuthUsers().create(session)).id);
     });
 
+    Puzzle puzzleAt(int difficulty, int level) {
+      final id = PuzzleCatalog.instance.sagas[difficulty][level - 1];
+      return PuzzleCatalog.instance.mateLevels[id.mateIn]![id.level - 1];
+    }
+
     Future<PuzzleMoveResult> solve(
       TestSessionBuilder who,
-      int mateIn,
+      int difficulty,
       int level,
     ) async {
-      final info = await endpoints.learn.mateLevel(who, mateIn, level);
-      final puzzle = PuzzleCatalog.instance.mateLevels[mateIn]![level - 1];
+      final info = await endpoints.learn.puzzleLevel(who, difficulty, level);
+      final puzzle = puzzleAt(difficulty, level);
       late PuzzleMoveResult result;
       for (var i = 1; i < puzzle.moves.length; i += 2) {
         result = await endpoints.learn.puzzleMove(
@@ -69,47 +74,69 @@ void main() {
     });
 
     test('when solving levels then stars and the next level follow', () async {
-      final first = await solve(guest, 1, 1);
+      final first = await solve(guest, 0, 1);
       expect(first.solved, isTrue);
       expect(first.stars, 3);
-      final info = await endpoints.learn.mateLevel(guest, 1, 2);
-      expect(info.mateIn, 1);
+      final info = await endpoints.learn.puzzleLevel(guest, 0, 2);
+      expect(info.mateIn, puzzleAt(0, 2).solverMoves);
+      expect((info.difficulty, info.level), (0, 2));
       await endpoints.learn.puzzleHint(guest, info.id, false);
-      expect((await solve(guest, 1, 2)).stars, 3, reason: 'served again');
+      expect((await solve(guest, 0, 2)).stars, 3, reason: 'served again');
       await expectLater(
-        endpoints.learn.mateLevel(guest, 1, 5),
+        endpoints.learn.puzzleLevel(guest, 0, 4),
         throwsA(isA<ChessGameException>()),
       );
       final home = await endpoints.learn.puzzleHome(guest);
-      expect(home.ladders.first.nextLevel, 3);
-      expect(home.ladders.first.stars, [3, 3]);
-      expect(home.dailyStars, isNull);
+      expect(home.sagas.first.nextLevel, 3);
+      expect(home.sagas.first.nextMateIn, puzzleAt(0, 3).solverMoves);
+      final next = await endpoints.learn.puzzleLevel(guest, 0, null);
+      expect(next.level, 3);
+      expect(home.sagas.first.stars, [3, 3]);
+      expect(home.sagas.first.solved, 2);
+      expect(home.dayStreak, 1);
     });
 
-    test('when a chapter begins then it is open before the others', () async {
-      final chapter =
-          PuzzleCatalog.instance.mateLevels[1]!.length ~/
-          PuzzleCatalog.chapters;
+    test('when choosing a difficulty then its first level is open', () async {
+      await solve(guest, 2, 1);
       await expectLater(
-        endpoints.learn.mateLevel(guest, 1, chapter + 2),
+        endpoints.learn.puzzleLevel(guest, 3, 2),
         throwsA(isA<ChessGameException>()),
       );
-      await solve(guest, 1, chapter + 1);
-      await endpoints.learn.mateLevel(guest, 1, chapter + 2);
-      var home = await endpoints.learn.puzzleHome(guest);
-      expect(home.ladders.first.chapterLevels, chapter);
-      expect(home.ladders.first.nextLevel, chapter + 2);
-      expect(home.ladders.first.totalStars, 3);
-      // Going back to the start goes on from there.
-      await solve(guest, 1, 1);
-      home = await endpoints.learn.puzzleHome(guest);
-      expect(home.ladders.first.nextLevel, 2);
-      expect(home.ladders.first.stars.length, chapter + 1);
+      final home = await endpoints.learn.puzzleHome(guest);
+      expect(home.difficulty, 2);
+      expect([for (final s in home.sagas) s.nextLevel], [1, 1, 2, 1]);
+    });
+
+    test('when skipping then the next opens, and it can be solved', () async {
+      await expectLater(
+        endpoints.learn.skipLevel(guest, 0, 2),
+        throwsA(isA<ChessGameException>()),
+      );
+      await endpoints.learn.skipLevel(guest, 0, 1);
+      await endpoints.learn.skipLevel(guest, 0, 1);
+      await solve(guest, 0, 2);
+      var saga = (await endpoints.learn.puzzleHome(guest)).sagas.first;
+      expect((saga.nextLevel, saga.solved), (3, 1));
+      expect(saga.skipped, [1]);
+      expect(saga.stars, [0, 3]);
+
+      expect((await solve(guest, 0, 1)).stars, 3);
+      await endpoints.learn.skipLevel(guest, 0, 1);
+      saga = (await endpoints.learn.puzzleHome(guest)).sagas.first;
+      expect(saga.skipped, isEmpty);
+      expect(saga.stars, [3, 3], reason: 'a solved level stays solved');
+      final progress = await endpoints.progress.progress(guest);
+      expect(progress.puzzlesSolved, 2);
     });
 
     test('when hinted or wrong then a star is missing', () async {
-      final info = await endpoints.learn.mateLevel(guest, 2, 1);
-      final puzzle = PuzzleCatalog.instance.mateLevels[2]!.first;
+      // The first level that takes two moves.
+      var level = 1;
+      while (puzzleAt(1, level).solverMoves != 2) {
+        await endpoints.learn.skipLevel(guest, 1, level++);
+      }
+      final info = await endpoints.learn.puzzleLevel(guest, 1, level);
+      final puzzle = puzzleAt(1, level);
       final wrong = info.legalMoves.keys.firstWhere(
         (m) => m != puzzle.moves[1] && !info.legalMoves[m]!.endsWith('#'),
       );
@@ -127,9 +154,9 @@ void main() {
     });
 
     test('when signing in then the progress of both is joined', () async {
-      await solve(guest, 1, 1);
-      await solve(guest, 1, 2);
-      await solve(member, 1, 1);
+      await solve(guest, 0, 1);
+      await solve(guest, 0, 2);
+      await solve(member, 0, 1);
       final game = await endpoints.game.startGame(
         guest,
         0,
@@ -141,10 +168,10 @@ void main() {
 
       expect(await endpoints.account.claimGuest(member, ticket!), isTrue);
       final home = await endpoints.learn.puzzleHome(member);
-      expect(home.ladders.first.stars, [3, 3]);
+      expect(home.sagas.first.stars, [3, 3]);
       expect((await endpoints.game.activeGame(member))!.id, game.id);
       final progress = await endpoints.progress.progress(member);
-      expect(progress.puzzlesSolved, 3);
+      expect(progress.puzzlesSolved, 2, reason: 'both solved level 1');
       expect(await endpoints.account.claimGuest(member, ticket), isFalse);
     });
 
@@ -162,10 +189,10 @@ void main() {
     });
 
     test('when deleted then nothing is left', () async {
-      await solve(member, 1, 1);
+      await solve(member, 0, 1);
       await endpoints.account.delete(member);
       final home = await endpoints.learn.puzzleHome(member);
-      expect(home.ladders.first.stars, isEmpty);
+      expect(home.sagas.first.stars, isEmpty);
     });
   });
 }

@@ -45,13 +45,11 @@ import 'chess/models/game_status.dart' as _iu58arqx;
 import 'chess/models/player_color.dart' as _i43bi8bp;
 import 'coach/models/coach_chat_turn.dart' as _iefime6r;
 import 'coach/models/coach_hint.dart' as _i62wcpvj;
-import 'coach/models/coach_recommendation.dart' as _i07e05jx;
 import 'coach/models/daily_result.dart' as _i7d1mmud;
 import 'coach/models/game_review.dart' as _iq7ezsqy;
 import 'coach/models/game_summary.dart' as _iw7xoepe;
 import 'coach/models/lesson_info.dart' as _i9cvgeji;
 import 'coach/models/lesson_progress.dart' as _iv2n46oe;
-import 'coach/models/mate_ladder.dart' as _ieoopjt8;
 import 'coach/models/mate_level_result.dart' as _i4fcdyba;
 import 'coach/models/mistake_drill.dart' as _ivloy9zq;
 import 'coach/models/mistake_drill_result.dart' as _itry22ja;
@@ -67,8 +65,8 @@ import 'coach/models/puzzle_hint.dart' as _ism7wbwz;
 import 'coach/models/puzzle_home.dart' as _ip9tnwjn;
 import 'coach/models/puzzle_info.dart' as _iomh00t2;
 import 'coach/models/puzzle_move_result.dart' as _i6m2zlnv;
+import 'coach/models/puzzle_saga.dart' as _ipjrg8cx;
 import 'coach/models/puzzle_theme.dart' as _ioaslfri;
-import 'coach/models/theme_stat.dart' as _ialbwhzf;
 import 'coach/models/threat_insight.dart' as _iomnox31;
 import 'play/models/invite_info.dart' as _i9gwolfg;
 import 'play/models/match_end_reason.dart' as _isl3nmmw;
@@ -99,13 +97,11 @@ export 'chess/models/game_status.dart';
 export 'chess/models/player_color.dart';
 export 'coach/models/coach_chat_turn.dart';
 export 'coach/models/coach_hint.dart';
-export 'coach/models/coach_recommendation.dart';
 export 'coach/models/daily_result.dart';
 export 'coach/models/game_review.dart';
 export 'coach/models/game_summary.dart';
 export 'coach/models/lesson_info.dart';
 export 'coach/models/lesson_progress.dart';
-export 'coach/models/mate_ladder.dart';
 export 'coach/models/mate_level_result.dart';
 export 'coach/models/mistake_drill.dart';
 export 'coach/models/mistake_drill_result.dart';
@@ -121,8 +117,8 @@ export 'coach/models/puzzle_hint.dart';
 export 'coach/models/puzzle_home.dart';
 export 'coach/models/puzzle_info.dart';
 export 'coach/models/puzzle_move_result.dart';
+export 'coach/models/puzzle_saga.dart';
 export 'coach/models/puzzle_theme.dart';
-export 'coach/models/theme_stat.dart';
 export 'coach/models/threat_insight.dart';
 export 'play/models/invite_info.dart';
 export 'play/models/match_end_reason.dart';
@@ -167,13 +163,11 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i43bi8bp.PlayerColor>,
           _is.getType<_iefime6r.CoachChatTurn>,
           _is.getType<_i62wcpvj.CoachHint>,
-          _is.getType<_i07e05jx.CoachRecommendation>,
           _is.getType<_i7d1mmud.DailyResult>,
           _is.getType<_iq7ezsqy.GameReview>,
           _is.getType<_iw7xoepe.GameSummary>,
           _is.getType<_i9cvgeji.LessonInfo>,
           _is.getType<_iv2n46oe.LessonProgress>,
-          _is.getType<_ieoopjt8.MateLadder>,
           _is.getType<_i4fcdyba.MateLevelResult>,
           _is.getType<_ivloy9zq.MistakeDrill>,
           _is.getType<_itry22ja.MistakeDrillResult>,
@@ -189,8 +183,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ip9tnwjn.PuzzleHome>,
           _is.getType<_iomh00t2.PuzzleInfo>,
           _is.getType<_i6m2zlnv.PuzzleMoveResult>,
+          _is.getType<_ipjrg8cx.PuzzleSaga>,
           _is.getType<_ioaslfri.PuzzleTheme>,
-          _is.getType<_ialbwhzf.ThemeStat>,
           _is.getType<_iomnox31.ThreatInsight>,
           _is.getType<_i9gwolfg.InviteInfo>,
           _is.getType<_isl3nmmw.MatchEndReason>,
@@ -221,13 +215,11 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i43bi8bp.PlayerColor?>,
           _is.getType<_iefime6r.CoachChatTurn?>,
           _is.getType<_i62wcpvj.CoachHint?>,
-          _is.getType<_i07e05jx.CoachRecommendation?>,
           _is.getType<_i7d1mmud.DailyResult?>,
           _is.getType<_iq7ezsqy.GameReview?>,
           _is.getType<_iw7xoepe.GameSummary?>,
           _is.getType<_i9cvgeji.LessonInfo?>,
           _is.getType<_iv2n46oe.LessonProgress?>,
-          _is.getType<_ieoopjt8.MateLadder?>,
           _is.getType<_i4fcdyba.MateLevelResult?>,
           _is.getType<_ivloy9zq.MistakeDrill?>,
           _is.getType<_itry22ja.MistakeDrillResult?>,
@@ -243,8 +235,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ip9tnwjn.PuzzleHome?>,
           _is.getType<_iomh00t2.PuzzleInfo?>,
           _is.getType<_i6m2zlnv.PuzzleMoveResult?>,
+          _is.getType<_ipjrg8cx.PuzzleSaga?>,
           _is.getType<_ioaslfri.PuzzleTheme?>,
-          _is.getType<_ialbwhzf.ThemeStat?>,
           _is.getType<_iomnox31.ThreatInsight?>,
           _is.getType<_i9gwolfg.InviteInfo?>,
           _is.getType<_isl3nmmw.MatchEndReason?>,
@@ -271,9 +263,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<Map<String, int>>,
           _is.getType<List<double>>,
           _is.getType<List<_ini0nuhb.OpeningStep>>,
-          _is.getType<List<_ialbwhzf.ThemeStat>>,
-          _is.getType<List<_i07e05jx.CoachRecommendation>>,
-          _is.getType<List<_ieoopjt8.MateLadder>>,
+          _is.getType<List<_ipjrg8cx.PuzzleSaga>>,
           _is.getType<List<String>?>,
           _is.getType<List<_il1iitsv.TempoRating>>,
           _is.getType<List<_izglttt6.MatchView>>,
@@ -306,13 +296,11 @@ class Protocol extends _is.DatabaseSerializationManager
           'PlayerColor',
           'CoachChatTurn',
           'CoachHint',
-          'CoachRecommendation',
           'DailyResult',
           'GameReview',
           'GameSummary',
           'LessonInfo',
           'LessonProgress',
-          'MateLadder',
           'MateLevelResult',
           'MistakeDrill',
           'MistakeDrillResult',
@@ -328,8 +316,8 @@ class Protocol extends _is.DatabaseSerializationManager
           'PuzzleHome',
           'PuzzleInfo',
           'PuzzleMoveResult',
+          'PuzzleSaga',
           'PuzzleTheme',
-          'ThemeStat',
           'ThreatInsight',
           'InviteInfo',
           'MatchEndReason',
@@ -1982,9 +1970,6 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i62wcpvj.CoachHint) {
       return _i62wcpvj.CoachHint.fromJson(data) as T;
     }
-    if (t == _i07e05jx.CoachRecommendation) {
-      return _i07e05jx.CoachRecommendation.fromJson(data) as T;
-    }
     if (t == _i7d1mmud.DailyResult) {
       return _i7d1mmud.DailyResult.fromJson(data) as T;
     }
@@ -1999,9 +1984,6 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _iv2n46oe.LessonProgress) {
       return _iv2n46oe.LessonProgress.fromJson(data) as T;
-    }
-    if (t == _ieoopjt8.MateLadder) {
-      return _ieoopjt8.MateLadder.fromJson(data) as T;
     }
     if (t == _i4fcdyba.MateLevelResult) {
       return _i4fcdyba.MateLevelResult.fromJson(data) as T;
@@ -2048,11 +2030,11 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i6m2zlnv.PuzzleMoveResult) {
       return _i6m2zlnv.PuzzleMoveResult.fromJson(data) as T;
     }
+    if (t == _ipjrg8cx.PuzzleSaga) {
+      return _ipjrg8cx.PuzzleSaga.fromJson(data) as T;
+    }
     if (t == _ioaslfri.PuzzleTheme) {
       return _ioaslfri.PuzzleTheme.fromJson(data) as T;
-    }
-    if (t == _ialbwhzf.ThemeStat) {
-      return _ialbwhzf.ThemeStat.fromJson(data) as T;
     }
     if (t == _iomnox31.ThreatInsight) {
       return _iomnox31.ThreatInsight.fromJson(data) as T;
@@ -2150,12 +2132,6 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_i62wcpvj.CoachHint?>()) {
       return (data != null ? _i62wcpvj.CoachHint.fromJson(data) : null) as T;
     }
-    if (t == _is.getType<_i07e05jx.CoachRecommendation?>()) {
-      return (data != null
-              ? _i07e05jx.CoachRecommendation.fromJson(data)
-              : null)
-          as T;
-    }
     if (t == _is.getType<_i7d1mmud.DailyResult?>()) {
       return (data != null ? _i7d1mmud.DailyResult.fromJson(data) : null) as T;
     }
@@ -2171,9 +2147,6 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_iv2n46oe.LessonProgress?>()) {
       return (data != null ? _iv2n46oe.LessonProgress.fromJson(data) : null)
           as T;
-    }
-    if (t == _is.getType<_ieoopjt8.MateLadder?>()) {
-      return (data != null ? _ieoopjt8.MateLadder.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_i4fcdyba.MateLevelResult?>()) {
       return (data != null ? _i4fcdyba.MateLevelResult.fromJson(data) : null)
@@ -2227,11 +2200,11 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _i6m2zlnv.PuzzleMoveResult.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_ipjrg8cx.PuzzleSaga?>()) {
+      return (data != null ? _ipjrg8cx.PuzzleSaga.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_ioaslfri.PuzzleTheme?>()) {
       return (data != null ? _ioaslfri.PuzzleTheme.fromJson(data) : null) as T;
-    }
-    if (t == _is.getType<_ialbwhzf.ThemeStat?>()) {
-      return (data != null ? _ialbwhzf.ThemeStat.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_iomnox31.ThreatInsight?>()) {
       return (data != null ? _iomnox31.ThreatInsight.fromJson(data) : null)
@@ -2332,21 +2305,9 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
-    if (t == List<_ialbwhzf.ThemeStat>) {
+    if (t == List<_ipjrg8cx.PuzzleSaga>) {
       return (data as List)
-              .map((e) => deserialize<_ialbwhzf.ThemeStat>(e))
-              .toList()
-          as T;
-    }
-    if (t == List<_i07e05jx.CoachRecommendation>) {
-      return (data as List)
-              .map((e) => deserialize<_i07e05jx.CoachRecommendation>(e))
-              .toList()
-          as T;
-    }
-    if (t == List<_ieoopjt8.MateLadder>) {
-      return (data as List)
-              .map((e) => deserialize<_ieoopjt8.MateLadder>(e))
+              .map((e) => deserialize<_ipjrg8cx.PuzzleSaga>(e))
               .toList()
           as T;
     }
@@ -2452,13 +2413,11 @@ class Protocol extends _is.DatabaseSerializationManager
       _i43bi8bp.PlayerColor => 'PlayerColor',
       _iefime6r.CoachChatTurn => 'CoachChatTurn',
       _i62wcpvj.CoachHint => 'CoachHint',
-      _i07e05jx.CoachRecommendation => 'CoachRecommendation',
       _i7d1mmud.DailyResult => 'DailyResult',
       _iq7ezsqy.GameReview => 'GameReview',
       _iw7xoepe.GameSummary => 'GameSummary',
       _i9cvgeji.LessonInfo => 'LessonInfo',
       _iv2n46oe.LessonProgress => 'LessonProgress',
-      _ieoopjt8.MateLadder => 'MateLadder',
       _i4fcdyba.MateLevelResult => 'MateLevelResult',
       _ivloy9zq.MistakeDrill => 'MistakeDrill',
       _itry22ja.MistakeDrillResult => 'MistakeDrillResult',
@@ -2474,8 +2433,8 @@ class Protocol extends _is.DatabaseSerializationManager
       _ip9tnwjn.PuzzleHome => 'PuzzleHome',
       _iomh00t2.PuzzleInfo => 'PuzzleInfo',
       _i6m2zlnv.PuzzleMoveResult => 'PuzzleMoveResult',
+      _ipjrg8cx.PuzzleSaga => 'PuzzleSaga',
       _ioaslfri.PuzzleTheme => 'PuzzleTheme',
-      _ialbwhzf.ThemeStat => 'ThemeStat',
       _iomnox31.ThreatInsight => 'ThreatInsight',
       _i9gwolfg.InviteInfo => 'InviteInfo',
       _isl3nmmw.MatchEndReason => 'MatchEndReason',
@@ -2535,8 +2494,6 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'CoachChatTurn';
       case _i62wcpvj.CoachHint():
         return 'CoachHint';
-      case _i07e05jx.CoachRecommendation():
-        return 'CoachRecommendation';
       case _i7d1mmud.DailyResult():
         return 'DailyResult';
       case _iq7ezsqy.GameReview():
@@ -2547,8 +2504,6 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'LessonInfo';
       case _iv2n46oe.LessonProgress():
         return 'LessonProgress';
-      case _ieoopjt8.MateLadder():
-        return 'MateLadder';
       case _i4fcdyba.MateLevelResult():
         return 'MateLevelResult';
       case _ivloy9zq.MistakeDrill():
@@ -2579,10 +2534,10 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'PuzzleInfo';
       case _i6m2zlnv.PuzzleMoveResult():
         return 'PuzzleMoveResult';
+      case _ipjrg8cx.PuzzleSaga():
+        return 'PuzzleSaga';
       case _ioaslfri.PuzzleTheme():
         return 'PuzzleTheme';
-      case _ialbwhzf.ThemeStat():
-        return 'ThemeStat';
       case _iomnox31.ThreatInsight():
         return 'ThreatInsight';
       case _i9gwolfg.InviteInfo():
@@ -2681,9 +2636,6 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'CoachHint') {
       return deserialize<_i62wcpvj.CoachHint>(data['data']);
     }
-    if (dataClassName == 'CoachRecommendation') {
-      return deserialize<_i07e05jx.CoachRecommendation>(data['data']);
-    }
     if (dataClassName == 'DailyResult') {
       return deserialize<_i7d1mmud.DailyResult>(data['data']);
     }
@@ -2698,9 +2650,6 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'LessonProgress') {
       return deserialize<_iv2n46oe.LessonProgress>(data['data']);
-    }
-    if (dataClassName == 'MateLadder') {
-      return deserialize<_ieoopjt8.MateLadder>(data['data']);
     }
     if (dataClassName == 'MateLevelResult') {
       return deserialize<_i4fcdyba.MateLevelResult>(data['data']);
@@ -2747,11 +2696,11 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'PuzzleMoveResult') {
       return deserialize<_i6m2zlnv.PuzzleMoveResult>(data['data']);
     }
+    if (dataClassName == 'PuzzleSaga') {
+      return deserialize<_ipjrg8cx.PuzzleSaga>(data['data']);
+    }
     if (dataClassName == 'PuzzleTheme') {
       return deserialize<_ioaslfri.PuzzleTheme>(data['data']);
-    }
-    if (dataClassName == 'ThemeStat') {
-      return deserialize<_ialbwhzf.ThemeStat>(data['data']);
     }
     if (dataClassName == 'ThreatInsight') {
       return deserialize<_iomnox31.ThreatInsight>(data['data']);

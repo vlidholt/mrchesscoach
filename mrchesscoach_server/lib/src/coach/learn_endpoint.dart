@@ -61,18 +61,18 @@ class LearnEndpoint extends Endpoint {
   Future<PuzzleInfo> nextPuzzle(Session session, String setKey) =>
       _lessons.nextPuzzle(CoachContext(session), setKey);
 
-  /// What the puzzle menu shows.
+  /// What the page of the puzzles shows.
   Future<PuzzleHome> puzzleHome(Session session) =>
       _lessons.puzzleHome(CoachContext(session));
 
-  /// A level on the ladder of checkmates in [mateIn]. Open are the first level
-  /// of every chapter, solved ones, and those that follow a solved one.
-  Future<PuzzleInfo> mateLevel(Session session, int mateIn, int level) =>
-      _lessons.mateLevel(CoachContext(session), mateIn, level);
+  /// A level of the checkmate puzzles. Open are the levels that were solved or
+  /// skipped, and the one after them, which is also the one without [level].
+  Future<PuzzleInfo> puzzleLevel(Session session, int difficulty, int? level) =>
+      _lessons.puzzleLevel(CoachContext(session), difficulty, level);
 
-  /// The puzzle of the day, the same for everyone.
-  Future<PuzzleInfo> dailyPuzzle(Session session) =>
-      _lessons.dailyPuzzle(CoachContext(session));
+  /// Leaves a level for later, which opens the next one.
+  Future<void> skipLevel(Session session, int difficulty, int level) =>
+      _lessons.skipLevel(CoachContext(session), difficulty, level);
 
   /// Helps with the current puzzle: first the piece to move, then the move.
   Future<PuzzleHint> puzzleHint(

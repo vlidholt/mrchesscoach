@@ -12,77 +12,56 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:mrchesscoach_server/src/generated/protocol.dart' as _idwhoq0v;
 import 'package:serverpod/serverpod.dart' as _is;
-import '../../coach/models/mate_ladder.dart' as _i8drf9qd;
+import '../../coach/models/puzzle_saga.dart' as _ipzhmnwd;
 
-/// What the puzzle menu shows.
+/// What the page of the puzzles shows.
 abstract class PuzzleHome
     implements _is.SerializableModel, _is.ProtocolSerialization {
   PuzzleHome._({
-    required this.ladders,
-    required this.currentMateIn,
-    this.dailyStars,
-    required this.dailyStreak,
-    required this.puzzleRating,
-    required this.mistakesToReview,
+    required this.sagas,
+    required this.difficulty,
+    required this.dayStreak,
   });
 
   factory PuzzleHome({
-    required List<_i8drf9qd.MateLadder> ladders,
-    required int currentMateIn,
-    int? dailyStars,
-    required int dailyStreak,
-    required int puzzleRating,
-    required int mistakesToReview,
+    required List<_ipzhmnwd.PuzzleSaga> sagas,
+    required int difficulty,
+    required int dayStreak,
   }) = _PuzzleHomeImpl;
 
   factory PuzzleHome.fromJson(Map<String, dynamic> jsonSerialization) {
     return PuzzleHome(
-      ladders: _idwhoq0v.Protocol().deserialize<List<_i8drf9qd.MateLadder>>(
-        jsonSerialization['ladders'],
+      sagas: _idwhoq0v.Protocol().deserialize<List<_ipzhmnwd.PuzzleSaga>>(
+        jsonSerialization['sagas'],
       ),
-      currentMateIn: jsonSerialization['currentMateIn'] as int,
-      dailyStars: jsonSerialization['dailyStars'] as int?,
-      dailyStreak: jsonSerialization['dailyStreak'] as int,
-      puzzleRating: jsonSerialization['puzzleRating'] as int,
-      mistakesToReview: jsonSerialization['mistakesToReview'] as int,
+      difficulty: jsonSerialization['difficulty'] as int,
+      dayStreak: jsonSerialization['dayStreak'] as int,
     );
   }
 
-  List<_i8drf9qd.MateLadder> ladders;
+  List<_ipzhmnwd.PuzzleSaga> sagas;
 
-  /// The ladder played last, which the big button continues.
-  int currentMateIn;
+  /// The difficulty played last.
+  int difficulty;
 
-  /// Stars on today's puzzle, or null when it is still waiting.
-  int? dailyStars;
-
-  int dailyStreak;
-
-  int puzzleRating;
-
-  int mistakesToReview;
+  /// Days in a row with a game or a puzzle.
+  int dayStreak;
 
   /// Returns a shallow copy of this [PuzzleHome]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
   PuzzleHome copyWith({
-    List<_i8drf9qd.MateLadder>? ladders,
-    int? currentMateIn,
-    int? dailyStars,
-    int? dailyStreak,
-    int? puzzleRating,
-    int? mistakesToReview,
+    List<_ipzhmnwd.PuzzleSaga>? sagas,
+    int? difficulty,
+    int? dayStreak,
   });
   @override
   Map<String, dynamic> toJson() {
     return {
       '__className__': 'PuzzleHome',
-      'ladders': ladders.toJson(valueToJson: (v) => v.toJson()),
-      'currentMateIn': currentMateIn,
-      if (dailyStars != null) 'dailyStars': dailyStars,
-      'dailyStreak': dailyStreak,
-      'puzzleRating': puzzleRating,
-      'mistakesToReview': mistakesToReview,
+      'sagas': sagas.toJson(valueToJson: (v) => v.toJson()),
+      'difficulty': difficulty,
+      'dayStreak': dayStreak,
     };
   }
 
@@ -90,12 +69,9 @@ abstract class PuzzleHome
   Map<String, dynamic> toJsonForProtocol() {
     return {
       '__className__': 'PuzzleHome',
-      'ladders': ladders.toJson(valueToJson: (v) => v.toJsonForProtocol()),
-      'currentMateIn': currentMateIn,
-      if (dailyStars != null) 'dailyStars': dailyStars,
-      'dailyStreak': dailyStreak,
-      'puzzleRating': puzzleRating,
-      'mistakesToReview': mistakesToReview,
+      'sagas': sagas.toJson(valueToJson: (v) => v.toJsonForProtocol()),
+      'difficulty': difficulty,
+      'dayStreak': dayStreak,
     };
   }
 
@@ -105,23 +81,15 @@ abstract class PuzzleHome
   }
 }
 
-class _Undefined {}
-
 class _PuzzleHomeImpl extends PuzzleHome {
   _PuzzleHomeImpl({
-    required List<_i8drf9qd.MateLadder> ladders,
-    required int currentMateIn,
-    int? dailyStars,
-    required int dailyStreak,
-    required int puzzleRating,
-    required int mistakesToReview,
+    required List<_ipzhmnwd.PuzzleSaga> sagas,
+    required int difficulty,
+    required int dayStreak,
   }) : super._(
-         ladders: ladders,
-         currentMateIn: currentMateIn,
-         dailyStars: dailyStars,
-         dailyStreak: dailyStreak,
-         puzzleRating: puzzleRating,
-         mistakesToReview: mistakesToReview,
+         sagas: sagas,
+         difficulty: difficulty,
+         dayStreak: dayStreak,
        );
 
   /// Returns a shallow copy of this [PuzzleHome]
@@ -129,20 +97,14 @@ class _PuzzleHomeImpl extends PuzzleHome {
   @_is.useResult
   @override
   PuzzleHome copyWith({
-    List<_i8drf9qd.MateLadder>? ladders,
-    int? currentMateIn,
-    Object? dailyStars = _Undefined,
-    int? dailyStreak,
-    int? puzzleRating,
-    int? mistakesToReview,
+    List<_ipzhmnwd.PuzzleSaga>? sagas,
+    int? difficulty,
+    int? dayStreak,
   }) {
     return PuzzleHome(
-      ladders: ladders ?? this.ladders.map((e0) => e0.copyWith()).toList(),
-      currentMateIn: currentMateIn ?? this.currentMateIn,
-      dailyStars: dailyStars is int? ? dailyStars : this.dailyStars,
-      dailyStreak: dailyStreak ?? this.dailyStreak,
-      puzzleRating: puzzleRating ?? this.puzzleRating,
-      mistakesToReview: mistakesToReview ?? this.mistakesToReview,
+      sagas: sagas ?? this.sagas.map((e0) => e0.copyWith()).toList(),
+      difficulty: difficulty ?? this.difficulty,
+      dayStreak: dayStreak ?? this.dayStreak,
     );
   }
 }

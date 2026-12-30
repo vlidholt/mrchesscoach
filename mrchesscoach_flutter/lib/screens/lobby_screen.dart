@@ -17,6 +17,7 @@ import '../widgets/fx.dart';
 import '../widgets/lettering.dart';
 import '../widgets/navigation.dart';
 import '../widgets/opposite.dart';
+import '../widgets/puzzle_hero.dart';
 import '../widgets/recent_games.dart';
 import 'first_time.dart';
 import 'game_screen.dart';
@@ -26,7 +27,6 @@ import 'meet_dialogs.dart';
 import 'new_game_sheet.dart';
 import 'progress_screen.dart';
 import 'puzzle_home.dart';
-import 'puzzle_screen.dart';
 import 'review_screen.dart';
 import 'settings_dialog.dart';
 import '../widgets/connection.dart';
@@ -77,7 +77,7 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
 
   HomePage _page = HomePage.play;
   Set<int> _trophies = {};
-  int _dailyStreak = 0;
+  int _dayStreak = 0;
   List<MatchView> _matches = const [];
   StreamSubscription<PlayHome>? _watch;
 
@@ -162,7 +162,8 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    for (final asset in allBoardAssets) {
+    // The puzzles page is likely next, and its pictures are large.
+    for (final asset in [...allBoardAssets, ...PuzzleHero.pictures]) {
       precacheImage(AssetImage(asset), context);
     }
     unawaited(PieceFilm.loadAll());
@@ -190,7 +191,7 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
         _trophies = {
           for (final trophy in results[3] as List<CoachTrophy>) trophy.level,
         };
-        _dailyStreak = (results[4] as PuzzleHome).dailyStreak;
+        _dayStreak = (results[4] as PuzzleHome).dayStreak;
         final recent = _active ?? _history.firstOrNull;
         if (pickLevel && recent != null) _level = recent.level;
         _loading = false;
@@ -214,7 +215,7 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
     _level = _levels.first.index;
     _color = ColorChoice.white;
     _coach = true;
-    await _start(null);
+    await _start();
   }
 
   Future<void> _newGame() async {
@@ -272,10 +273,10 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
       _color = choice.color;
       _coach = choice.coach;
     });
-    await _start(choice.origin);
+    await _start();
   }
 
-  Future<void> _start(Offset? origin) async {
+  Future<void> _start() async {
     setState(() => _starting = true);
     try {
       final game = await client.game.startGame(
@@ -287,7 +288,7 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
         },
         _coach,
       );
-      await _open(game, origin: origin);
+      await _open(game);
     } on ChessGameException catch (e) {
       _snack(e.message);
     } catch (_) {
@@ -325,7 +326,7 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
     }
   }
 
-  Future<void> _open(ChessGame game, {Offset? origin}) async {
+  Future<void> _open(ChessGame game) async {
     if (!mounted) return;
     final lesson = await _lessonOf(game);
     if (!mounted) return;
@@ -342,7 +343,7 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
     await Navigator.of(context).push(
       fromTable
           ? TableRoute<void>(builder: screen)
-          : FxPageRoute<void>(origin: origin, builder: screen),
+          : FxPageRoute<void>(builder: screen),
     );
     if (!mounted) return;
     await _load(pickLevel: false);
@@ -354,37 +355,6 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
         builder: (_) => ReviewScreen(gameId: game.id!, levels: _levels),
       ),
     );
-  }
-
-  /// Follows one of the coach's suggestions from the progress page.
-  Future<void> _recommendation(CoachRecommendation r) async {
-    switch (r.kind) {
-      case 'mistakes':
-        await openPuzzles(context, mistakesSetKey, 'Your mistakes');
-      case 'puzzles':
-        await openPuzzles(
-          context,
-          r.ref ?? 'mixed',
-          r.title.replaceFirst(RegExp(r'^(Train|Strengthen): '), ''),
-        );
-      case 'opening' when r.ref != null:
-        await openOpening(context, r.ref!, _levels);
-      case 'lesson' when r.ref != null:
-        try {
-          final lessons = await client.learn.lessons();
-          final lesson = lessons.where((l) => l.id == r.ref).firstOrNull;
-          if (lesson != null && mounted) {
-            await openLesson(context, lesson, _levels);
-          }
-        } catch (_) {
-          _snack('Could not open the lesson.');
-        }
-      default:
-        setState(() {
-          _page = HomePage.play;
-          _goesOn = false;
-        });
-    }
   }
 
   void _snack(String message) {
@@ -441,7 +411,7 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
         activeLevel: _active == null ? null : _levelOf(_active!),
         starting: _starting,
         matches: _matches,
-        onContinue: (origin) => _open(_active!, origin: origin),
+        onContinue: () => _open(_active!),
         onNewGame: _newGame,
         onFriend: _friend,
         onQuickMatch: _quickMatch,
@@ -458,8 +428,7 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
       HomePage.progress => ProgressView(
         levels: _levels,
         trophies: _trophies,
-        dailyStreak: _dailyStreak,
-        onRecommendation: _recommendation,
+        dayStreak: _dayStreak,
         recentGames: RecentGamesPanel(
           games: _history,
           levelOf: _levelOf,
@@ -511,10 +480,10 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
       onPressed: () => _setPage(HomePage.progress),
     );
     final streak = _Pill(
-      label: 'Daily puzzle, $_dailyStreak days in a row',
-      text: '$_dailyStreak',
+      label: '$_dayStreak ${_dayStreak == 1 ? 'day' : 'days'} in a row',
+      text: '$_dayStreak',
       picture: 'ui/flame',
-      onPressed: () => _setPage(HomePage.puzzles),
+      onPressed: () => _setPage(HomePage.progress),
     );
     Widget settings({Axis axis = Axis.vertical}) {
       final button = RoundButton(
@@ -550,7 +519,9 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
       body: FxScope(
         child: AmbientBackground(
           spotlight: const Alignment(-0.1, -0.55),
-          intensity: _page == HomePage.play ? 0.5 : 0.22,
+          intensity: _page == HomePage.play || _page == HomePage.puzzles
+              ? 0.5
+              : 0.22,
           child: LayoutBuilder(
             builder: (context, c) {
               final rail =
@@ -590,9 +561,10 @@ class _LobbyScreenState extends State<LobbyScreen> with BackOnline {
                   ],
                 );
               }
-              // On a phone the first page has them beside the logo.
+              // On a phone the pages with a logo have them beside it.
               final corner =
-                  _page == HomePage.play && c.maxWidth < Breakpoints.tablet;
+                  (_page == HomePage.play || _page == HomePage.puzzles) &&
+                  c.maxWidth < Breakpoints.tablet;
               return Column(
                 children: [
                   Expanded(

@@ -15,6 +15,7 @@ import '../game/chess_model.dart';
 import '../dev/remote.dart';
 import '../theme.dart';
 import 'fx.dart';
+import 'move_talk.dart';
 import 'motion.dart';
 import 'move_badge.dart';
 import 'stars.dart';
@@ -442,6 +443,15 @@ class _ChessBoardViewState extends State<ChessBoardView> {
     );
   }
 
+  /// What the player wants to see of the coach's words. It takes the place of
+  /// the other arrows, so that there is only one thing to look at.
+  TalkedMove? get _talked => MoveTalk.shownOn(context);
+
+  List<BoardArrow> get _arrows => switch (_talked) {
+    null => widget.arrows,
+    final talked => [?talked.arrow],
+  };
+
   /// What lies on the squares.
   Set<(Mark, Square)> _marks(BoardGeometry g) {
     final focus = _drag?.from ?? _selected;
@@ -457,7 +467,11 @@ class _ChessBoardViewState extends State<ChessBoardView> {
       if (widget.inCheck)
         if (widget.position.kingOf(widget.position.turn) case final king?)
           (Mark.check, king),
-      if (widget.markedSquare case final square?) (Mark.idea, square),
+      if (_talked case final talked?) ...{
+        (Mark.idea, talked.to),
+        if (talked.from case final from?) (Mark.idea, from),
+      } else if (widget.markedSquare case final square?)
+        (Mark.idea, square),
       if (focus != null) (Mark.focus, focus),
       if (aim != null && targets.contains(aim)) (Mark.aim, aim),
       for (final t in targets)
@@ -513,7 +527,7 @@ class _ChessBoardViewState extends State<ChessBoardView> {
           ),
         for (final ghost in _ghosts) _ghost(g, ghost),
         for (final s in _sprites) _piece(g, s, fallen: s.square == fallen),
-        for (final h in widget.arrows)
+        for (final h in _arrows)
           Positioned.fill(
             key: ValueKey(h.key),
             child: IgnorePointer(
@@ -562,6 +576,7 @@ class _ChessBoardViewState extends State<ChessBoardView> {
   }
 
   void _pointerDown(BoardGeometry g, PointerDownEvent event) {
+    MoveTalk.maybeOf(context)?.clear();
     if (_promotion != null) return;
     final local = event.localPosition;
     final square = g.squareAt(local);

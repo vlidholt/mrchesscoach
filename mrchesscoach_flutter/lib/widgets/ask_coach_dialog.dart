@@ -9,6 +9,7 @@ import '../theme.dart';
 import 'surface.dart';
 import 'coach_panel.dart';
 import 'lettering.dart';
+import 'move_talk.dart';
 
 /// Conversations with the coach, kept per position source (e.g. a game) for
 /// as long as the app runs.
@@ -19,6 +20,7 @@ Future<void> showAskCoach(
   BuildContext context, {
   required String conversationKey,
   required String fen,
+  MoveTalkState? talk,
   List<String> recentSan = const [],
   PlayerColor? studentColor,
   List<String> suggestions = const [
@@ -33,6 +35,7 @@ Future<void> showAskCoach(
   builder: (context) => _AskCoachDialog(
     conversation: _conversations.putIfAbsent(conversationKey, () => []),
     fen: fen,
+    talk: talk,
     recentSan: recentSan,
     studentColor: studentColor,
     suggestions: suggestions,
@@ -43,6 +46,7 @@ class _AskCoachDialog extends StatefulWidget {
   const _AskCoachDialog({
     required this.conversation,
     required this.fen,
+    required this.talk,
     required this.recentSan,
     required this.studentColor,
     required this.suggestions,
@@ -50,6 +54,9 @@ class _AskCoachDialog extends StatefulWidget {
 
   final List<CoachChatTurn> conversation;
   final String fen;
+
+  /// Shows the moves that are tapped on the board below this window.
+  final MoveTalkState? talk;
   final List<String> recentSan;
   final PlayerColor? studentColor;
   final List<String> suggestions;
@@ -158,7 +165,12 @@ class _AskCoachDialogState extends State<_AskCoachDialog> {
                         shrinkWrap: true,
                         padding: const EdgeInsets.fromLTRB(6, 14, 6, 8),
                         children: [
-                          for (final t in turns) _ChatBubble(turn: t),
+                          for (final t in turns)
+                            _ChatBubble(
+                              turn: t,
+                              fen: widget.fen,
+                              talk: widget.talk,
+                            ),
                           if (_waiting)
                             const Padding(
                               padding: EdgeInsets.only(top: 4, bottom: 8),
@@ -246,9 +258,15 @@ class _AskCoachDialogState extends State<_AskCoachDialog> {
 }
 
 class _ChatBubble extends StatelessWidget {
-  const _ChatBubble({required this.turn});
+  const _ChatBubble({
+    required this.turn,
+    required this.fen,
+    required this.talk,
+  });
 
   final CoachChatTurn turn;
+  final String fen;
+  final MoveTalkState? talk;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -259,7 +277,14 @@ class _ChatBubble extends StatelessWidget {
     ),
     child: turn.fromCoach
         ? CoachBubble(
-            child: TypewriterText(turn.text, style: BubbleText.body),
+            child: CoachText(
+              turn.text,
+              style: BubbleText.body,
+              typed: true,
+              boards: [.fromFen(fen)],
+              talk: talk,
+              onShown: () => Navigator.of(context).pop(),
+            ),
           )
         : Align(
             alignment: Alignment.centerRight,

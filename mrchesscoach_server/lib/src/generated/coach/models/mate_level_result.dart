@@ -13,7 +13,8 @@
 import 'dart:async' as _ida;
 import 'package:serverpod/serverpod.dart' as _is;
 
-/// The best result on one level of the checkmate puzzles.
+/// The best result on one checkmate puzzle. The levels that people see mix
+/// the lengths, see `PuzzleCatalog.sagas`; a result stays with its puzzle.
 abstract class MateLevelResult
     implements _is.TableRow<int?>, _is.ProtocolSerialization {
   MateLevelResult._({
@@ -59,9 +60,10 @@ abstract class MateLevelResult
   /// Moves to checkmate: 1, 2, 3, or 4 for four and more.
   int mateIn;
 
-  /// The level, from 1.
+  /// The place of the puzzle among those of its length, from 1.
   int level;
 
+  /// 1 to 3, or 0 when it was skipped.
   int stars;
 
   DateTime updatedAt;
@@ -233,9 +235,10 @@ class MateLevelResultTable extends _is.Table<int?> {
   /// Moves to checkmate: 1, 2, 3, or 4 for four and more.
   late final _is.ColumnInt mateIn;
 
-  /// The level, from 1.
+  /// The place of the puzzle among those of its length, from 1.
   late final _is.ColumnInt level;
 
+  /// 1 to 3, or 0 when it was skipped.
   late final _is.ColumnInt stars;
 
   late final _is.ColumnDateTime updatedAt;

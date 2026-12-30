@@ -16,6 +16,7 @@ import '../widgets/buttons.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
+import '../widgets/move_talk.dart';
 import '../widgets/sideways.dart';
 import '../widgets/game_panels.dart' show ActionBar, ActionItem;
 import '../widgets/lettering.dart';
@@ -26,6 +27,7 @@ import '../widgets/stars.dart';
 import '../widgets/connection.dart';
 import '../widgets/save_progress.dart';
 import 'game_screen.dart' show TopBar;
+import 'puzzle_home.dart' show puzzleDifficulties;
 
 /// The set key of the mistake trainer.
 const mistakesSetKey = 'mistakes';
@@ -46,20 +48,20 @@ class PuzzleSet extends PuzzleSource {
   final String title;
 }
 
-/// A level of "Checkmate in …".
-class MateLevel extends PuzzleSource {
-  const MateLevel(this.mateIn, this.level);
+/// The checkmate puzzles of one difficulty, one level after the other.
+class PuzzleLevel extends PuzzleSource {
+  const PuzzleLevel(this.difficulty, {this.level, this.then = const []});
 
-  final int mateIn;
-  final int level;
-  @override
-  String get title => 'Level $level';
-}
+  final int difficulty;
 
-class DailyPuzzle extends PuzzleSource {
-  const DailyPuzzle();
+  /// A level that was skipped before, or null for the next one.
+  final int? level;
+
+  /// The skipped levels to go on with after [level].
+  final List<int> then;
+
   @override
-  String get title => 'Daily puzzle';
+  String get title => level == null ? 'Puzzles' : 'Level $level';
 }
 
 Future<void> openPuzzle(BuildContext context, PuzzleSource source) =>
@@ -154,6 +156,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
   List<BoardArrow> _arrows = const [];
 
   final _fx = GlobalKey<FxScopeState>();
+  final _talk = GlobalKey<MoveTalkState>();
   final _boardKey = GlobalKey();
   Color _tint = Palette.gold;
   double _intensity = 0.3;
@@ -170,7 +173,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
     _ => false,
   };
 
-  /// Levels and the daily puzzle give stars, the others count for the rating.
+  /// Levels give stars, the others count for the rating.
   bool get _forStars => _source is! PuzzleSet;
 
   int? get _mateIn => _puzzle?.mateIn;
@@ -218,7 +221,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
   // ---------------------------------------------------------------------------
   // Loading
 
-  Future<void> _load() async {
+  /// Loads the next puzzle, or one of them [again].
+  Future<void> _load({PuzzleSource? again}) async {
     final round = ++_round;
     setState(() {
       _phase = _Phase.loading;
@@ -247,7 +251,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
       if (_mistakes) {
         await _loadMistake(round);
       } else {
-        await _loadPuzzle(round);
+        await _loadPuzzle(again ?? _source, round);
       }
     } on ChessGameException catch (e) {
       if (!mounted || round != _round) return;
@@ -271,14 +275,13 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
     if (_error != null) _load();
   }
 
-  Future<void> _loadPuzzle(int round) async {
-    final puzzle = await switch (_source) {
+  Future<void> _loadPuzzle(PuzzleSource source, int round) async {
+    final puzzle = await switch (source) {
       PuzzleSet(:final key) => client.learn.nextPuzzle(key),
-      MateLevel(:final mateIn, :final level) => client.learn.mateLevel(
-        mateIn,
+      PuzzleLevel(:final difficulty, :final level) => client.learn.puzzleLevel(
+        difficulty,
         level,
       ),
-      DailyPuzzle() => client.learn.dailyPuzzle(),
     };
     if (!mounted || round != _round) return;
     final start = BoardState.fromFen(puzzle.fen);
@@ -387,7 +390,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
         _legal = legal;
         _mood = CoachMood.neutral;
       });
-      _snack('I couldn\'t reach the server. Try that move again.');
+      _snack('That did not reach me. Try the move again.');
     }
   }
 
@@ -598,7 +601,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
       try {
         hint = await client.learn.puzzleHint(puzzle.id, level == 2);
       } catch (_) {
-        _snack('I couldn\'t reach the server. Try again.');
+        _snack('That did not reach me. Try again.');
         return;
       }
       if (!mounted || round != _round || _phase != _Phase.solving) return;
@@ -729,6 +732,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
   void _ask() {
     showAskCoach(
       context,
+      talk: _talk.currentState,
       conversationKey: 'puzzle-${_puzzle?.id ?? _drill?.analysisId}',
       fen: _currentFen,
       studentColor: _orientation == Side.white
@@ -944,16 +948,22 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
           tint: _tint,
           intensity: _intensity,
           child: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final w = c.maxWidth;
-                final h = c.maxHeight;
-                final wide =
-                    w >= Breakpoints.desktop ||
-                    (w >= Breakpoints.tablet && w > h * 1.15);
-                if (_phase == _Phase.empty) return _emptyState(compact: !wide);
-                return wide ? _buildWide(c) : _buildColumn(c);
-              },
+            child: MoveTalk(
+              key: _talk,
+              boards: [
+                .of(_position),
+                if (_before case final before?) .of(before),
+              ],
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final w = c.maxWidth;
+                  final h = c.maxHeight;
+                  final wide = Breakpoints.sideBySide(w, h);
+                  if (_phase == _Phase.empty)
+                    return _emptyState(compact: !wide);
+                  return wide ? _buildWide(c) : _buildColumn(c);
+                },
+              ),
             ),
           ),
         ),
@@ -993,8 +1003,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
               child: Entrance(
                 delay: const Duration(milliseconds: 90),
                 offset: const Offset(-24, 0),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+                // No wider than the board, which is narrower in a low window.
+                child: SizedBox(
+                  width: boardSize - 12,
                   child: _coachChat(),
                 ),
               ),
@@ -1042,7 +1053,10 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
         ],
       );
     }
-    final side = (c.maxWidth * 0.3).clamp(340.0, 440.0);
+    final side = (c.maxWidth * 0.3).clamp(
+      c.maxWidth < Breakpoints.desktop ? 300.0 : 340.0,
+      440.0,
+    );
     const topBar = 64.0;
     final boardSize = min(
       c.maxWidth - side - 80,
@@ -1109,10 +1123,15 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
     return TopBar(
       onBack: () => Navigator.of(context).pop(),
       compact: compact,
-      title: _source.title,
-      titleBadge: _mistakes
-          ? (drill == null ? null : '${drill.remaining} to fix')
-          : null,
+      title: switch (_puzzle?.level) {
+        final level? => 'Level $level',
+        _ => _source.title,
+      },
+      titleBadge: switch (_source) {
+        PuzzleLevel(:final difficulty) => puzzleDifficulties[difficulty],
+        _ when _mistakes && drill != null => '${drill.remaining} to fix',
+        _ => null,
+      },
       trailing: flame
           ? Padding(
               padding: const EdgeInsets.only(right: 10),
@@ -1322,41 +1341,70 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
     );
   }
 
-  /// Goes [on]. The fifth puzzle in a row and the daily one are good moments
-  /// to suggest saving the progress first.
+  /// Goes [on]. The fifth puzzle in a row is a good moment to suggest saving
+  /// the progress first.
   Future<void> _offerToSave(VoidCallback on) async {
-    if (_phase == _Phase.solved) {
-      if (_source is DailyPuzzle) {
-        await offerToSave(
-          context,
-          'A new puzzle waits for you tomorrow. Sign in, and your days in a '
-          'row are safe with me.',
-        );
-      } else if (_solvedThisSession == 5) {
-        await offerToSave(
-          context,
-          'Five puzzles solved, well done! Sign in, and your stars are yours '
-          'on every device.',
-        );
-      }
+    if (_phase == _Phase.solved && _solvedThisSession == 5) {
+      await offerToSave(
+        context,
+        'Five puzzles solved, well done! Sign in, and your stars are yours '
+        'on every device.',
+      );
     }
     if (mounted) on();
   }
+
+  /// On to the next level, or back if it was the last of the skipped ones.
+  void _nextLevel(PuzzleLevel from) {
+    if (from.level != null) {
+      if (from.then.isEmpty) return Navigator.of(context).pop();
+      _source = PuzzleLevel(
+        from.difficulty,
+        level: from.then.first,
+        then: from.then.sublist(1),
+      );
+    }
+    _load();
+  }
+
+  /// Plays the level at hand once more.
+  void _again() {
+    if (_source case PuzzleLevel(:final difficulty, level: null)) {
+      final level = _puzzle?.level;
+      _load(again: PuzzleLevel(difficulty, level: level));
+    } else {
+      _load();
+    }
+  }
+
+  /// Leaves the level for later and goes on.
+  Future<void> _skipLevel(PuzzleLevel source) async {
+    final level = _puzzle?.level;
+    if (level == null || _skipping) return;
+    _skipping = true;
+    try {
+      await client.learn.skipLevel(source.difficulty, level);
+      if (!mounted) return;
+      if (source.level == null) {
+        _snack('Level $level waits for you among the skipped ones.');
+      }
+      _nextLevel(source);
+    } catch (_) {
+      _snack('That did not work. Try again.');
+    } finally {
+      _skipping = false;
+    }
+  }
+
+  bool _skipping = false;
 
   /// After a puzzle: on to the next one.
   Widget _onwards(double height) {
     final source = _source;
     final (label, act) = switch (source) {
-      DailyPuzzle() => ('Done', () => Navigator.of(context).pop()),
-      MateLevel(:final mateIn, :final level) => (
-        _phase == _Phase.solved ? 'Next level' : 'Try again',
-        () {
-          if (_phase == _Phase.solved) {
-            _source = MateLevel(mateIn, level + 1);
-          }
-          _load();
-        },
-      ),
+      PuzzleLevel() when _phase != _Phase.solved => ('Try again', _again),
+      PuzzleLevel(level: _?, then: []) => ('Done', () => _nextLevel(source)),
+      PuzzleLevel() => ('Next level', () => _nextLevel(source)),
       PuzzleSet() => ('Next', () => _load()),
     };
     return SizedBox(
@@ -1376,7 +1424,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
               onPressed: () => _offerToSave(act),
             ),
           ),
-          if (source is MateLevel && _phase == _Phase.solved && _stars < 3)
+          if (source is PuzzleLevel && _phase == _Phase.solved && _stars < 3)
             SizedBox(
               width: height * 1.05,
               child: ActionBar(
@@ -1386,7 +1434,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
                     label: 'Again',
                     icon: FluentIcons.arrow_counterclockwise_24_filled,
                     tooltip: 'Try for three stars',
-                    onTap: _load,
+                    onTap: _again,
                   ),
                 ],
               ),
@@ -1410,10 +1458,17 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
     final skip = ActionItem(
       label: 'Skip',
       icon: FluentIcons.next_24_filled,
-      tooltip: _mistakes ? 'Skip this position' : 'Skip this puzzle',
+      tooltip: switch (_source) {
+        PuzzleLevel() => 'Skip this level and come back to it later',
+        _ when _mistakes => 'Skip this position',
+        _ => 'Skip this puzzle',
+      },
       onTap: _phase == _Phase.loading || _phase == _Phase.checking
           ? null
-          : _load,
+          : switch (_source) {
+              final PuzzleLevel source => () => _skipLevel(source),
+              _ => _load,
+            },
     );
     switch (_phase) {
       case _Phase.wrong:
@@ -1440,7 +1495,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
             onTap: _solution.isEmpty ? null : _showSolution,
           ),
           ask,
-          if (!_forStars) skip,
+          skip,
         ];
       default:
         return [
@@ -1452,7 +1507,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with BackOnline {
             onTap: _phase == _Phase.solving && _hintLevel < 2 ? _hint : null,
           ),
           ask,
-          if (!_forStars) skip,
+          skip,
         ];
     }
   }
@@ -1603,7 +1658,11 @@ class _MsgBody extends StatelessWidget {
           _InkChip(label: chip, color: msg.chipColor),
           const SizedBox(height: 6),
         ],
-        TypewriterText(msg.text, style: BubbleText.body),
+        CoachText(
+          msg.text,
+          style: BubbleText.body,
+          typed: true,
+        ),
         if (msg.themes.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(

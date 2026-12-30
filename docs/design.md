@@ -9,16 +9,18 @@ same studio made it, and it keeps a character of its own: classy, a bit blocky, 
 | --- | --- |
 | Coaching | The coach's gameplay and AI stay as they are. Only graphics and effects change there |
 | Colours | The current ones stay: onyx, walnut, ivory and gold |
-| Board | 2D only, seen from above (decided 29 Dec 2026, instead of a switch between 2D and 3D). The pieces are blocky, rendered in Blender ahead of time, and easy to read: a thin light rim on ebony, a thin dark edge on ivory. The 3D pieces appear in transitions, in some effects and in the icon, also rendered ahead of time. Reading the board comes before everything else |
+| Board | 2D only, seen from above (decided 29 Dec 2026, instead of a switch between 2D and 3D). The pieces are blocky, rendered in Blender ahead of time, and easy to read: a thin dark edge on both (decided 30 Dec 2026, before that ebony had a light rim). The 3D pieces appear on the start screen, in some effects and in the icon, also rendered ahead of time. Reading the board comes before everything else |
 | Pieces | Simple: no gold and no collar ring. All ivory or all ebony, told apart by shape and facets. The board keeps its gold inlay |
 | Background | No painted scenery behind the game: the board takes most of the room. Generated art is fine for loading screens and the like |
 | Coach | A low-poly 3D character, modelled and rigged in Blender, rendered as smooth moves between moods. Recognisable: grey hair, glasses, navy suit, red bow tie. Has to look really good; if Blender does not get there, video from today's art |
 | Layout | Phones, tablets and desktop, portrait and landscape. Nothing scrolls except menus |
 | Offline | The game only works online (the engine and rules are under the GPL and stay on the server). Without a connection a card with the coach says so, tries again by itself, and goes away when we are back |
-| Saving | Guests are invited to sign in where they have something to lose: on the progress page, when they win, after the last rules lesson, and now and then after puzzles. Never in the way of playing |
+| Saving | Guests are invited to sign in where they have something to lose: on the progress page, when they win, after the last rules lesson, and now and then after puzzles (five solved in a row). Never in the way of playing |
 | Beginners | 15 short lessons on the rules. The first tap on Play asks once whether you have played before, so experienced players skip them |
 | Sign-in | None until someone plays another player. Signing in also saves the progress and brings along what a guest has done |
-| Puzzles | Checkmate in 1, 2, 3 and 4+ come first, each with numbered levels, up to 3 stars and one big Play button. Below: Daily puzzle, Tactics, Your mistakes. Always say who moves and what wins |
+| Puzzles | Only checkmates, as a saga (decided 30 Dec 2026): pick a difficulty, then play its levels one after the other, with up to 3 stars each. No list of levels. The number of moves changes from level to level and is always written large. A level can be skipped and played later. Tactics are practised under Learn, your own mistakes from the review of a game |
+| Progress | Only shows how it went: trophies, numbers, the latest games, charts. Nothing there suggests or starts something else |
+| Moves in the text | Marked in blue in everything the coach says. A tap or the mouse shows them on the board as an arrow; a square is underlined and lights up |
 | Multiplayer pace | Live with a clock (3, 10, 30 minutes) and relaxed with 3 days per move. A rating for each pace |
 | Opponents | Friends by one invitation link (also as QR code and share button), and a quick match near one's rating. After about 30 seconds without a match: the coach or an invitation |
 | Talking | Free text chat with invited friends, ready-made reactions with everyone else. With reporting and blocking |
@@ -38,11 +40,16 @@ same studio made it, and it keeps a character of its own: classy, a bit blocky, 
 - System font for all text, also in the tab bar. The lettering is for titles and large buttons.
 - Phones: logo at the top left, a tight column with settings, trophies and streak at the top right, the counters
   aligned to the left. A soft shadow over the tab bar when a list runs under it.
-- Start screen: you sit opposite the coach at the table. No empty space, one burst of light behind him, soft
-  strokes in the background. The logo shines once in a while, not all the time. From there the camera flies to
+- Start screen: you sit opposite the coach at the table in his library (a painted picture in our colours, the
+  same behind the puzzles page). The logo shines once in a while, not all the time. From there the camera flies to
   the board.
+- The puzzles page has its own logo (ours, with PUZZLES in teal jigsaw pieces below it, of which the last one
+  drops in) and its own film of the coach, thinking over a beaten king.
+- Screens change with a short fade, nothing flies past.
 - The interface always lies on top of the scene.
 - The coach is never on the screen twice, also not behind a dialog. The pointer of a bubble points at him.
+  He sits at the left, his words to the right of him and never above him, both within the width of the board. He
+  is small enough to leave them room.
 - Pieces on the board are flat side views with room below them and a small drop shadow.
 - The coach stays close to the drawings in `reference/`: mouth flat at the top, straight teeth, natural shoulders,
   arms and hands, resting poses. No handkerchief.

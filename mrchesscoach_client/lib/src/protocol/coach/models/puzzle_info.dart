@@ -27,9 +27,9 @@ abstract class PuzzleInfo
     required this.playerRating,
     this.setName,
     this.mateIn,
+    this.difficulty,
     this.level,
-    bool? daily,
-  }) : daily = daily ?? false;
+  });
 
   factory PuzzleInfo({
     required String id,
@@ -42,8 +42,8 @@ abstract class PuzzleInfo
     required int playerRating,
     String? setName,
     int? mateIn,
+    int? difficulty,
     int? level,
-    bool? daily,
   }) = _PuzzleInfoImpl;
 
   factory PuzzleInfo.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -62,10 +62,8 @@ abstract class PuzzleInfo
       playerRating: jsonSerialization['playerRating'] as int,
       setName: jsonSerialization['setName'] as String?,
       mateIn: jsonSerialization['mateIn'] as int?,
+      difficulty: jsonSerialization['difficulty'] as int?,
       level: jsonSerialization['level'] as int?,
-      daily: jsonSerialization['daily'] == null
-          ? null
-          : _isc.BoolJsonExtension.fromJson(jsonSerialization['daily']),
     );
   }
 
@@ -96,11 +94,10 @@ abstract class PuzzleInfo
   /// Moves to checkmate if that is the goal, null for other tactics.
   int? mateIn;
 
-  /// The level on the ladder of [mateIn], if it was played from there.
-  int? level;
+  /// The difficulty and level, for the puzzles that are played in order.
+  int? difficulty;
 
-  /// The puzzle of the day.
-  bool daily;
+  int? level;
 
   /// Returns a shallow copy of this [PuzzleInfo]
   /// with some or all fields replaced by the given arguments.
@@ -116,8 +113,8 @@ abstract class PuzzleInfo
     int? playerRating,
     String? setName,
     int? mateIn,
+    int? difficulty,
     int? level,
-    bool? daily,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -133,8 +130,8 @@ abstract class PuzzleInfo
       'playerRating': playerRating,
       if (setName != null) 'setName': setName,
       if (mateIn != null) 'mateIn': mateIn,
+      if (difficulty != null) 'difficulty': difficulty,
       if (level != null) 'level': level,
-      'daily': daily,
     };
   }
 
@@ -152,8 +149,8 @@ abstract class PuzzleInfo
       'playerRating': playerRating,
       if (setName != null) 'setName': setName,
       if (mateIn != null) 'mateIn': mateIn,
+      if (difficulty != null) 'difficulty': difficulty,
       if (level != null) 'level': level,
-      'daily': daily,
     };
   }
 
@@ -177,8 +174,8 @@ class _PuzzleInfoImpl extends PuzzleInfo {
     required int playerRating,
     String? setName,
     int? mateIn,
+    int? difficulty,
     int? level,
-    bool? daily,
   }) : super._(
          id: id,
          fen: fen,
@@ -190,8 +187,8 @@ class _PuzzleInfoImpl extends PuzzleInfo {
          playerRating: playerRating,
          setName: setName,
          mateIn: mateIn,
+         difficulty: difficulty,
          level: level,
-         daily: daily,
        );
 
   /// Returns a shallow copy of this [PuzzleInfo]
@@ -209,8 +206,8 @@ class _PuzzleInfoImpl extends PuzzleInfo {
     int? playerRating,
     Object? setName = _Undefined,
     Object? mateIn = _Undefined,
+    Object? difficulty = _Undefined,
     Object? level = _Undefined,
-    bool? daily,
   }) {
     return PuzzleInfo(
       id: id ?? this.id,
@@ -233,8 +230,8 @@ class _PuzzleInfoImpl extends PuzzleInfo {
       playerRating: playerRating ?? this.playerRating,
       setName: setName is String? ? setName : this.setName,
       mateIn: mateIn is int? ? mateIn : this.mateIn,
+      difficulty: difficulty is int? ? difficulty : this.difficulty,
       level: level is int? ? level : this.level,
-      daily: daily ?? this.daily,
     );
   }
 }

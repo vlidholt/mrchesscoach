@@ -19,9 +19,6 @@ class PieceFilm {
         '${piece.color == Side.white ? 'w' : 'b'}${piece.role.letter}',
       );
 
-  /// A large ivory knight turning round its own axis.
-  static const knight = PieceFilm._(6, 4, 'turn_wn');
-
   final int columns;
   final int rows;
   final String name;
@@ -34,7 +31,6 @@ class PieceFilm {
     for (final film in [
       for (final side in Side.values)
         for (final role in Role.values) PieceFilm.tumble(Piece(side, role)),
-      knight,
     ]) {
       await (_coming[film.name] ??= _load(film.name));
     }

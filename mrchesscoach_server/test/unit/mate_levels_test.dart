@@ -9,7 +9,7 @@ void main() {
     expect(catalog.mateLevels.keys, [1, 2, 3, 4]);
     for (final levels in catalog.mateLevels.values) {
       expect(levels.length, greaterThanOrEqualTo(1600));
-      expect(levels.length % PuzzleCatalog.chapters, 0);
+      expect(levels.length % PuzzleCatalog.difficulties, 0);
       expect({for (final p in levels) p.id}.length, levels.length);
     }
   });
@@ -43,12 +43,38 @@ void main() {
     }
   });
 
-  test('Given a year of days then the daily puzzle does not repeat', () {
-    final seen = <String>{};
-    for (var i = 0; i < 365; i++) {
-      final day = DateTime.utc(2026, 12, 1).add(Duration(days: i));
-      final p = catalog.daily(day.toIso8601String().substring(0, 10));
-      expect(seen.add(p.id), isTrue, reason: '$day');
+  test('Given the difficulties then every puzzle is a level of one', () {
+    expect(catalog.sagas, hasLength(PuzzleCatalog.difficulties));
+    final all = [for (final saga in catalog.sagas) ...saga];
+    expect(all, hasLength(10000));
+    expect(all.toSet(), hasLength(10000));
+  });
+
+  test('Given a difficulty then the lengths are mixed all the way', () {
+    for (final (i, saga) in catalog.sagas.indexed) {
+      for (var at = i == 0 ? 60 : 0; at + 30 <= saga.length; at += 30) {
+        final lengths = {for (final id in saga.skip(at).take(30)) id.mateIn};
+        expect(lengths, {1, 2, 3, 4}, reason: 'difficulty $i, level $at');
+      }
     }
+    // The very first levels are short.
+    expect(catalog.sagas.first.take(4).map((id) => id.mateIn), everyElement(1));
+  });
+
+  // The results of players depend on it.
+  test('Given a level then it never becomes another puzzle', () {
+    String at(int difficulty, int level) {
+      final id = catalog.sagas[difficulty][level - 1];
+      return '${id.mateIn}:${id.level}';
+    }
+
+    expect(
+      [for (var i = 0; i < 4; i++) at(i, 1)],
+      ['1:1', '3:601', '3:1201', '3:1801'],
+    );
+    expect(
+      [for (var i = 0; i < 4; i++) at(i, 1234)],
+      ['1:374', '3:897', '3:1497', '3:2097'],
+    );
   });
 }

@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
+import '../game/chess_model.dart';
 import '../game/game_controller.dart';
+import '../rules/rules.dart';
 import '../theme.dart';
 import 'chess_board.dart';
 import 'coach_avatar.dart';
 import 'fx.dart';
 import 'move_badge.dart';
+import 'move_talk.dart';
 
 export 'coach_avatar.dart';
 
@@ -101,7 +104,7 @@ class GameCoachChat extends StatelessWidget {
         CoachLine(
           id: 'pause-${feedback.id}-${feedback.explanation != null}',
           accent: feedback.classification.color,
-          child: _Verdict(controller: c, analysis: feedback, paused: true),
+          child: _Verdict(controller: c, analysis: feedback),
         ),
       ];
     }
@@ -126,9 +129,10 @@ class GameCoachChat extends StatelessWidget {
         lines.add(
           CoachLine(
             id: 'again-${c.sanMoves.length}',
-            child: TypewriterText(
+            child: CoachText(
               'Your move again. Take a fresh look at the position.',
               style: BubbleText.body,
+              typed: true,
             ),
           ),
         );
@@ -140,12 +144,13 @@ class GameCoachChat extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TypewriterText(
+              CoachText(
                 lessonTips.isNotEmpty
                     ? lessonTips.first
                     : 'Let\'s play! I\'ll grade your moves and stop you '
                           'before a blunder.',
                 style: BubbleText.body,
+                typed: true,
               ),
               for (final tip in lessonTips.skip(1))
                 Padding(
@@ -193,7 +198,11 @@ class GameCoachChat extends StatelessWidget {
                 color: color,
               ),
               const SizedBox(height: 6),
-              TypewriterText(t.text, style: BubbleText.body),
+              CoachText(
+                t.text,
+                style: BubbleText.body,
+                typed: true,
+              ),
             ],
           ),
         ),
@@ -226,7 +235,11 @@ class GameCoachChat extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              TypewriterText(h.text, style: BubbleText.body),
+              CoachText(
+                h.text,
+                style: BubbleText.body,
+                typed: true,
+              ),
             ],
           ),
         ),
@@ -262,7 +275,11 @@ class GameCoachChat extends StatelessWidget {
         CoachLine(
           id: 'over-${c.game.status}',
           accent: accent,
-          child: TypewriterText(text, style: BubbleText.body),
+          child: CoachText(
+            text,
+            style: BubbleText.body,
+            typed: true,
+          ),
         ),
       );
     }
@@ -275,17 +292,22 @@ class _Verdict extends StatelessWidget {
   const _Verdict({
     required this.controller,
     required this.analysis,
-    this.paused = false,
   });
 
   final GameController controller;
   final MoveAnalysis analysis;
-  final bool paused;
 
   @override
   Widget build(BuildContext context) {
     final a = analysis;
     final loading = controller.isExplaining(a);
+    final small = MediaQuery.sizeOf(context).height < 700;
+    // The words are about the position before the move, and what follows.
+    final before = RulesPosition.fromFen(a.fenBefore);
+    final boards = [
+      before,
+      if (Move.parse(a.uci) case final move?) before.play(move),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -293,26 +315,36 @@ class _Verdict extends StatelessWidget {
           children: [
             MoveBadge(a.classification, size: 22),
             const SizedBox(width: 7),
-            Text(
-              a.classification.label,
-              style: Typo.body(
-                13.5,
-                color: Color.lerp(a.classification.color, Palette.ink, 0.3)!,
-                weight: FontWeight.w700,
+            Flexible(
+              child: Text(
+                a.classification.label,
+                style: Typo.body(
+                  13.5,
+                  color: Color.lerp(a.classification.color, Palette.ink, 0.3)!,
+                  weight: FontWeight.w700,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             const SizedBox(width: 6),
-            Text(a.san, style: BubbleText.move),
+            CoachText(a.san, boards: boards, style: BubbleText.move),
           ],
         ),
         const SizedBox(height: 5),
-        if (a.headline != null)
-          Text(a.headline!, style: BubbleText.headline)
-        else if (!loading)
-          Text(_quickLine(a), style: BubbleText.body),
+        // On a small phone the explanation says it all.
+        if (a.headline != null && !(small && a.explanation != null))
+          CoachText(a.headline!, boards: boards, style: BubbleText.headline)
+        else if (!loading && a.explanation == null)
+          CoachText(_quickLine(a), boards: boards, style: BubbleText.body),
         if (a.explanation != null) ...[
           const SizedBox(height: 4),
-          TypewriterText(a.explanation!, style: BubbleText.body),
+          CoachText(
+            a.explanation!,
+            boards: boards,
+            style: BubbleText.body,
+            typed: true,
+          ),
         ],
         if (loading)
           const Padding(
@@ -321,13 +353,6 @@ class _Verdict extends StatelessWidget {
           )
         else if (a.explanation == null)
           _WhyLink(onTap: () => controller.explain(a.ply)),
-        if (paused) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Want to take it back and try again?',
-            style: BubbleText.small.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ],
       ],
     );
   }

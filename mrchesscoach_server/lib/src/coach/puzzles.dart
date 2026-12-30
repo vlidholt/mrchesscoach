@@ -45,7 +45,7 @@ class Puzzle {
   }
 }
 
-/// The levels of one ladder. There are thousands, so each is only read when
+/// The puzzles of one length. There are thousands, so each is only read when
 /// it is played.
 class MateLevels extends ListBase<Puzzle> {
   MateLevels(this._lines);
@@ -68,6 +68,10 @@ class MateLevels extends ListBase<Puzzle> {
   String idAt(int index) =>
       _lines[index].substring(0, _lines[index].indexOf(','));
 }
+
+/// A checkmate puzzle: its length (4 for four and more), and its place among
+/// those, from 1. Results are stored by it.
+typedef MateLevelId = ({int mateIn, int level});
 
 /// A named set of puzzles shown in the trainer.
 class PuzzleSet {
@@ -273,8 +277,9 @@ class PuzzleCatalog {
           for (var i = 0; i < levels.length; i++) levels.idAt(i): (mateIn, i),
       };
 
-  /// How many chapters every ladder of checkmates has.
-  static const chapters = 4;
+  /// Easy, medium, hard and expert: every length has a quarter of its levels
+  /// in each.
+  static const difficulties = 4;
 
   static PuzzleCatalog? _instance;
 
@@ -297,16 +302,50 @@ class PuzzleCatalog {
 
   final List<Puzzle> puzzles;
 
-  /// The levels of the checkmate puzzles, by the number of moves (4 stands
-  /// for four and more). Level 1 comes first.
+  /// The checkmate puzzles by the number of moves (4 stands for four and
+  /// more), the easiest first.
   final Map<int, MateLevels> mateLevels;
+
+  /// The levels of every difficulty, in the order in which they are played:
+  /// which puzzle of [mateLevels] each of them is. The lengths are mixed, and
+  /// every length gets harder on the way.
+  ///
+  /// People are in the middle of this: the order must not change.
+  late final List<List<MateLevelId>> sagas = [
+    for (var i = 0; i < difficulties; i++) _saga(i),
+  ];
+
+  List<MateLevelId> _saga(int difficulty) {
+    const all = 1000000;
+    final places = <({int at, MateLevelId id})>[];
+    for (final MapEntry(key: mateIn, value: levels) in mateLevels.entries) {
+      final count = levels.length ~/ difficulties;
+      // The first levels of all are short; the longer ones join in later.
+      final start = difficulty == 0
+          ? const {1: 0, 2: 6000, 3: 14000, 4: 26000}[mateIn]!
+          : 0;
+      for (var i = 0; i < count; i++) {
+        // Spread evenly, but not so evenly that one can tell what comes next.
+        final shift = (i * 7919 + mateIn * 104729) % 1000;
+        places.add((
+          at: start + (all - start) * (i * 1000 + shift) ~/ (count * 1000),
+          id: (mateIn: mateIn, level: difficulty * count + i + 1),
+        ));
+      }
+    }
+    places.sort((a, b) {
+      final order = a.at.compareTo(b.at);
+      return order != 0 ? order : a.id.mateIn.compareTo(b.id.mateIn);
+    });
+    return [for (final place in places) place.id];
+  }
 
   final Map<String, Puzzle> _byId;
   final Map<String, (int, int)> _levelById;
   final _random = Random();
 
-  /// The ladder of checkmates that a puzzle is on.
-  int? ladderOf(String id) => _levelById[id]?.$1;
+  /// Whether [id] is one of the tactics to practise and not only a level.
+  bool isTactic(String id) => _byId.containsKey(id);
 
   Puzzle? byId(String id) {
     if (_byId[id] case final puzzle?) return puzzle;
@@ -325,28 +364,6 @@ class PuzzleCatalog {
     }
     return puzzles.where((p) => p.themes.contains(key));
   }
-
-  /// The puzzle everyone gets on [day] (yyyy-mm-dd): a checkmate in two or
-  /// three of medium strength, so that most players can solve it.
-  Puzzle daily(String day) {
-    // Steps through all of them before one comes again.
-    final number = DateTime.parse(
-      '${day}T00:00:00Z',
-    ).difference(DateTime.utc(2027)).inDays;
-    var step = 67;
-    while (step.gcd(_dailies.length) != 1) {
-      step++;
-    }
-    return _dailies[(number * step) % _dailies.length];
-  }
-
-  late final List<Puzzle> _dailies = [
-    for (final p in puzzles)
-      if (p.rating >= 800 &&
-          p.rating <= 1800 &&
-          (p.themes.contains('mateIn2') || p.themes.contains('mateIn3')))
-        p,
-  ];
 
   int countFor(String key) => inSet(key).length;
 

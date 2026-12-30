@@ -29,18 +29,17 @@ The font is Alegreya (as in Blocks & Spells); only the logo has letters of its o
 ## Pieces and board
 
 - `images/pieces/{w,b}{k,q,r,b,n,p}.webp`: the pieces on the board, 320x320, transparent. Rendered from the
-  front and a little above, made for reading at 40 px: large heads, strong silhouettes. A thin contour keeps
-  them apart from the squares: a cream rim on ebony, a dark walnut edge on ivory (`finish_flat.py`). Check
+  front and a little above, made for reading at 40 px: large heads, strong silhouettes. A thin dark
+  contour keeps them apart from the squares, black on ebony and walnut on ivory (`finish_flat.py`). Check
   changes on both kinds of square in `art/previews/board_2d.png`, which also shows them small and in grey.
   All ivory or all ebony, no gold. Feet on the same line, sizes graded king to pawn.
 - `images/board.webp`: the board from straight above, 2048x2048.
   The squares reach from 5.5 % to 94.5 % of the picture on both axes, exactly.
 
 - `images/pieces/film/{w,b}{k,q,r,b,n,p}.webp`: the 3D piece turning head over heels, 16 frames in 4 x 4 cells
-  of 176 px, for captures. `turn_wn.webp`: a large knight turning, 24 frames in 6 x 4 cells of 384 px, for
-  the change of screens. Made by `tumble.py` and `finish_tumble.py`, drawn by `lib/board/piece_film.dart`.
+  of 176 px, for captures. Made by `tumble.py` and `finish_tumble.py`, drawn by `lib/board/piece_film.dart`.
 
-The 3D set itself is not in the app. It is the source for transitions, effects and the icon, which are
+The 3D set itself is not in the app. It is the source for the start screen, effects and the icon, which are
 rendered ahead of time:
 
 - `art/models/{pawn,knight,bishop,rook,queen,king}.glb`: 1 square = 1.0 unit, foot centred on the origin,
@@ -64,6 +63,10 @@ rendered ahead of time:
   `opposite_pack.py`). One camera for everything, so the pictures lie on top of each other: `chair`, `table`,
   `pieces` (the board), `him` and his loop `him_idle` (cut to his box). `flight.webp` holds 20 frames of the
   camera rising until the board fills the square exactly as `board.webp` does; the game opens with it.
+- `puzzle_desk`, `puzzle_him`, `puzzle_him_idle`: the same for the puzzles page, chin in hand over a beaten king
+  (`art/coach/puzzle_hero.py`, `puzzle_hero_pack.py`; the numbers for placing it are in `widgets/puzzle_hero.dart`).
+- `library_wide` and `library_tall`: his library behind both. Made with Magnific from our colours
+  (`art/library/{wide,tall}.png`), `art/library/pack.py` lets their edges run out into the dark.
 
 ## Interface (`images/ui/`)
 
@@ -73,11 +76,16 @@ what should be cute: `star_on/off`, `star_big_on/off`, `flame`, `check`, `glow_s
 - `trophy_1..8.webp`: one per strength of the coach (Novice to Grandmaster), each a chess piece on a plinth,
   richer from pawn to a crowned king among stars. Clearly different outlines. The same picture dimmed is
   the locked one, so no extra file.
-- `mate_1..4.webp`: emblems for Checkmate in 1, 2, 3 and 4+: a fallen king with one, two, three, four gold gems.
-- `daily`, `tactics`, `mistakes`, `play_coach`, `play_friend`, `quick_match`, `learn`, `progress` icons, 256 px.
+- `checkmate.webp`: the winning king and the beaten one at his feet (`art/ui/checkmate.py`), with a light rim, as
+  it is shown small on dark ground.
+- `play_coach`, `play_friend`, `progress` icons, 256 px.
 
 ## Logo (`images/ui/`)
 
 `logo.webp` and `logo_trace.webp/.json` (the light trails that draw it), both made from Viktor's drawing
 `art/logo/logo.svg` by `art/logo/build.sh`. The drawing is used exactly as it is: its letters are Eczar and
 Molle adjusted by hand (narrowed, tightened, thickened), so the name must never be set again in the fonts.
+
+`puzzles_tag.webp` and `puzzles_last.webp`: PUZZLES in jigsaw pieces of teal enamel, for below the logo; the last
+piece is a picture of its own so that it can drop in. Set in Eczar (`art/logo/Eczar.ttf`, SIL Open Font License) by
+`art/logo/puzzles.py`.

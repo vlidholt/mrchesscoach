@@ -22,7 +22,7 @@ import 'rules_screen.dart';
 import '../widgets/connection.dart';
 
 // -----------------------------------------------------------------------------
-// Navigation helpers, shared with the lobby's recommendations.
+// Navigation helpers.
 
 Future<void> openPuzzles(BuildContext context, String key, String title) =>
     openPuzzle(context, PuzzleSet(key, title));

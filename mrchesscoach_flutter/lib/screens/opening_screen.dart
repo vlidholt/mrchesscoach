@@ -18,6 +18,7 @@ import '../widgets/lettering.dart';
 import '../widgets/result_card.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
+import '../widgets/move_talk.dart';
 import '../widgets/sideways.dart';
 import '../widgets/game_panels.dart';
 import '../widgets/move_badge.dart';
@@ -93,6 +94,7 @@ class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
 
   // Effects.
   final _fx = GlobalKey<FxScopeState>();
+  final _talk = GlobalKey<MoveTalkState>();
   final _boardKey = GlobalKey();
   Color _tint = Palette.gold;
   double _intensity = 0.3;
@@ -412,7 +414,11 @@ class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
               ),
               const SizedBox(height: 6),
             ],
-            TypewriterText(text, style: BubbleText.body),
+            CoachText(
+              text,
+              style: BubbleText.body,
+              typed: true,
+            ),
           ],
         ),
       ),
@@ -521,7 +527,7 @@ class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
               Palette.win,
               icon: FluentIcons.checkmark_24_filled,
             ),
-            Text(_moveLabel(ply, expected.san), style: BubbleText.move),
+            CoachText(_moveLabel(ply, expected.san), style: BubbleText.move),
             if (_streak >= 3)
               _Tag(
                 '$_streak in a row',
@@ -690,6 +696,7 @@ class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
     setState(_stopAutoplay);
     showAskCoach(
       context,
+      talk: _talk.currentState,
       conversationKey: 'opening-${course.id}-$_shown',
       fen: _fen,
       recentSan: [for (final s in _steps.take(_shown)) s.san],
@@ -723,37 +730,43 @@ class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
           tint: _tint,
           intensity: _intensity,
           child: SafeArea(
-            child: CallbackShortcuts(
-              bindings: {
-                const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
-                  if (_mode == _Mode.learn) _go(_shown - 1);
-                },
-                const SingleActivator(LogicalKeyboardKey.arrowRight): () {
-                  if (_mode == _Mode.learn) _go(_shown + 1);
-                },
-                const SingleActivator(LogicalKeyboardKey.space): () {
-                  if (_mode == _Mode.learn) _toggleAutoplay();
-                },
-              },
-              child: Focus(
-                autofocus: true,
-                child: LayoutBuilder(
-                  builder: (context, c) {
-                    final w = c.maxWidth;
-                    final h = c.maxHeight;
-                    final wide =
-                        w >= Breakpoints.desktop ||
-                        (w >= Breakpoints.tablet && w > h * 1.15);
-                    if (_course == null) return _buildLoading(compact: !wide);
-                    return Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (wide) _buildWide(c) else _buildColumn(c),
-                        if (_mode == _Mode.done && _cardVisible)
-                          _completeCard(),
-                      ],
-                    );
+            child: MoveTalk(
+              key: _talk,
+              boards: [
+                if (_shown > 0)
+                  .fromFen(_shown > 1 ? _steps[_shown - 2].fen : _startFen),
+                .fromFen(_fen),
+              ],
+              child: CallbackShortcuts(
+                bindings: {
+                  const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+                    if (_mode == _Mode.learn) _go(_shown - 1);
                   },
+                  const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+                    if (_mode == _Mode.learn) _go(_shown + 1);
+                  },
+                  const SingleActivator(LogicalKeyboardKey.space): () {
+                    if (_mode == _Mode.learn) _toggleAutoplay();
+                  },
+                },
+                child: Focus(
+                  autofocus: true,
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      final w = c.maxWidth;
+                      final h = c.maxHeight;
+                      final wide = Breakpoints.sideBySide(w, h);
+                      if (_course == null) return _buildLoading(compact: !wide);
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (wide) _buildWide(c) else _buildColumn(c),
+                          if (_mode == _Mode.done && _cardVisible)
+                            _completeCard(),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -825,8 +838,9 @@ class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
               child: Entrance(
                 delay: const Duration(milliseconds: 220),
                 offset: const Offset(-18, 0),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+                // No wider than the board, which is narrower in a low window.
+                child: SizedBox(
+                  width: boardSize - 12,
                   child: _chat(),
                 ),
               ),
@@ -874,7 +888,10 @@ class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
         ],
       );
     }
-    final side = (c.maxWidth * 0.34).clamp(350.0, 540.0);
+    final side = (c.maxWidth * 0.34).clamp(
+      c.maxWidth < Breakpoints.desktop ? 300.0 : 350.0,
+      540.0,
+    );
     const topBar = 64.0;
     final boardSize = min(
       c.maxWidth - side - 84,
@@ -1060,10 +1077,11 @@ class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
       return [
         CoachLine(
           id: 'intro',
-          child: TypewriterText(
+          child: CoachText(
             // The start of it; the ideas below say the rest in short.
             course.summary.split(RegExp(r'(?<=[.!?]) ')).take(1).join(' '),
             style: BubbleText.body,
+            typed: true,
           ),
         ),
         if (course.ideas.isNotEmpty)
@@ -1098,7 +1116,11 @@ class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
               ],
             ),
             const SizedBox(height: 5),
-            TypewriterText(step.comment, style: BubbleText.body),
+            CoachText(
+              step.comment,
+              style: BubbleText.body,
+              typed: true,
+            ),
           ],
         ),
       ),
@@ -1115,9 +1137,10 @@ class _OpeningScreenState extends State<OpeningScreen> with BackOnline {
                 icon: FluentIcons.flag_24_filled,
               ),
               const SizedBox(height: 6),
-              TypewriterText(
+              CoachText(
                 'That\'s the whole line. Ready to play it from memory?',
                 style: BubbleText.body,
+                typed: true,
               ),
             ],
           ),
@@ -1899,7 +1922,7 @@ class _Ideas extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: CoachText(
                       idea,
                       style: Typo.body(
                         13.5,

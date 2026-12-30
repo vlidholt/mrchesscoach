@@ -238,17 +238,6 @@ def trophy(n):
             put(star(r, r * .42, edge=.02), "shine", T((x, .05, h)) @ R(rad(a) * .6, 4, "Y"), bevel=.007)
 
 
-def mate(n):
-    """The beaten king on a round of the board, a gold stone for every move."""
-    put(Solid().lathe([(1.02, -.24), (1.06, -.20), (1.06, -.12), (1.02, -.08)]), "gold", bevel=.02)
-    put(Solid().lathe([(.96, -.09), (.96, -.03), (.90, 0)]), "walnut", bevel=.02)
-    piece("k", "ivory", T((-.60, -.08, .335)) @ R(rad(84), 4, "Y") @ R(rad(16), 4, "Z") @ Matrix.Scale(1.34, 4))
-    for i in range(n):
-        u = i - (n - 1) / 2
-        s, M = gem(.245, .19, (u * .56, -.1, 1.37 - .075 * u * u))
-        put(s, "shine", M, bevel=.012)
-
-
 def bow(at, s, name="red"):
     wing = [(.10, -.12), (.42, -.30), (.84, -.38), (.96, -.24), (.96, .24), (.84, .38), (.42, .30), (.10, .12)]
     for f in (1, -1):
@@ -349,7 +338,6 @@ ITEMS = {
 }
 TALL = (1.30, 1.45, 1.50, 1.55, 1.75, 2.05, 2.35, 2.75)
 ITEMS.update({f"trophy_{i}": (lambda i=i: trophy(i), TALL[i - 1] / 2 - .12, TALL[i - 1], 9) for i in range(1, 9)})
-ITEMS.update({f"mate_{i}": (lambda i=i: mate(i), .55, 2.4, 16) for i in range(1, 5)})
 
 if __name__ == "__main__":
     for name, (make, cz, span, pitch) in ITEMS.items():

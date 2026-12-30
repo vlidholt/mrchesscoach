@@ -9,7 +9,6 @@ import '../game/chess_model.dart';
 import '../theme.dart';
 import 'chess_board.dart';
 import 'coach_presence.dart';
-import 'fx.dart';
 
 const _folder = 'assets/images/opposite/';
 
@@ -30,6 +29,9 @@ class Opposite extends StatelessWidget {
   /// How wide his head is.
   static const head = 0.23;
 
+  /// The height of his eyes.
+  static const face = 0.19;
+
   /// Where he is in the picture.
   static const _him = Rect.fromLTRB(0.22, 0.08, 0.80, 0.62);
 
@@ -46,14 +48,7 @@ class Opposite extends StatelessWidget {
     child: Stack(
       clipBehavior: Clip.none,
       children: [
-        // The lamp behind him.
-        Positioned(
-          left: -size * 0.1,
-          top: -size * 0.24,
-          width: size * 1.2,
-          height: size * 1.2,
-          child: const LightRays(opacity: 0.34, rays: 9, speed: 0.012),
-        ),
+        // The light of the lamps behind him.
         Positioned(
           left: size * 0.05,
           top: -size * 0.12,
@@ -105,6 +100,44 @@ class Opposite extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The library he sits in, for a [Stack]: the window with its two lamps is
+/// right behind him, and the picture fades out at its edges.
+class Library extends StatelessWidget {
+  const Library.tall({super.key, required this.behind, required this.width})
+    : _name = 'library_tall',
+      _shape = 2122 / 1200,
+      _eye = 0.485;
+
+  const Library.wide({super.key, required this.behind, required this.width})
+    : _name = 'library_wide',
+      _shape = 1158 / 2048,
+      _eye = 0.36;
+
+  /// Where his face is.
+  final Offset behind;
+
+  /// At least.
+  final double width;
+  final String _name;
+  final double _shape;
+
+  /// How far down the lamps are in the picture.
+  final double _eye;
+
+  @override
+  Widget build(BuildContext context) {
+    // High enough that the ceiling does not fade out below the top.
+    final width = max(this.width, behind.dy * 1.15 / (_shape * _eye));
+    return Positioned(
+      left: behind.dx - width / 2,
+      top: behind.dy - width * _shape * _eye,
+      width: width,
+      height: width * _shape,
+      child: IgnorePointer(child: Opposite._layer(_name)),
+    );
+  }
 }
 
 /// The camera's way from the table up over the board, as a film.

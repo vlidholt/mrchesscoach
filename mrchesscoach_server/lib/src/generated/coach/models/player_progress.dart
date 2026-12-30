@@ -12,8 +12,6 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:mrchesscoach_server/src/generated/protocol.dart' as _idwhoq0v;
 import 'package:serverpod/serverpod.dart' as _is;
-import '../../coach/models/coach_recommendation.dart' as _ivwqlc2m;
-import '../../coach/models/theme_stat.dart' as _iek5uzxi;
 
 /// Everything the progress screen shows.
 abstract class PlayerProgress
@@ -32,13 +30,9 @@ abstract class PlayerProgress
     required this.puzzleStreak,
     required this.bestPuzzleStreak,
     required this.dayStreak,
-    required this.themeStats,
-    required this.motifStats,
     required this.classTotals,
     required this.lessonsCompleted,
     required this.openingsCompleted,
-    required this.mistakesToReview,
-    required this.recommendations,
   });
 
   factory PlayerProgress({
@@ -55,13 +49,9 @@ abstract class PlayerProgress
     required int puzzleStreak,
     required int bestPuzzleStreak,
     required int dayStreak,
-    required List<_iek5uzxi.ThemeStat> themeStats,
-    required List<_iek5uzxi.ThemeStat> motifStats,
     required Map<String, int> classTotals,
     required int lessonsCompleted,
     required int openingsCompleted,
-    required int mistakesToReview,
-    required List<_ivwqlc2m.CoachRecommendation> recommendations,
   }) = _PlayerProgressImpl;
 
   factory PlayerProgress.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -84,22 +74,11 @@ abstract class PlayerProgress
       puzzleStreak: jsonSerialization['puzzleStreak'] as int,
       bestPuzzleStreak: jsonSerialization['bestPuzzleStreak'] as int,
       dayStreak: jsonSerialization['dayStreak'] as int,
-      themeStats: _idwhoq0v.Protocol().deserialize<List<_iek5uzxi.ThemeStat>>(
-        jsonSerialization['themeStats'],
-      ),
-      motifStats: _idwhoq0v.Protocol().deserialize<List<_iek5uzxi.ThemeStat>>(
-        jsonSerialization['motifStats'],
-      ),
       classTotals: _idwhoq0v.Protocol().deserialize<Map<String, int>>(
         jsonSerialization['classTotals'],
       ),
       lessonsCompleted: jsonSerialization['lessonsCompleted'] as int,
       openingsCompleted: jsonSerialization['openingsCompleted'] as int,
-      mistakesToReview: jsonSerialization['mistakesToReview'] as int,
-      recommendations: _idwhoq0v.Protocol()
-          .deserialize<List<_ivwqlc2m.CoachRecommendation>>(
-            jsonSerialization['recommendations'],
-          ),
     );
   }
 
@@ -132,22 +111,12 @@ abstract class PlayerProgress
   /// Days in a row with activity.
   int dayStreak;
 
-  List<_iek5uzxi.ThemeStat> themeStats;
-
-  /// The themes behind the player's mistakes in games.
-  List<_iek5uzxi.ThemeStat> motifStats;
-
   /// Totals of each classification over the player's games, by name.
   Map<String, int> classTotals;
 
   int lessonsCompleted;
 
   int openingsCompleted;
-
-  /// Mistakes from the player's games waiting to be practised.
-  int mistakesToReview;
-
-  List<_ivwqlc2m.CoachRecommendation> recommendations;
 
   /// Returns a shallow copy of this [PlayerProgress]
   /// with some or all fields replaced by the given arguments.
@@ -166,13 +135,9 @@ abstract class PlayerProgress
     int? puzzleStreak,
     int? bestPuzzleStreak,
     int? dayStreak,
-    List<_iek5uzxi.ThemeStat>? themeStats,
-    List<_iek5uzxi.ThemeStat>? motifStats,
     Map<String, int>? classTotals,
     int? lessonsCompleted,
     int? openingsCompleted,
-    int? mistakesToReview,
-    List<_ivwqlc2m.CoachRecommendation>? recommendations,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -191,13 +156,9 @@ abstract class PlayerProgress
       'puzzleStreak': puzzleStreak,
       'bestPuzzleStreak': bestPuzzleStreak,
       'dayStreak': dayStreak,
-      'themeStats': themeStats.toJson(valueToJson: (v) => v.toJson()),
-      'motifStats': motifStats.toJson(valueToJson: (v) => v.toJson()),
       'classTotals': classTotals.toJson(),
       'lessonsCompleted': lessonsCompleted,
       'openingsCompleted': openingsCompleted,
-      'mistakesToReview': mistakesToReview,
-      'recommendations': recommendations.toJson(valueToJson: (v) => v.toJson()),
     };
   }
 
@@ -218,19 +179,9 @@ abstract class PlayerProgress
       'puzzleStreak': puzzleStreak,
       'bestPuzzleStreak': bestPuzzleStreak,
       'dayStreak': dayStreak,
-      'themeStats': themeStats.toJson(
-        valueToJson: (v) => v.toJsonForProtocol(),
-      ),
-      'motifStats': motifStats.toJson(
-        valueToJson: (v) => v.toJsonForProtocol(),
-      ),
       'classTotals': classTotals.toJson(),
       'lessonsCompleted': lessonsCompleted,
       'openingsCompleted': openingsCompleted,
-      'mistakesToReview': mistakesToReview,
-      'recommendations': recommendations.toJson(
-        valueToJson: (v) => v.toJsonForProtocol(),
-      ),
     };
   }
 
@@ -257,13 +208,9 @@ class _PlayerProgressImpl extends PlayerProgress {
     required int puzzleStreak,
     required int bestPuzzleStreak,
     required int dayStreak,
-    required List<_iek5uzxi.ThemeStat> themeStats,
-    required List<_iek5uzxi.ThemeStat> motifStats,
     required Map<String, int> classTotals,
     required int lessonsCompleted,
     required int openingsCompleted,
-    required int mistakesToReview,
-    required List<_ivwqlc2m.CoachRecommendation> recommendations,
   }) : super._(
          gamesPlayed: gamesPlayed,
          wins: wins,
@@ -278,13 +225,9 @@ class _PlayerProgressImpl extends PlayerProgress {
          puzzleStreak: puzzleStreak,
          bestPuzzleStreak: bestPuzzleStreak,
          dayStreak: dayStreak,
-         themeStats: themeStats,
-         motifStats: motifStats,
          classTotals: classTotals,
          lessonsCompleted: lessonsCompleted,
          openingsCompleted: openingsCompleted,
-         mistakesToReview: mistakesToReview,
-         recommendations: recommendations,
        );
 
   /// Returns a shallow copy of this [PlayerProgress]
@@ -305,13 +248,9 @@ class _PlayerProgressImpl extends PlayerProgress {
     int? puzzleStreak,
     int? bestPuzzleStreak,
     int? dayStreak,
-    List<_iek5uzxi.ThemeStat>? themeStats,
-    List<_iek5uzxi.ThemeStat>? motifStats,
     Map<String, int>? classTotals,
     int? lessonsCompleted,
     int? openingsCompleted,
-    int? mistakesToReview,
-    List<_ivwqlc2m.CoachRecommendation>? recommendations,
   }) {
     return PlayerProgress(
       gamesPlayed: gamesPlayed ?? this.gamesPlayed,
@@ -332,10 +271,6 @@ class _PlayerProgressImpl extends PlayerProgress {
       puzzleStreak: puzzleStreak ?? this.puzzleStreak,
       bestPuzzleStreak: bestPuzzleStreak ?? this.bestPuzzleStreak,
       dayStreak: dayStreak ?? this.dayStreak,
-      themeStats:
-          themeStats ?? this.themeStats.map((e0) => e0.copyWith()).toList(),
-      motifStats:
-          motifStats ?? this.motifStats.map((e0) => e0.copyWith()).toList(),
       classTotals:
           classTotals ??
           this.classTotals.map(
@@ -349,10 +284,6 @@ class _PlayerProgressImpl extends PlayerProgress {
           ),
       lessonsCompleted: lessonsCompleted ?? this.lessonsCompleted,
       openingsCompleted: openingsCompleted ?? this.openingsCompleted,
-      mistakesToReview: mistakesToReview ?? this.mistakesToReview,
-      recommendations:
-          recommendations ??
-          this.recommendations.map((e0) => e0.copyWith()).toList(),
     );
   }
 }

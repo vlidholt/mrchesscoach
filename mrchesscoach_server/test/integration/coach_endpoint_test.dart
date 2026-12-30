@@ -210,7 +210,6 @@ void main() {
     test('when opening the progress page then stats are complete', () async {
       final progress = await endpoints.progress.progress(bob);
       expect(progress.puzzleRating, greaterThan(0));
-      expect(progress.recommendations, isNotEmpty);
       final sets = await endpoints.learn.puzzleSets(bob);
       expect(sets.where((s) => s.category == 'openings'), hasLength(12));
     });

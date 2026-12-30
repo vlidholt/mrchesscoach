@@ -1,24 +1,26 @@
 import 'dart:math';
 
-import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:mrchesscoach_client/mrchesscoach_client.dart';
 
 import '../client.dart';
 import '../theme.dart';
-import '../widgets/surface.dart';
 import '../widgets/art.dart';
 import '../widgets/buttons.dart';
 import '../widgets/coach_avatar.dart';
+import '../widgets/connection.dart';
+import '../widgets/fx.dart';
 import '../widgets/lettering.dart';
 import '../widgets/motion.dart';
-import '../widgets/stars.dart';
+import '../widgets/opposite.dart';
+import '../widgets/puzzle_hero.dart';
 import 'first_time.dart';
-import '../widgets/connection.dart';
 import 'puzzle_screen.dart';
 
-/// The puzzles: "Checkmate in 1, 2, 3, 4+" with their levels and one big Play
-/// button, and below the daily puzzle, tactics and the player's mistakes.
+/// The names of the difficulties, by their number on the server.
+const puzzleDifficulties = ['Easy', 'Medium', 'Hard', 'Expert'];
+
+/// The checkmate puzzles: a difficulty, and its levels one after the other.
 class PuzzleHomeTab extends StatefulWidget {
   const PuzzleHomeTab({
     super.key,
@@ -62,20 +64,18 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
       if (!mounted) return;
       setState(() {
         _home = home;
-        _chosen ??= home.currentMateIn;
+        _chosen ??= home.difficulty;
       });
     } catch (_) {
       if (mounted) setState(() => _failed = _home == null);
     }
   }
 
-  bool get _isNew =>
-      _home!.dailyStreak == 0 && _home!.ladders.every((l) => l.totalStars == 0);
+  bool get _isNew => _home!.sagas.every((s) => s.stars.isEmpty);
 
-  MateLadder get _ladder => _home!.ladders.firstWhere(
-    (ladder) => ladder.mateIn == _chosen,
-    orElse: () => _home!.ladders.first,
-  );
+  PuzzleSaga get _saga => _home!.sagas[_chosen ?? _home!.difficulty];
+
+  bool get _finished => _saga.nextLevel > _saga.levels;
 
   Future<void> _open(PuzzleSource source) async {
     if (_isNew) {
@@ -90,14 +90,33 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
     await _load();
   }
 
-  Future<void> _pickLevel() async {
-    final ladder = _ladder;
-    final level = await showDialog<int>(
-      context: context,
-      barrierColor: Palette.veil,
-      builder: (_) => LevelsDialog(ladder: ladder),
+  Future<void> _play() => _open(PuzzleLevel(_saga.difficulty));
+
+  Future<void> _playSkipped(int level) {
+    final others = _saga.skipped.where((l) => l != level);
+    return _open(
+      PuzzleLevel(
+        _saga.difficulty,
+        level: level,
+        // The ones after it first, then those before.
+        then: [
+          ...others.where((l) => l > level),
+          ...others.where((l) => l < level),
+        ],
+      ),
     );
-    if (level != null) await _open(MateLevel(ladder.mateIn, level));
+  }
+
+  Future<void> _pickSkipped() async {
+    final skipped = _saga.skipped;
+    final level = skipped.length == 1
+        ? skipped.first
+        : await showDialog<int>(
+            context: context,
+            barrierColor: Palette.veil,
+            builder: (_) => _SkippedDialog(levels: skipped),
+          );
+    if (level != null && mounted) await _playSkipped(level);
   }
 
   @override
@@ -109,7 +128,7 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
           children: [
             const CoachAvatar(size: 90, mood: CoachMood.surprised),
             const SizedBox(height: 16),
-            Text('I cannot reach the club right now.', style: Typo.body(16)),
+            Text('I cannot find my puzzles right now.', style: Typo.body(16)),
             const SizedBox(height: 16),
             GoldButton(label: 'Try again', onPressed: _load),
           ],
@@ -125,429 +144,218 @@ class _PuzzleHomeTabState extends State<PuzzleHomeTab> with BackOnline {
     );
   }
 
+  static const _controlsHeight = 44.0 + 8 + SagaPath.height + 2 + 54 + 6 + 64;
+
+  /// Phones and upright tablets: he sits above the controls. On phones the
+  /// logo is at the top left, and the lobby puts its numbers at the right.
   Widget _tall(Size size) {
-    final scale = min(
-      size.width / 375,
-      size.height / 545,
-    ).clamp(0.8, 1.75).toDouble();
-    return Center(
-      child: SizedBox(
-        width: min(size.width - 28, 360 * scale),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            TitleText('Checkmate in …', size: 34 * scale),
-            _ladders(scale, 2),
-            _play(scale),
-            _others(scale),
-          ],
+    final big = size.width >= Breakpoints.tablet;
+    final scale = big
+        ? 1.35
+        : (size.height / 620).clamp(0.78, 1.0) *
+              (size.width / 375).clamp(0.85, 1.0);
+    final controls = (_controlsHeight + 14 + 8) * scale;
+    const seen = PuzzleHero.bottom - PuzzleHero.top;
+    final widest = (size.width - 8) / PuzzleHero.width;
+    final air = 14 * scale;
+    final shape = PuzzleLogo.shape;
+    final double table, logo;
+    if (big) {
+      logo = min(size.width * 0.40, size.height * 0.23 / shape);
+      table = min(widest, (size.height - controls - logo * shape - air) / seen);
+    } else {
+      table = min(widest, (size.height - controls - 14) / seen);
+      // At the left, above his hair or beside it, whichever is larger.
+      final above = size.height - controls - seen * table - air - 6;
+      final beside = size.width / 2 - PuzzleHero.head * table / 2 - 14 - 8;
+      logo = max(min(size.width * 0.46, above / shape), beside);
+    }
+    final free = size.height - controls - seen * table - logo * shape;
+    final top = size.height - controls - PuzzleHero.bottom * table;
+    final face = PuzzleHero.face * table;
+    final left = size.width / 2 - face.dx;
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
+      children: [
+        Library.tall(
+          behind: Offset(left, top) + face,
+          width: size.width * 1.5,
         ),
-      ),
+        Positioned(left: left, top: top, child: _seat(table)),
+        Positioned(
+          left: big ? null : 14,
+          top: big ? max(0, (free - air) * 0.5) : 6,
+          child: PopIn(from: 0.8, child: PuzzleLogo(width: logo)),
+        ),
+        Positioned(
+          bottom: 14 * scale,
+          width: min(size.width - 32, 360 * scale),
+          child: _controls(scale),
+        ),
+      ],
     );
   }
 
+  /// Everything else: he fills the height, the logo and controls beside him.
   Widget _wide(Size size) {
-    final scale = min(
-      size.width / 860,
-      size.height / 470,
-    ).clamp(0.62, 1.4).toDouble();
-    return Center(
-      child: SizedBox(
-        width: 800 * scale,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            TitleText('Checkmate in …', size: 38 * scale),
-            _ladders(scale * 1.12, 4),
-            SizedBox(width: 360 * scale, child: _play(scale)),
-            SizedBox(width: 560 * scale, child: _others(scale)),
-          ],
-        ),
-      ),
+    final scale = (size.height / 600).clamp(0.6, 1.3);
+    final column = min(size.width * 0.38, 370 * scale);
+    final shape = PuzzleLogo.shape;
+    final left = size.height - (_controlsHeight + 50) * scale;
+    final logo = min(column * 0.86, left / shape).clamp(60.0, 420.0);
+    final gap = size.width * 0.05;
+    final table = min(
+      size.height / (0.96 - PuzzleHero.top),
+      size.width - column - gap * 1.6,
     );
-  }
-
-  Widget _ladders(double scale, int columns) {
-    final ladders = _home!.ladders;
-    final gap = 10 * scale;
-    Widget card(int i) => Expanded(
-      child: PopIn(
-        delay: Duration(milliseconds: 60 * i),
-        from: 0.7,
-        child: _LadderCard(
-          ladder: ladders[i],
-          chosen: ladders[i].mateIn == _ladder.mateIn,
-          scale: scale,
-          onPressed: () => setState(() => _chosen = ladders[i].mateIn),
-        ),
-      ),
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    final whole = table + gap * 0.6 + column;
+    final start = max(0.0, (size.width - whole) / 2);
+    final x = start;
+    final room = size.height - table * 0.95;
+    final top = max(room * 0.6 - PuzzleHero.top * table * 0.4, room);
+    final face = Offset(x, top) + PuzzleHero.face * table;
+    return Stack(
+      clipBehavior: Clip.none,
       children: [
-        for (var row = 0; row < ladders.length; row += columns) ...[
-          if (row > 0) SizedBox(height: gap),
-          Row(
-            children: [
-              for (
-                var i = row;
-                i < min(row + columns, ladders.length);
-                i++
-              ) ...[if (i > row) SizedBox(width: gap), card(i)],
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _play(double scale) {
-    final ladder = _ladder;
-    final level = min(ladder.nextLevel, ladder.levels);
-    return Row(
-      children: [
-        Expanded(
-          child: GameButton.play(
-            label: 'Play level $level',
-            width: double.infinity,
-            height: 64 * scale,
-            onPressed: () => _open(MateLevel(ladder.mateIn, level)),
-          ),
+        Library.wide(
+          behind: face,
+          width: max((size.width - face.dx) * 2, size.height * 1.9),
         ),
-        SizedBox(width: 8 * scale),
-        RoundButton(
-          label: 'All levels',
-          icon: FluentIcons.grid_24_filled,
-          size: 58 * scale,
-          onPressed: _pickLevel,
-        ),
-      ],
-    );
-  }
-
-  Widget _others(double scale) {
-    final home = _home!;
-    return Row(
-      children: [
-        Expanded(
-          child: _Tile(
-            name: 'Daily puzzle',
-            art: 'ui/daily',
-            icon: FluentIcons.calendar_star_24_filled,
-            scale: scale,
-            detail: home.dailyStars == null
-                ? (home.dailyStreak > 0
-                      ? '${home.dailyStreak} days in a row'
-                      : 'New today')
-                : null,
-            stars: home.dailyStars,
-            glows: home.dailyStars == null,
-            onPressed: () => _open(const DailyPuzzle()),
-          ),
-        ),
-        SizedBox(width: 8 * scale),
-        Expanded(
-          child: _Tile(
-            name: 'Tactics',
-            art: 'ui/tactics',
-            icon: FluentIcons.flash_24_filled,
-            scale: scale,
-            detail: 'Rating ${home.puzzleRating}',
-            onPressed: () => _open(const PuzzleSet('mixed', 'Tactics')),
-          ),
-        ),
-        SizedBox(width: 8 * scale),
-        Expanded(
-          child: _Tile(
-            name: 'Your mistakes',
-            art: 'ui/mistakes',
-            icon: FluentIcons.wrench_24_filled,
-            scale: scale,
-            detail: home.mistakesToReview == 0
-                ? 'None to fix'
-                : '${home.mistakesToReview} to fix',
-            onPressed: () =>
-                _open(const PuzzleSet(mistakesSetKey, 'Your mistakes')),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LadderCard extends StatelessWidget {
-  const _LadderCard({
-    required this.ladder,
-    required this.chosen,
-    required this.scale,
-    required this.onPressed,
-  });
-
-  final MateLadder ladder;
-  final bool chosen;
-  final double scale;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final moves = ladder.mateIn >= 4 ? '4+' : '${ladder.mateIn}';
-    return PressButton(
-      label: 'Checkmate in $moves',
-      selected: chosen,
-      onPressed: onPressed,
-      builder: (context, pressed) => SizedBox(
-        height: 104 * scale,
-        child: Surface(
-          chosen: chosen,
-
+        Positioned(left: x, top: top, child: _seat(table)),
+        Positioned(
+          left: start + whole - column,
+          top: 0,
+          bottom: 0,
+          width: column,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ArtImage(
-                    'ui/mate_${min(ladder.mateIn, 4)}',
-                    height: 54 * scale,
-                  ),
-                  SizedBox(width: 10 * scale),
-                  TitleText(
-                    moves,
-                    size: 46 * scale,
-                    color: chosen ? Palette.goldBright : Palette.ivory,
-                  ),
-                ],
-              ),
-              SizedBox(height: 5 * scale),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Star(size: 15 * scale),
-                  SizedBox(width: 5 * scale),
-                  Label(
-                    '${ladder.totalStars}',
-                    size: 14.5 * scale,
-                    color: Palette.parchment,
-                  ),
-                ],
-              ),
+              PopIn(from: 0.8, child: PuzzleLogo(width: logo)),
+              SizedBox(height: 22 * scale),
+              _controls(scale),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
-}
 
-class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.name,
-    required this.art,
-    required this.icon,
-    required this.scale,
-    required this.onPressed,
-    this.detail,
-    this.stars,
-    this.glows = false,
-  });
-
-  final String name;
-  final String art;
-
-  /// Shown until [art] exists.
-  final IconData icon;
-  final double scale;
-  final VoidCallback onPressed;
-  final String? detail;
-  final int? stars;
-  final bool glows;
-
-  @override
-  Widget build(BuildContext context) => PressButton(
-    label: name,
-    onPressed: onPressed,
-    builder: (context, pressed) => SizedBox(
-      height: 112 * scale,
-      child: Surface(
-        margin: 4 * scale,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ArtImage.orElse(
-              art,
-              height: 40 * scale,
-              child: Icon(icon, size: 32 * scale, color: Palette.goldBright),
-            ),
-            SizedBox(height: 7 * scale),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Label(name, size: 15.5 * scale),
-            ),
-            SizedBox(height: 6 * scale),
-            SizedBox(
-              height: 15 * scale,
-              child: stars == null
-                  ? FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Label(
-                        detail ?? '',
-                        size: 13 * scale,
-                        color: glows ? Palette.goldBright : Palette.parchment,
-                      ),
-                    )
-                  : StarRow(stars: stars!, size: 14 * scale),
-            ),
-          ],
-        ),
-      ),
-    ),
+  Widget _seat(double size) => Entrance(
+    duration: const Duration(milliseconds: 900),
+    offset: const Offset(0, 24),
+    scale: 0.95,
+    child: PuzzleHero(size: size),
   );
-}
 
-/// The levels of one ladder, as numbered stones with their stars, a chapter at
-/// a time.
-class LevelsDialog extends StatefulWidget {
-  const LevelsDialog({super.key, required this.ladder});
-
-  final MateLadder ladder;
-
-  @override
-  State<LevelsDialog> createState() => _LevelsDialogState();
-}
-
-class _LevelsDialogState extends State<LevelsDialog> {
-  static const _cell = 66.0, _row = 74.0, _height = 380.0;
-  static const _chapters = ['Easy', 'Medium', 'Hard', 'Expert'];
-
-  late int _chapter =
-      (min(widget.ladder.nextLevel, widget.ladder.levels) - 1) ~/
-      widget.ladder.chapterLevels;
-
-  final _scrolls = <int, ScrollController>{};
-
-  @override
-  void dispose() {
-    for (final scroll in _scrolls.values) {
-      scroll.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ladder = widget.ladder;
-    final moves = ladder.mateIn >= 4 ? '4+' : '${ladder.mateIn}';
-    final height = min(_height, MediaQuery.sizeOf(context).height * 0.5);
-    return PaperDialog(
-      title: 'Checkmate in $moves',
-      width: 420,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Segments(
-            labels: _chapters,
-            index: _chapter,
-            onChanged: (i) => setState(() => _chapter = i),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: height,
-            child: LayoutBuilder(
-              builder: (context, c) => _grid(ladder, c.maxWidth, height),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _grid(MateLadder ladder, double width, double height) {
-    final before = _chapter * ladder.chapterLevels;
-    final columns = (width / _cell).floor().clamp(3, 8);
-    final rows = (ladder.chapterLevels / columns).ceil();
-    int stars(int level) => level >= 1 && level <= ladder.stars.length
-        ? ladder.stars[level - 1]
-        : 0;
-    // Where to go on in this chapter.
-    var next = ladder.nextLevel;
-    if (next <= before || next > before + ladder.chapterLevels) {
-      next = before + 1;
-      while (stars(next) > 0) {
-        next++;
-      }
-    }
-    return GridView.builder(
-      key: ValueKey(_chapter),
-      controller: _scrolls[_chapter] ??= ScrollController(
-        initialScrollOffset:
-            (((next - before - 1) ~/ columns) * _row - height / 3)
-                .clamp(0, max(0, rows * _row - height))
-                .toDouble(),
-      ),
-      padding: EdgeInsets.zero,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        mainAxisExtent: _row,
-      ),
-      itemCount: ladder.chapterLevels,
-      itemBuilder: (context, i) {
-        final level = before + i + 1;
-        return _LevelStone(
-          level: level,
-          stars: stars(level),
-          next: level == next,
-          // The first of a chapter, solved ones, and what follows them.
-          open: i == 0 || stars(level) > 0 || stars(level - 1) > 0,
-        );
-      },
-    );
-  }
-}
-
-class _LevelStone extends StatelessWidget {
-  const _LevelStone({
-    required this.level,
-    required this.stars,
-    required this.next,
-    required this.open,
-  });
-
-  final int level;
-  final int stars;
-  final bool next;
-
-  /// Solved, or the next one. The others open one after the other.
-  final bool open;
-
-  @override
-  Widget build(BuildContext context) => PressButton(
-    label: open ? 'Level $level, $stars stars' : 'Level $level, still closed',
-    onPressed: open ? () => Navigator.of(context).pop(level) : null,
-    builder: (context, pressed) => Center(
-      child: SizedBox(
-        width: 58,
-        height: 62,
-        child: Opacity(
-          opacity: open ? 1 : 0.45,
-          child: Surface(
-            chosen: next,
-
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+  Widget _controls(double scale) {
+    final saga = _saga;
+    final skipped = saga.skipped.length;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Segments(
+          labels: puzzleDifficulties,
+          index: saga.difficulty,
+          height: 44 * scale,
+          onChanged: (i) => setState(() => _chosen = i),
+        ),
+        SizedBox(height: 8 * scale),
+        SagaPath(
+          key: ValueKey(saga.difficulty),
+          next: saga.nextLevel,
+          levels: saga.levels,
+          stars: saga.stars,
+          skipped: saga.skipped.toSet(),
+          scale: scale,
+          onNext: _play,
+          onSkipped: _playSkipped,
+        ),
+        SizedBox(height: 2 * scale),
+        SizedBox(
+          height: 54 * scale,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Label(
-                  '$level',
-                  size: level > 999 ? 17 : 20,
-                  weight: FontWeight.w700,
-                ),
-                const SizedBox(height: 5),
-                SizedBox(
-                  height: 11,
-                  child: stars > 0 ? StarRow(stars: stars, size: 11) : null,
+                ArtImage('ui/checkmate', height: 54 * scale),
+                SizedBox(width: 10 * scale),
+                TitleText(
+                  _finished
+                      ? 'All levels played'
+                      : 'Checkmate in ${saga.nextMateIn}',
+                  size: 27 * scale,
                 ),
               ],
             ),
           ),
+        ),
+        SizedBox(height: 6 * scale),
+        Row(
+          children: [
+            Expanded(
+              child: _finished && skipped == 0
+                  ? GameButton.play(
+                      label: 'Well done!',
+                      width: double.infinity,
+                      height: 64 * scale,
+                      onPressed: null,
+                    )
+                  : GameButton.play(
+                      label: _finished
+                          ? 'Play the skipped'
+                          : 'Play level ${saga.nextLevel}',
+                      width: double.infinity,
+                      height: 64 * scale,
+                      onPressed: _finished ? _pickSkipped : _play,
+                    ),
+            ),
+            if (skipped > 0 && !_finished) ...[
+              SizedBox(width: 10 * scale),
+              GameButton(
+                label: '$skipped skipped',
+                color: ButtonColor.dark,
+                width: 116 * scale,
+                height: 64 * scale,
+                onPressed: _pickSkipped,
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The levels that wait for another try.
+class _SkippedDialog extends StatelessWidget {
+  const _SkippedDialog({required this.levels});
+
+  final List<int> levels;
+
+  @override
+  Widget build(BuildContext context) => PaperDialog(
+    title: 'Skipped levels',
+    width: 380,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+      ),
+      child: SingleChildScrollView(
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final level in levels)
+              LevelStone(
+                level: level,
+                skipped: true,
+                scale: 1.15,
+                onPressed: () => Navigator.of(context).pop(level),
+              ),
+          ],
         ),
       ),
     ),

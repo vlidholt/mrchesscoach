@@ -1,11 +1,11 @@
-"""Renders the 2D set, straight from the side. blender -b -P flat.py -- [samples] ; then finish_flat.py"""
+"""Renders the 2D set, straight from the side. blender -b -P flat.py -- [samples] ; then finish_flat.py. SIDES=b renders one colour."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
 
 samples = int(sys.argv[sys.argv.index("--") + 1]) if "--" in sys.argv and len(sys.argv) > sys.argv.index("--") + 1 else 96
 SIZE, SPAN = 640, 1.18
-for side in "wb":
+for side in os.environ.get("SIDES", "wb"):
     reset(samples)
     world(.95 if side == "w" else 1.0)
     area((0, -4, .8), (0, 0, .5), 2.4, 40 if side == "w" else 30, "#FFF4E4")

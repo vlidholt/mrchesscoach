@@ -54,8 +54,8 @@ learn:
   - puzzleSets:
   - nextPuzzle:
   - puzzleHome:
-  - mateLevel:
-  - dailyPuzzle:
+  - puzzleLevel:
+  - skipLevel:
   - puzzleHint:
   - puzzleMove:
   - explainPuzzle:

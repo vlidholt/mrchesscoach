@@ -17,13 +17,7 @@ fields:
   bestPuzzleStreak: int
   ### Days in a row with activity.
   dayStreak: int
-  themeStats: List<ThemeStat>
-  ### The themes behind the player's mistakes in games.
-  motifStats: List<ThemeStat>
   ### Totals of each classification over the player's games, by name.
   classTotals: Map<String, int>
   lessonsCompleted: int
   openingsCompleted: int
-  ### Mistakes from the player's games waiting to be practised.
-  mistakesToReview: int
-  recommendations: List<CoachRecommendation>

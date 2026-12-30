@@ -1,4 +1,5 @@
-### The best result on one level of the checkmate puzzles.
+### The best result on one checkmate puzzle. The levels that people see mix
+### the lengths, see `PuzzleCatalog.sagas`; a result stays with its puzzle.
 class: MateLevelResult
 table: mate_level_result
 serverOnly: true
@@ -6,8 +7,9 @@ fields:
   userId: UuidValue
   ### Moves to checkmate: 1, 2, 3, or 4 for four and more.
   mateIn: int
-  ### The level, from 1.
+  ### The place of the puzzle among those of its length, from 1.
   level: int
+  ### 1 to 3, or 0 when it was skipped.
   stars: int
   updatedAt: DateTime, default=now
 indexes:

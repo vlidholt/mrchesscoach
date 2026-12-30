@@ -18,7 +18,6 @@ fields:
   setName: String?
   ### Moves to checkmate if that is the goal, null for other tactics.
   mateIn: int?
-  ### The level on the ladder of [mateIn], if it was played from there.
+  ### The difficulty and level, for the puzzles that are played in order.
+  difficulty: int?
   level: int?
-  ### The puzzle of the day.
-  daily: bool, default=false

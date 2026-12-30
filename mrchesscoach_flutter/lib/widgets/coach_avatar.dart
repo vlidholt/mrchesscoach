@@ -24,7 +24,7 @@ abstract final class BubbleText {
       Typo.body(13, color: Palette.inkMuted, weight: FontWeight.w500);
 
   static TextStyle get headline =>
-      Typo.title(20, color: Palette.ink).copyWith(height: 1.1);
+      Typo.title(18.5, color: Palette.ink).copyWith(height: 1.1);
 
   static TextStyle get move =>
       Typo.mono(14, color: Palette.ink).copyWith(fontWeight: FontWeight.w700);
@@ -346,37 +346,6 @@ class _Reaction extends StatelessWidget {
   }
 }
 
-/// Reveals [text] like it is being typed, once per distinct text.
-class TypewriterText extends StatelessWidget {
-  const TypewriterText(this.text, {super.key, required this.style});
-
-  final String text;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final ms = min(1500, 200 + text.length * 13);
-    return TweenAnimationBuilder<int>(
-      key: ValueKey(text),
-      tween: IntTween(begin: 0, end: text.length),
-      duration: Duration(milliseconds: ms),
-      builder: (context, n, _) => Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: text.substring(0, n)),
-            // Reserve the space of the rest so the layout doesn't jump.
-            TextSpan(
-              text: text.substring(n),
-              style: const TextStyle(color: Colors.transparent),
-            ),
-          ],
-        ),
-        style: style,
-      ),
-    );
-  }
-}
-
 /// Three dots while the coach is thinking.
 class CoachThinking extends StatefulWidget {
   const CoachThinking({
@@ -661,8 +630,8 @@ class CoachLine {
   final Color accent;
 }
 
-/// The coach, as large as there is room for, and what he says beside him.
-/// The bubbles scroll when they need more room.
+/// The coach at the left, and what he says at the right of him, never on top of
+/// him. The bubbles scroll when they need more room.
 class CoachChat extends StatefulWidget {
   const CoachChat({
     super.key,
@@ -748,33 +717,25 @@ class _CoachChatState extends State<CoachChat> {
     final large = media.size.shortestSide >= 600;
     final row = LayoutBuilder(
       builder: (context, c) {
+        // Never so large that his words lack room, however high it is here.
         final size = min(
           c.maxHeight.isFinite ? c.maxHeight : 160.0,
-          min(c.maxWidth * 0.44, 270.0),
+          (c.maxWidth * 0.31).clamp(0.0, large ? 190.0 : 140.0),
         );
         // Short words are beside his face, long ones take all the height.
         final height = c.maxHeight.isFinite ? c.maxHeight : size;
         final face = height - size * 0.58 + widget.sink;
         final beside = (face / height * 2 - 1).clamp(-1.0, 1.0);
-        // In a tall panel he is larger, and speaks above his head, as long as
-        // a whole explanation has room there.
-        const words = 250.0;
-        final above =
-            c.maxHeight.isFinite &&
-            height > max(words + 200, c.maxWidth * 0.95);
-        final bust = above
-            ? min(c.maxWidth * 0.92, min(height * 0.58, height - words))
-            : size;
         return Stack(
           clipBehavior: Clip.none,
           children: [
             Positioned(
-              left: above ? (c.maxWidth - bust) / 2 : -size * 0.1,
+              left: 0,
               bottom: -widget.sink,
-              width: bust,
-              height: bust,
+              width: size,
+              height: size,
               child: CoachBust(
-                size: bust,
+                size: size,
                 mood: widget.mood,
                 accent: widget.accent,
                 bright: widget.speaking,
@@ -782,15 +743,8 @@ class _CoachChatState extends State<CoachChat> {
               ),
             ),
             Padding(
-              padding: above
-                  ? EdgeInsets.only(bottom: bust * 0.97)
-                  : EdgeInsets.only(left: size * 0.79),
-              child: Align(
-                alignment: above
-                    ? Alignment.bottomCenter
-                    : Alignment(0, beside),
-                child: _words(above: above),
-              ),
+              padding: EdgeInsets.only(left: size * 0.94),
+              child: Align(alignment: Alignment(0, beside), child: _words()),
             ),
           ],
         );
@@ -806,7 +760,7 @@ class _CoachChatState extends State<CoachChat> {
     );
   }
 
-  Widget _words({bool above = false}) => ShaderMask(
+  Widget _words() => ShaderMask(
     blendMode: BlendMode.dstIn,
     shaderCallback: (rect) => const LinearGradient(
       begin: Alignment.topCenter,
@@ -816,7 +770,7 @@ class _CoachChatState extends State<CoachChat> {
     ).createShader(rect),
     child: SingleChildScrollView(
       controller: _scroll,
-      padding: EdgeInsets.fromLTRB(above ? 8 : 14, 6, above ? 8 : 4, 14),
+      padding: const EdgeInsets.fromLTRB(14, 6, 4, 14),
       child: AnimatedSize(
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,

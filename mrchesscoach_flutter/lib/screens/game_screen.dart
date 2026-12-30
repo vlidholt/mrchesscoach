@@ -12,12 +12,14 @@ import '../client.dart';
 import '../game/chess_model.dart';
 import '../game/game_controller.dart';
 import '../settings.dart';
+import '../rules/rules.dart';
 import '../theme.dart';
 import '../widgets/ask_coach_dialog.dart';
 import '../widgets/art.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
+import '../widgets/move_talk.dart';
 import '../widgets/game_panels.dart';
 import '../widgets/move_badge.dart';
 import '../widgets/opposite.dart';
@@ -78,6 +80,7 @@ class _GameScreenState extends State<GameScreen> with BackOnline {
   int? _viewPly;
 
   final _fx = GlobalKey<FxScopeState>();
+  final _talk = GlobalKey<MoveTalkState>();
   Color _tint = Palette.gold;
   double _intensity = 0.3;
   Timer? _tintTimer;
@@ -272,6 +275,7 @@ class _GameScreenState extends State<GameScreen> with BackOnline {
     final c = _controller..noteHelp();
     showAskCoach(
       context,
+      talk: _talk.currentState,
       conversationKey: 'game-${c.game.id}-${c.game.moves.length}',
       fen: c.game.fen,
       recentSan: c.sanMoves,
@@ -345,6 +349,16 @@ class _GameScreenState extends State<GameScreen> with BackOnline {
     return board;
   }
 
+  /// What the coach may be talking about: the board as it is, and as it was a
+  /// move ago.
+  List<RulesPosition> _talkedAbout() {
+    final ply = _viewPly ?? _controller.game.moves.length - 1;
+    return [
+      .of(_viewPly == null ? _controller.position : _positionAt(ply)),
+      if (ply >= 0) .of(_positionAt(ply - 1)),
+    ];
+  }
+
   void _step(int delta) {
     final last = _controller.game.moves.length - 1;
     final current = _viewPly ?? last;
@@ -364,51 +378,54 @@ class _GameScreenState extends State<GameScreen> with BackOnline {
           tint: _tint,
           intensity: _intensity,
           child: SafeArea(
-            child: CallbackShortcuts(
-              bindings: {
-                const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-                    _step(-1),
-                const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-                    _step(1),
-                const SingleActivator(LogicalKeyboardKey.escape): () =>
-                    _view(null),
-              },
-              child: Focus(
-                autofocus: true,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ListenableBuilder(
-                      listenable: Settings.instance,
-                      builder: (context, _) => LayoutBuilder(
-                        builder: (context, constraints) {
-                          final w = constraints.maxWidth;
-                          final h = constraints.maxHeight;
-                          final wide =
-                              w >= Breakpoints.desktop ||
-                              (w >= 600 && w > h * 1.15);
-                          return wide
-                              ? _buildWide(constraints)
-                              : _buildColumn(constraints);
-                        },
+            child: MoveTalk(
+              key: _talk,
+              boards: _talkedAbout(),
+              child: CallbackShortcuts(
+                bindings: {
+                  const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+                      _step(-1),
+                  const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+                      _step(1),
+                  const SingleActivator(LogicalKeyboardKey.escape): () =>
+                      _view(null),
+                },
+                child: Focus(
+                  autofocus: true,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ListenableBuilder(
+                        listenable: Settings.instance,
+                        builder: (context, _) => LayoutBuilder(
+                          builder: (context, constraints) {
+                            final w = constraints.maxWidth;
+                            final h = constraints.maxHeight;
+                            final wide = Breakpoints.sideBySide(w, h);
+                            return wide
+                                ? _buildWide(constraints)
+                                : _buildColumn(constraints);
+                          },
+                        ),
                       ),
-                    ),
-                    if (_controller.isOver &&
-                        !_overlayDismissed &&
-                        _viewPly == null)
-                      _GameOver(
-                        game: _controller.game,
-                        level: _controller.level,
-                        lesson: widget.lesson,
-                        canUndo: _controller.canUndo,
-                        busy: _startingRematch,
-                        onRematch: _rematch,
-                        onUndo: _controller.undo,
-                        onReview: _review,
-                        onLook: () => setState(() => _overlayDismissed = true),
-                        onLobby: () => Navigator.of(context).pop(),
-                      ),
-                  ],
+                      if (_controller.isOver &&
+                          !_overlayDismissed &&
+                          _viewPly == null)
+                        _GameOver(
+                          game: _controller.game,
+                          level: _controller.level,
+                          lesson: widget.lesson,
+                          canUndo: _controller.canUndo,
+                          busy: _startingRematch,
+                          onRematch: _rematch,
+                          onUndo: _controller.undo,
+                          onReview: _review,
+                          onLook: () =>
+                              setState(() => _overlayDismissed = true),
+                          onLobby: () => Navigator.of(context).pop(),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -459,8 +476,9 @@ class _GameScreenState extends State<GameScreen> with BackOnline {
               ),
             ),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+              // No wider than the board, which is narrower in a low window.
+              child: SizedBox(
+                width: boardSize - 12,
                 child: GameCoachChat(
                   controller: _controller,
                   lessonTips: widget.lesson?.tips ?? const [],
@@ -504,7 +522,10 @@ class _GameScreenState extends State<GameScreen> with BackOnline {
     final low = c.maxHeight < 520;
     final side = low
         ? (c.maxWidth * 0.42).clamp(280.0, 400.0)
-        : (c.maxWidth * 0.34).clamp(350.0, 540.0);
+        : (c.maxWidth * 0.34).clamp(
+            c.maxWidth < Breakpoints.desktop ? 300.0 : 350.0,
+            540.0,
+          );
     const evalWidth = 18.0;
     final topBar = low ? 0.0 : 64.0;
     final material = low ? 0.0 : 30.0;

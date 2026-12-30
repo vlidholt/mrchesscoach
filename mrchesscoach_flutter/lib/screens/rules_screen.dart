@@ -17,6 +17,7 @@ import '../widgets/buttons.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
+import '../widgets/move_talk.dart';
 import '../widgets/game_panels.dart' show ActionBar, ActionItem;
 import '../widgets/lettering.dart';
 import '../widgets/pips.dart';
@@ -280,9 +281,7 @@ class _RulesScreenState extends State<RulesScreen> {
               child: LayoutBuilder(
                 builder: (context, c) {
                   final w = c.maxWidth, h = c.maxHeight;
-                  final wide =
-                      w >= Breakpoints.desktop ||
-                      (w >= Breakpoints.tablet && w > h * 1.15);
+                  final wide = Breakpoints.sideBySide(w, h);
                   return wide ? _wide(c) : _tall(c);
                 },
               ),
@@ -317,8 +316,9 @@ class _RulesScreenState extends State<RulesScreen> {
             ),
             const SizedBox(height: 6),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+              // No wider than the board, which is narrower in a low window.
+              child: SizedBox(
+                width: board - 12,
                 child: _coach(),
               ),
             ),
@@ -350,7 +350,10 @@ class _RulesScreenState extends State<RulesScreen> {
         ],
       );
     }
-    final side = (c.maxWidth * 0.3).clamp(340.0, 440.0);
+    final side = (c.maxWidth * 0.3).clamp(
+      c.maxWidth < Breakpoints.desktop ? 300.0 : 340.0,
+      440.0,
+    );
     final board = min(
       c.maxWidth - side - 80,
       c.maxHeight - 64 - 32,
@@ -457,7 +460,11 @@ class _RulesScreenState extends State<RulesScreen> {
       CoachLine(
         id: 'said-$_said',
         accent: _phase == _Phase.wrong ? _red : Palette.gold,
-        child: TypewriterText(_words, style: BubbleText.body),
+        child: CoachText(
+          _words,
+          style: BubbleText.body,
+          typed: true,
+        ),
       ),
     ],
   );

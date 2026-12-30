@@ -13,7 +13,8 @@
 import 'dart:async' as _ida;
 import 'package:serverpod/serverpod.dart' as _is;
 
-/// The result on the puzzle of a day.
+/// The result on the puzzle of a day. There are no daily puzzles any more;
+/// the results of those that were are kept.
 abstract class DailyResult
     implements _is.TableRow<int?>, _is.ProtocolSerialization {
   DailyResult._({

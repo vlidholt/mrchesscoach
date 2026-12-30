@@ -19,6 +19,10 @@ class RulesPosition {
     );
   }
 
+  /// A position in a game whose castling rights are not known: castling is
+  /// possible as long as king and rook are at home.
+  RulesPosition.of(BoardState board) : this(board, castling: 'KQkq');
+
   final BoardState board;
 
   /// `KQkq`, as in FEN.

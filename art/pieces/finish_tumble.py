@@ -1,8 +1,7 @@
 """Packs the frames of tumble.py, with the contour of the pieces on the board.
 
 images/pieces/film/<side><kind>.webp: 16 frames in 4 x 4 cells of 176 px. A cell
-is 1.5 squares of the model wide (1.76 for the king).
-images/pieces/film/turn_wn.webp: 24 frames in 6 x 4 cells of 384 px."""
+is 1.5 squares of the model wide (1.76 for the king)."""
 import glob, os
 import numpy as np
 from PIL import Image
@@ -13,11 +12,15 @@ WORK = os.environ.get("WORK", os.path.join(HERE, "work"))
 OUT = os.path.join(HERE, "../../mrchesscoach_flutter/assets/images/pieces/film")
 os.makedirs(OUT, exist_ok=True)
 rgb = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
-LINE = {"w": (rgb("#2B1610"), .9), "b": (rgb("#F3E2C0"), .9)}
+LINE = {"w": (rgb("#2B1610"), .9), "b": (rgb("#080605"), .98)}
+
+
+LIFT = {"w": (1, 0), "b": (1.2, .02)}                # as in finish_flat.py
 
 
 def frame(path, side, cell, width):
     im = np.asarray(Image.open(path).convert("RGBA"), np.float32) / 255
+    im = np.dstack([np.clip(im[..., :3] * LIFT[side][0] + LIFT[side][1], 0, 1), im[..., 3]])
     a = im[..., 3]
     colour, strength = LINE[side]
     line = np.clip(width + .5 - ndi.distance_transform_edt(a < .5), 0, 1) * strength * (1 - a)
@@ -38,4 +41,3 @@ def sheet(name, to, side, cell, columns, width):
 for s in "wb":
     for k in "kqrbnp":
         sheet(f"tumble_{s}{k}", f"{s}{k}", s, 176, 4, 1.8)
-sheet("turn_wn", "turn_wn", "w", 384, 6, 2.6)

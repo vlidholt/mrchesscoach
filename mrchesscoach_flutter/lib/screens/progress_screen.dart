@@ -16,16 +16,14 @@ import 'progress_top.dart';
 /// The body of the "Progress" tab in the lobby (no Scaffold of its own; it is
 /// placed inside the lobby's Scaffold/AmbientBackground under a tab header).
 ///
-/// Shows the coach's plan, the headline numbers, the puzzle rating and game
-/// accuracy curves, strengths and weaknesses, move quality and the training
-/// log. Loads its data itself and refreshes on pull or on the refresh button.
+/// Only shows how things went: the trophies, the headline numbers, the latest
+/// games, the puzzle rating, the accuracy and the quality of the moves. Loads its data itself and refreshes on pull or on the refresh button.
 class ProgressView extends StatefulWidget {
   const ProgressView({
     super.key,
-    required this.onRecommendation,
     required this.levels,
     required this.trophies,
-    required this.dailyStreak,
+    required this.dayStreak,
     this.recentGames,
   });
 
@@ -34,11 +32,8 @@ class ProgressView extends StatefulWidget {
   /// The indices of the levels whose trophy was won.
   final Set<int> trophies;
 
-  /// Daily puzzles solved in a row.
-  final int dailyStreak;
-
-  /// Called when the user taps a recommendation card.
-  final void Function(CoachRecommendation recommendation) onRecommendation;
+  /// Days in a row with a game or a puzzle.
+  final int dayStreak;
 
   /// The latest finished games, shown under the headline numbers.
   final Widget? recentGames;
@@ -149,23 +144,19 @@ class _ProgressViewState extends State<ProgressView> with BackOnline {
 
   Widget _dashboard(PlayerProgress p, {required bool wide}) {
     const gap = SizedBox(height: 20);
-    final rating = _RatingPanel(
-      history: p.puzzleRatingHistory,
-      rating: p.puzzleRating,
-    );
-    final accuracy = _AccuracyPanel(
-      values: p.recentAccuracy,
-      average: p.averageAccuracy,
-    );
-    final themes = _ThemesPanel(stats: p.themeStats);
-    final motifs = _MotifsPanel(stats: p.motifStats);
-    final quality = _MoveQualityPanel(totals: p.classTotals);
+    final columns = wide ? 2 : 1;
+    final charts = [
+      _AccuracyPanel(values: p.recentAccuracy, average: p.averageAccuracy),
+      _MoveQualityPanel(totals: p.classTotals),
+      if (p.puzzleRatingHistory.length > 1)
+        _RatingPanel(history: p.puzzleRatingHistory, rating: p.puzzleRating),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (p.gamesPlayed + p.puzzlesSolved + p.lessonsCompleted > 0 ||
             p.openingsCompleted > 0 ||
-            widget.dailyStreak > 0)
+            widget.dayStreak > 0)
           const SaveInvitation(
             text:
                 'Your progress is tied to this device. Sign in to keep it '
@@ -178,18 +169,10 @@ class _ProgressViewState extends State<ProgressView> with BackOnline {
         ),
         gap,
         _Entrance(
-          index: 1,
-          child: NextStep(
-            recommendations: p.recommendations,
-            onTap: widget.onRecommendation,
-          ),
-        ),
-        gap,
-        _Entrance(
           index: 2,
           child: NumberStones(
             progress: p,
-            dailyStreak: widget.dailyStreak,
+            dayStreak: widget.dayStreak,
             ratings: _ratings,
           ),
         ),
@@ -198,45 +181,19 @@ class _ProgressViewState extends State<ProgressView> with BackOnline {
           _Entrance(index: 3, child: games),
           gap,
         ],
-        if (wide)
+        for (var i = 0; i < charts.length; i += columns) ...[
+          if (i > 0) gap,
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Entrance(index: 3, child: rating),
-                    gap,
-                    _Entrance(index: 5, child: themes),
-                    gap,
-                    _Entrance(index: 7, child: quality),
-                  ],
+              for (var j = i; j < min(i + columns, charts.length); j++) ...[
+                if (j > i) const SizedBox(width: 20),
+                Expanded(
+                  child: _Entrance(index: 4 + j, child: charts[j]),
                 ),
-              ),
-              const SizedBox(width: 20),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Entrance(index: 4, child: accuracy),
-                    gap,
-                    _Entrance(index: 6, child: motifs),
-                  ],
-                ),
-              ),
+              ],
             ],
-          )
-        else ...[
-          _Entrance(index: 3, child: rating),
-          gap,
-          _Entrance(index: 4, child: accuracy),
-          gap,
-          _Entrance(index: 5, child: themes),
-          gap,
-          _Entrance(index: 6, child: motifs),
-          gap,
-          _Entrance(index: 7, child: quality),
+          ),
         ],
       ],
     );
@@ -255,7 +212,6 @@ class _RatingPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final enough = history.length >= 2;
     return Panel(
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
       child: Column(
@@ -269,45 +225,38 @@ class _RatingPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          if (!enough)
-            const _EmptyChart(
-              icon: FluentIcons.data_line_24_filled,
-              text: 'Solve a few rated puzzles to see your rating curve',
-            )
-          else ...[
-            SizedBox(
-              height: 170,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 1300),
-                curve: Curves.easeInOutCubic,
-                builder: (context, t, _) => CustomPaint(
-                  size: Size.infinite,
-                  painter: _RatingChartPainter(
-                    values: history,
-                    progress: t,
-                    maxStyle: Typo.mono(11, color: Palette.gold),
-                    minStyle: Typo.mono(11, color: Palette.muted),
-                  ),
+          SizedBox(
+            height: 170,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 1300),
+              curve: Curves.easeInOutCubic,
+              builder: (context, t, _) => CustomPaint(
+                size: Size.infinite,
+                painter: _RatingChartPainter(
+                  values: history,
+                  progress: t,
+                  maxStyle: Typo.mono(11, color: Palette.gold),
+                  minStyle: Typo.mono(11, color: Palette.muted),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Last ${history.length} rated puzzles',
-                    style: Typo.body(12, color: Palette.muted),
-                  ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Last ${history.length} rated puzzles',
+                  style: Typo.body(12, color: Palette.muted),
                 ),
-                Text(
-                  'Now $rating',
-                  style: Typo.mono(12, color: Palette.parchment),
-                ),
-              ],
-            ),
-          ],
+              ),
+              Text(
+                'Now $rating',
+                style: Typo.mono(12, color: Palette.parchment),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -697,332 +646,6 @@ class _AccuracyGuidesPainter extends CustomPainter {
 // Strengths and weaknesses
 // ---------------------------------------------------------------------------
 
-class _ThemesPanel extends StatefulWidget {
-  const _ThemesPanel({required this.stats});
-
-  final List<ThemeStat> stats;
-
-  @override
-  State<_ThemesPanel> createState() => _ThemesPanelState();
-}
-
-class _ThemesPanelState extends State<_ThemesPanel> {
-  static const _collapsed = 7;
-  bool _all = false;
-
-  static double _rate(ThemeStat s) =>
-      s.attempts == 0 ? 0 : s.successes / s.attempts;
-
-  @override
-  Widget build(BuildContext context) {
-    final stats = widget.stats.where((s) => s.attempts > 0).toList()
-      ..sort((a, b) {
-        final byRate = _rate(b).compareTo(_rate(a));
-        return byRate != 0 ? byRate : b.attempts.compareTo(a.attempts);
-      });
-    final shown = _all ? stats : stats.take(_collapsed).toList();
-    return Panel(
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _SectionHeader(
-            title: 'Puzzle themes',
-          ),
-          const SizedBox(height: 16),
-          if (stats.isEmpty)
-            const _EmptyNote(
-              icon: FluentIcons.puzzle_piece_24_filled,
-              text: 'Solve some puzzles to discover your strongest themes.',
-            )
-          else ...[
-            if (stats.length >= 2) ...[
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _Pill(
-                    icon: FluentIcons.arrow_trending_24_filled,
-                    color: Palette.win,
-                    text: 'Strongest · ${stats.first.name}',
-                  ),
-                  _Pill(
-                    icon: FluentIcons.flag_24_filled,
-                    color: Palette.loss,
-                    text: 'Work on · ${stats.last.name}',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-            ],
-            for (final (i, s) in shown.indexed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _RateBar(
-                  name: s.name,
-                  detail: '${s.successes}/${s.attempts}',
-                  tooltip:
-                      '${s.successes} solved of ${s.attempts} '
-                      '${s.attempts == 1 ? 'attempt' : 'attempts'}',
-                  fraction: _rate(s),
-                  color: _rateColor(_rate(s)),
-                  trailing: '${(_rate(s) * 100).round()}%',
-                  index: i,
-                ),
-              ),
-            if (stats.length > _collapsed)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => setState(() => _all = !_all),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Palette.gold,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                  ),
-                  icon: Icon(
-                    _all
-                        ? FluentIcons.chevron_up_24_filled
-                        : FluentIcons.chevron_down_24_filled,
-                    size: 18,
-                  ),
-                  label: Text(
-                    _all ? 'Show fewer' : 'Show all ${stats.length} themes',
-                    style: Typo.body(
-                      13,
-                      color: Palette.gold,
-                      weight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _MotifsPanel extends StatelessWidget {
-  const _MotifsPanel({required this.stats});
-
-  final List<ThemeStat> stats;
-
-  static const _bars = 5;
-
-  @override
-  Widget build(BuildContext context) {
-    final sorted = stats.where((s) => s.attempts > 0).toList()
-      ..sort((a, b) => b.attempts.compareTo(a.attempts));
-    final top = sorted.take(_bars).toList();
-    final rest = sorted.skip(_bars).toList();
-    final most = sorted.isEmpty ? 1 : sorted.first.attempts;
-    return Panel(
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _SectionHeader(
-            title: 'In your games',
-          ),
-          const SizedBox(height: 16),
-          if (sorted.isEmpty)
-            const _EmptyNote(
-              icon: FluentIcons.checkmark_starburst_24_filled,
-              text:
-                  'No recurring mistakes spotted yet. Play a few games with '
-                  'the coach and I will find your patterns.',
-            )
-          else ...[
-            for (final (i, s) in top.indexed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _RateBar(
-                  name: s.name,
-                  tooltip:
-                      'Flagged ${s.attempts} '
-                      '${s.attempts == 1 ? 'time' : 'times'} in your games',
-                  fraction: s.attempts / most,
-                  color: Color.lerp(
-                    Palette.loss,
-                    MoveClass.inaccuracy.color,
-                    top.length == 1 ? 0 : i / (top.length - 1) * 0.8,
-                  )!,
-                  trailing: '×${s.attempts}',
-                  index: i,
-                ),
-              ),
-            if (rest.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final s in rest)
-                    _CountChip(name: s.name, count: s.attempts),
-                ],
-              ),
-              const SizedBox(height: 12),
-            ],
-            Text(
-              'Counted from the moves the coach flagged in your games.',
-              style: Typo.body(12, color: Palette.muted),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// A labelled horizontal bar that grows in when it appears.
-class _RateBar extends StatelessWidget {
-  const _RateBar({
-    required this.name,
-    required this.fraction,
-    required this.color,
-    required this.trailing,
-    required this.tooltip,
-    required this.index,
-    this.detail,
-  });
-
-  final String name;
-  final String? detail;
-  final double fraction;
-  final Color color;
-  final String trailing;
-  final String tooltip;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Typo.body(
-                    13,
-                    color: Palette.ivory,
-                    weight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              if (detail != null) ...[
-                const SizedBox(width: 8),
-                Text(detail!, style: Typo.mono(11, color: Palette.muted)),
-              ],
-              const SizedBox(width: 10),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 38),
-                child: Text(
-                  trailing,
-                  textAlign: TextAlign.right,
-                  style: Typo.mono(12, color: color).copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Container(
-            height: 8,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
-              color: Colors.white.withValues(alpha: 0.06),
-            ),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: fraction.clamp(0.0, 1.0)),
-              duration: Duration(milliseconds: min(1400, 700 + index * 70)),
-              curve: Curves.easeOutCubic,
-              builder: (context, f, _) => FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: f,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
-                    gradient: LinearGradient(
-                      colors: [color.withValues(alpha: 0.55), color],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: color.withValues(alpha: 0.35),
-                        blurRadius: 8,
-                        spreadRadius: -2,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CountChip extends StatelessWidget {
-  const _CountChip({required this.name, required this.count});
-
-  final String name;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(100),
-        color: Palette.loss.withValues(alpha: 0.07),
-        border: Border.all(
-          color: Palette.loss.withValues(alpha: 0.4),
-          width: 0.8,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Typo.body(12, color: Palette.parchment),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(100),
-              color: Palette.loss.withValues(alpha: 0.2),
-            ),
-            child: Text(
-              '$count',
-              style: Typo.mono(11, color: Palette.loss).copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Move quality
-// ---------------------------------------------------------------------------
-
 class _MoveQualityPanel extends StatelessWidget {
   const _MoveQualityPanel({required this.totals});
 
@@ -1337,45 +960,6 @@ class _CountUp extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill({required this.icon, required this.color, required this.text});
-
-  final IconData icon;
-  final Color color;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(100),
-        color: color.withValues(alpha: 0.1),
-        border: Border.all(color: color.withValues(alpha: 0.5), width: 0.8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: color),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Typo.body(
-                12,
-                color: Palette.ivory,
-                weight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _LegendDot extends StatelessWidget {
   const _LegendDot({required this.color, required this.label});
 
@@ -1515,11 +1099,6 @@ class _ErrorState extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-/// Red for a weak success rate, gold for middling, green for strong.
-Color _rateColor(double rate) => rate < 0.5
-    ? Color.lerp(Palette.loss, Palette.gold, rate / 0.5)!
-    : Color.lerp(Palette.gold, Palette.win, (rate - 0.5) / 0.5)!;
 
 Color _accuracyColor(double accuracy) => accuracy >= _accuracyGreat
     ? Palette.win

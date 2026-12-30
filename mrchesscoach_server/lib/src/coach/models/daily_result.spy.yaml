@@ -1,4 +1,5 @@
-### The result on the puzzle of a day.
+### The result on the puzzle of a day. There are no daily puzzles any more;
+### the results of those that were are kept.
 class: DailyResult
 table: daily_result
 serverOnly: true

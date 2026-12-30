@@ -1,0 +1,19 @@
+### The levels of one difficulty, played one after the other. Checkmates in 1,
+### 2, 3 and more moves are mixed.
+class: PuzzleSaga
+fields:
+  ### 0 easy, 1 medium, 2 hard, 3 expert.
+  difficulty: int
+  levels: int
+  ### Where to go on: the first level that is neither solved nor skipped, or
+  ### one past the last.
+  nextLevel: int
+  ### Moves to checkmate in the next level, null at the end.
+  nextMateIn: int?
+  ### Stars of the levels from 1 up to the last one played, 0 for those that
+  ### are not solved.
+  stars: List<int>
+  ### The levels that were skipped and wait for another try.
+  skipped: List<int>
+  solved: int
+  totalStars: int

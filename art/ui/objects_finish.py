@@ -22,7 +22,7 @@ def bounds(ims):
     return c.min(), r.min(), c.max() + 1, r.max() + 1
 
 
-def picture(a, box, size, fit, align="center", glow=None, line=1.0, shadow=1.0, name="", thread=0):
+def picture(a, box, size, fit, align="center", glow=None, line=1.0, shadow=1.0, name="", thread=0, lift=1):
     """Puts the box of a render into a picture of `size`, `fit` = (w, h) for the
     solid thing, with lengths for contour and shadow measured in final pixels."""
     W, H = size
@@ -35,6 +35,9 @@ def picture(a, box, size, fit, align="center", glow=None, line=1.0, shadow=1.0, 
     u, v = ((xx + .5) / q - ox) / k + x0 - .5, ((yy + .5) / q - oy) / k + y0 - .5
     pre = ndi.gaussian_filter(a, (.42 / (k * q), .42 / (k * q), 0)) if k * q < .9 else a
     im = np.stack([ndi.map_coordinates(pre[..., i], [v, u], order=1) for i in range(4)], -1)
+    if lift != 1:                                    # the dark things lighter, the light ones as they are
+        lum = im[..., :3].max(-1, keepdims=True)
+        im[..., :3] *= lift - (lift - 1) * step(lum, .15, .55)
     al = im[..., 3]
     d = ndi.distance_transform_edt(al < .5) / q
     rim = np.clip((line + .5 - d) * 1.0, 0, 1) * .85
@@ -72,14 +75,12 @@ for a, end in ((on, "on"), (off, "off")):
     picture(a, box, (312, 304), (256, 250), name=f"star_big_{end}", glow=gl(9), line=1.6, shadow=.7)
 one("check", (140, 120), (118, 98), shadow=.8)
 one("flame", (425, 512), (363, 450), line=2.0, shadow=.6)
-for n in ("daily", "tactics", "mistakes", "play_coach", "play_friend", "quick_match", "learn", "progress"):
+for n in ("play_coach", "play_friend", "progress"):
     one(n, (256, 256), (222, 222), line=1.3, thread=1.3 if n == "play_friend" else 0)
 part = (.70, .75, .76, .76, .82, .88, .95, 1.0)              # they grow, but the first is no dwarf
 for i in range(1, 9):
     one(f"trophy_{i}", (300, 400), (276, 366 * part[i - 1]), align=22, line=1.4, shadow=.75)
-ms = [load(f"mate_{i}") for i in range(1, 5)]
-for i, a in enumerate(ms, 1):
-    picture(a, bounds(ms), (320, 300), (290, 268), name=f"mate_{i}", line=1.4, shadow=.8)
+one("checkmate", (320, 300), (292, 272), line=2.2, thread=6, lift=1.55, shadow=.8)   # shown small, on dark ground
 
 y, x = np.mgrid[0:384, 0:384]
 r = np.hypot(x - 191.5, y - 191.5) / 192
@@ -92,7 +93,8 @@ old["flame"] = {"w": 425, "h": 512, "l": 212, "t": 255, "r": 212, "b": 256, "sca
 json.dump(dict(sorted(old.items())), open(INDEX, "w"), indent=1)
 
 # A sheet of everything, large and at the size of a phone.
-names = [f"trophy_{i}" for i in range(1, 9)] + [f"mate_{i}" for i in range(1, 5)] + ["daily", "tactics", "mistakes", "play_coach", "play_friend", "quick_match", "learn", "progress"]
+names = [f"trophy_{i}" for i in range(1, 9)]
+others = ["checkmate", "play_coach", "play_friend", "progress"]
 small = ["star_big_on", "star_big_off", "star_on", "star_off", "flame", "check", "glow_soft"]
 s = Image.new("RGBA", (1640, 1500), "#1E1B16")
 get = lambda n: Image.open(f"{OUT}/{n}.webp").convert("RGBA")
@@ -105,21 +107,18 @@ def place(n, x, y, w, h):
     s.alpha_composite(im, (round(x + (w - im.width) / 2), round(y + h - im.height)))
 
 
-for i in range(8):
-    place(names[i], 10 + i * 202, 10, 200, 266)
-    place(names[i], 20 + i * 56, 1290, 50, 66)
-    place(names[12 + i], 10 + i * 202, 560, 200, 200)
-    place(names[12 + i], 490 + i * 54, 1300, 44, 44)
-for i in range(4):
-    place(names[8 + i], 60 + i * 390, 290, 300, 260)
-    place(names[8 + i], 950 + i * 74, 1290, 64, 60)
+for i, n in enumerate(names):
+    place(n, 10 + i * 202, 10, 200, 266)
+    place(n, 20 + i * 56, 1290, 50, 66)
+for i, n in enumerate(others):
+    place(n, 60 + i * 390, 290, 300, 260)
+    place(n, 490 + i * 54, 1300, 44, 44)
 for i, n in enumerate(small):
     place(n, 10 + i * 162, 800, 150, 170)
     place(n, 20 + i * 54, 1400, 36, 36)
 s.paste(Image.new("RGBA", (1640, 280), "#EEE2CA"), (0, 1000))
-for i in range(8):
-    place(names[12 + i], 20 + i * 130, 1020, 110, 110)
-    place(names[i], 20 + i * 90, 1150, 80, 110)
-for i in range(4):
-    place(names[8 + i], 1060 + i * 140, 1040, 130, 120)
+for i, n in enumerate(others):
+    place(n, 20 + i * 130, 1020, 110, 110)
+for i, n in enumerate(names):
+    place(n, 20 + i * 90, 1150, 80, 110)
 s.convert("RGB").save(os.path.join(os.path.dirname(WORK), "../previews/emblems.png"))

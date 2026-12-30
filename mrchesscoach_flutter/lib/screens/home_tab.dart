@@ -35,7 +35,7 @@ class HomeTab extends StatelessWidget {
   /// Running games against other players, the most urgent first.
   final List<MatchView> matches;
 
-  final void Function(Offset? origin) onContinue;
+  final VoidCallback onContinue;
   final VoidCallback onNewGame;
   final VoidCallback onFriend;
   final VoidCallback onQuickMatch;
@@ -79,13 +79,18 @@ class HomeTab extends StatelessWidget {
       logo = max(min(size.width * 0.52, above / LogoReveal.shape), beside);
     }
     final left = size.height - ways - seen * table - logo * LogoReveal.shape;
+    final top = size.height - ways - Opposite.boardBottom * table - 4 * scale;
     return Stack(
       clipBehavior: Clip.none,
       alignment: Alignment.topCenter,
       children: [
+        Library.tall(
+          behind: Offset(size.width / 2, top + Opposite.face * table),
+          width: size.width * 1.5,
+        ),
         Positioned(
           left: (size.width - table) / 2,
-          top: size.height - ways - Opposite.boardBottom * table - 4 * scale,
+          top: top,
           child: _Seat(size: table),
         ),
         Positioned(
@@ -116,13 +121,19 @@ class HomeTab extends StatelessWidget {
     // Both together in the middle.
     final whole = table * (Opposite.boardWidth + 0.12) + gap + column;
     final left = max(0.0, (size.width - whole) / 2);
-    final top = size.height - table * 0.97;
+    final room = size.height - table * 0.97;
+    final top = max(room * 0.6 - Opposite.top * table * 0.4, room);
+    final x = left - table * (0.96 - Opposite.boardWidth) / 2;
     return Stack(
       clipBehavior: Clip.none,
       children: [
+        Library.wide(
+          behind: Offset(x + table / 2, top + Opposite.face * table),
+          width: max((size.width - x - table / 2) * 2, size.height * 1.9),
+        ),
         Positioned(
-          left: left - table * (0.96 - Opposite.boardWidth) / 2,
-          top: max(top * 0.6 - Opposite.top * table * 0.4, top),
+          left: x,
+          top: top,
           child: _Seat(size: table),
         ),
         Positioned(
@@ -160,16 +171,12 @@ class HomeTab extends StatelessWidget {
         ],
         PopIn(
           delay: const Duration(milliseconds: 120),
-          child: Builder(
-            builder: (context) => GameButton.play(
-              label: game == null ? 'Play the coach' : 'Continue',
-              width: double.infinity,
-              height: 64 * scale,
-              busy: starting,
-              onPressed: game == null
-                  ? onNewGame
-                  : () => onContinue(middleOf(context)),
-            ),
+          child: GameButton.play(
+            label: game == null ? 'Play the coach' : 'Continue',
+            width: double.infinity,
+            height: 64 * scale,
+            busy: starting,
+            onPressed: game == null ? onNewGame : onContinue,
           ),
         ),
         SizedBox(height: gap),

@@ -1,11 +1,8 @@
-### What the puzzle menu shows.
+### What the page of the puzzles shows.
 class: PuzzleHome
 fields:
-  ladders: List<MateLadder>
-  ### The ladder played last, which the big button continues.
-  currentMateIn: int
-  ### Stars on today's puzzle, or null when it is still waiting.
-  dailyStars: int?
-  dailyStreak: int
-  puzzleRating: int
-  mistakesToReview: int
+  sagas: List<PuzzleSaga>
+  ### The difficulty played last.
+  difficulty: int
+  ### Days in a row with a game or a puzzle.
+  dayStreak: int

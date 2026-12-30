@@ -43,10 +43,8 @@ import 'chess/models/game_status.dart' as _iu58arqx;
 import 'chess/models/player_color.dart' as _i43bi8bp;
 import 'coach/models/coach_chat_turn.dart' as _iefime6r;
 import 'coach/models/coach_hint.dart' as _i62wcpvj;
-import 'coach/models/coach_recommendation.dart' as _i07e05jx;
 import 'coach/models/game_review.dart' as _iq7ezsqy;
 import 'coach/models/lesson_info.dart' as _i9cvgeji;
-import 'coach/models/mate_ladder.dart' as _ieoopjt8;
 import 'coach/models/mistake_drill.dart' as _ivloy9zq;
 import 'coach/models/mistake_drill_result.dart' as _itry22ja;
 import 'coach/models/move_analysis.dart' as _i54knsp5;
@@ -59,8 +57,8 @@ import 'coach/models/puzzle_hint.dart' as _ism7wbwz;
 import 'coach/models/puzzle_home.dart' as _ip9tnwjn;
 import 'coach/models/puzzle_info.dart' as _iomh00t2;
 import 'coach/models/puzzle_move_result.dart' as _i6m2zlnv;
+import 'coach/models/puzzle_saga.dart' as _ipjrg8cx;
 import 'coach/models/puzzle_theme.dart' as _ioaslfri;
-import 'coach/models/theme_stat.dart' as _ialbwhzf;
 import 'coach/models/threat_insight.dart' as _iomnox31;
 import 'play/models/invite_info.dart' as _i9gwolfg;
 import 'play/models/match_end_reason.dart' as _isl3nmmw;
@@ -83,10 +81,8 @@ export 'chess/models/game_status.dart';
 export 'chess/models/player_color.dart';
 export 'coach/models/coach_chat_turn.dart';
 export 'coach/models/coach_hint.dart';
-export 'coach/models/coach_recommendation.dart';
 export 'coach/models/game_review.dart';
 export 'coach/models/lesson_info.dart';
-export 'coach/models/mate_ladder.dart';
 export 'coach/models/mistake_drill.dart';
 export 'coach/models/mistake_drill_result.dart';
 export 'coach/models/move_analysis.dart';
@@ -99,8 +95,8 @@ export 'coach/models/puzzle_hint.dart';
 export 'coach/models/puzzle_home.dart';
 export 'coach/models/puzzle_info.dart';
 export 'coach/models/puzzle_move_result.dart';
+export 'coach/models/puzzle_saga.dart';
 export 'coach/models/puzzle_theme.dart';
-export 'coach/models/theme_stat.dart';
 export 'coach/models/threat_insight.dart';
 export 'play/models/invite_info.dart';
 export 'play/models/match_end_reason.dart';
@@ -138,10 +134,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i43bi8bp.PlayerColor>,
           _isc.getType<_iefime6r.CoachChatTurn>,
           _isc.getType<_i62wcpvj.CoachHint>,
-          _isc.getType<_i07e05jx.CoachRecommendation>,
           _isc.getType<_iq7ezsqy.GameReview>,
           _isc.getType<_i9cvgeji.LessonInfo>,
-          _isc.getType<_ieoopjt8.MateLadder>,
           _isc.getType<_ivloy9zq.MistakeDrill>,
           _isc.getType<_itry22ja.MistakeDrillResult>,
           _isc.getType<_i54knsp5.MoveAnalysis>,
@@ -154,8 +148,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ip9tnwjn.PuzzleHome>,
           _isc.getType<_iomh00t2.PuzzleInfo>,
           _isc.getType<_i6m2zlnv.PuzzleMoveResult>,
+          _isc.getType<_ipjrg8cx.PuzzleSaga>,
           _isc.getType<_ioaslfri.PuzzleTheme>,
-          _isc.getType<_ialbwhzf.ThemeStat>,
           _isc.getType<_iomnox31.ThreatInsight>,
           _isc.getType<_i9gwolfg.InviteInfo>,
           _isc.getType<_isl3nmmw.MatchEndReason>,
@@ -178,10 +172,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i43bi8bp.PlayerColor?>,
           _isc.getType<_iefime6r.CoachChatTurn?>,
           _isc.getType<_i62wcpvj.CoachHint?>,
-          _isc.getType<_i07e05jx.CoachRecommendation?>,
           _isc.getType<_iq7ezsqy.GameReview?>,
           _isc.getType<_i9cvgeji.LessonInfo?>,
-          _isc.getType<_ieoopjt8.MateLadder?>,
           _isc.getType<_ivloy9zq.MistakeDrill?>,
           _isc.getType<_itry22ja.MistakeDrillResult?>,
           _isc.getType<_i54knsp5.MoveAnalysis?>,
@@ -194,8 +186,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ip9tnwjn.PuzzleHome?>,
           _isc.getType<_iomh00t2.PuzzleInfo?>,
           _isc.getType<_i6m2zlnv.PuzzleMoveResult?>,
+          _isc.getType<_ipjrg8cx.PuzzleSaga?>,
           _isc.getType<_ioaslfri.PuzzleTheme?>,
-          _isc.getType<_ialbwhzf.ThemeStat?>,
           _isc.getType<_iomnox31.ThreatInsight?>,
           _isc.getType<_i9gwolfg.InviteInfo?>,
           _isc.getType<_isl3nmmw.MatchEndReason?>,
@@ -215,9 +207,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<Map<String, int>>,
           _isc.getType<List<double>>,
           _isc.getType<List<_ini0nuhb.OpeningStep>>,
-          _isc.getType<List<_ialbwhzf.ThemeStat>>,
-          _isc.getType<List<_i07e05jx.CoachRecommendation>>,
-          _isc.getType<List<_ieoopjt8.MateLadder>>,
+          _isc.getType<List<_ipjrg8cx.PuzzleSaga>>,
           _isc.getType<List<String>?>,
           _isc.getType<List<_il1iitsv.TempoRating>>,
           _isc.getType<List<_izglttt6.MatchView>>,
@@ -248,10 +238,8 @@ class Protocol extends _isc.SerializationManager
           'PlayerColor',
           'CoachChatTurn',
           'CoachHint',
-          'CoachRecommendation',
           'GameReview',
           'LessonInfo',
-          'MateLadder',
           'MistakeDrill',
           'MistakeDrillResult',
           'MoveAnalysis',
@@ -264,8 +252,8 @@ class Protocol extends _isc.SerializationManager
           'PuzzleHome',
           'PuzzleInfo',
           'PuzzleMoveResult',
+          'PuzzleSaga',
           'PuzzleTheme',
-          'ThemeStat',
           'ThreatInsight',
           'InviteInfo',
           'MatchEndReason',
@@ -337,17 +325,11 @@ class Protocol extends _isc.SerializationManager
     if (t == _i62wcpvj.CoachHint) {
       return _i62wcpvj.CoachHint.fromJson(data) as T;
     }
-    if (t == _i07e05jx.CoachRecommendation) {
-      return _i07e05jx.CoachRecommendation.fromJson(data) as T;
-    }
     if (t == _iq7ezsqy.GameReview) {
       return _iq7ezsqy.GameReview.fromJson(data) as T;
     }
     if (t == _i9cvgeji.LessonInfo) {
       return _i9cvgeji.LessonInfo.fromJson(data) as T;
-    }
-    if (t == _ieoopjt8.MateLadder) {
-      return _ieoopjt8.MateLadder.fromJson(data) as T;
     }
     if (t == _ivloy9zq.MistakeDrill) {
       return _ivloy9zq.MistakeDrill.fromJson(data) as T;
@@ -385,11 +367,11 @@ class Protocol extends _isc.SerializationManager
     if (t == _i6m2zlnv.PuzzleMoveResult) {
       return _i6m2zlnv.PuzzleMoveResult.fromJson(data) as T;
     }
+    if (t == _ipjrg8cx.PuzzleSaga) {
+      return _ipjrg8cx.PuzzleSaga.fromJson(data) as T;
+    }
     if (t == _ioaslfri.PuzzleTheme) {
       return _ioaslfri.PuzzleTheme.fromJson(data) as T;
-    }
-    if (t == _ialbwhzf.ThemeStat) {
-      return _ialbwhzf.ThemeStat.fromJson(data) as T;
     }
     if (t == _iomnox31.ThreatInsight) {
       return _iomnox31.ThreatInsight.fromJson(data) as T;
@@ -463,20 +445,11 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_i62wcpvj.CoachHint?>()) {
       return (data != null ? _i62wcpvj.CoachHint.fromJson(data) : null) as T;
     }
-    if (t == _isc.getType<_i07e05jx.CoachRecommendation?>()) {
-      return (data != null
-              ? _i07e05jx.CoachRecommendation.fromJson(data)
-              : null)
-          as T;
-    }
     if (t == _isc.getType<_iq7ezsqy.GameReview?>()) {
       return (data != null ? _iq7ezsqy.GameReview.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_i9cvgeji.LessonInfo?>()) {
       return (data != null ? _i9cvgeji.LessonInfo.fromJson(data) : null) as T;
-    }
-    if (t == _isc.getType<_ieoopjt8.MateLadder?>()) {
-      return (data != null ? _ieoopjt8.MateLadder.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_ivloy9zq.MistakeDrill?>()) {
       return (data != null ? _ivloy9zq.MistakeDrill.fromJson(data) : null) as T;
@@ -519,11 +492,11 @@ class Protocol extends _isc.SerializationManager
       return (data != null ? _i6m2zlnv.PuzzleMoveResult.fromJson(data) : null)
           as T;
     }
+    if (t == _isc.getType<_ipjrg8cx.PuzzleSaga?>()) {
+      return (data != null ? _ipjrg8cx.PuzzleSaga.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_ioaslfri.PuzzleTheme?>()) {
       return (data != null ? _ioaslfri.PuzzleTheme.fromJson(data) : null) as T;
-    }
-    if (t == _isc.getType<_ialbwhzf.ThemeStat?>()) {
-      return (data != null ? _ialbwhzf.ThemeStat.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_iomnox31.ThreatInsight?>()) {
       return (data != null ? _iomnox31.ThreatInsight.fromJson(data) : null)
@@ -602,21 +575,9 @@ class Protocol extends _isc.SerializationManager
               .toList()
           as T;
     }
-    if (t == List<_ialbwhzf.ThemeStat>) {
+    if (t == List<_ipjrg8cx.PuzzleSaga>) {
       return (data as List)
-              .map((e) => deserialize<_ialbwhzf.ThemeStat>(e))
-              .toList()
-          as T;
-    }
-    if (t == List<_i07e05jx.CoachRecommendation>) {
-      return (data as List)
-              .map((e) => deserialize<_i07e05jx.CoachRecommendation>(e))
-              .toList()
-          as T;
-    }
-    if (t == List<_ieoopjt8.MateLadder>) {
-      return (data as List)
-              .map((e) => deserialize<_ieoopjt8.MateLadder>(e))
+              .map((e) => deserialize<_ipjrg8cx.PuzzleSaga>(e))
               .toList()
           as T;
     }
@@ -721,10 +682,8 @@ class Protocol extends _isc.SerializationManager
       _i43bi8bp.PlayerColor => 'PlayerColor',
       _iefime6r.CoachChatTurn => 'CoachChatTurn',
       _i62wcpvj.CoachHint => 'CoachHint',
-      _i07e05jx.CoachRecommendation => 'CoachRecommendation',
       _iq7ezsqy.GameReview => 'GameReview',
       _i9cvgeji.LessonInfo => 'LessonInfo',
-      _ieoopjt8.MateLadder => 'MateLadder',
       _ivloy9zq.MistakeDrill => 'MistakeDrill',
       _itry22ja.MistakeDrillResult => 'MistakeDrillResult',
       _i54knsp5.MoveAnalysis => 'MoveAnalysis',
@@ -737,8 +696,8 @@ class Protocol extends _isc.SerializationManager
       _ip9tnwjn.PuzzleHome => 'PuzzleHome',
       _iomh00t2.PuzzleInfo => 'PuzzleInfo',
       _i6m2zlnv.PuzzleMoveResult => 'PuzzleMoveResult',
+      _ipjrg8cx.PuzzleSaga => 'PuzzleSaga',
       _ioaslfri.PuzzleTheme => 'PuzzleTheme',
-      _ialbwhzf.ThemeStat => 'ThemeStat',
       _iomnox31.ThreatInsight => 'ThreatInsight',
       _i9gwolfg.InviteInfo => 'InviteInfo',
       _isl3nmmw.MatchEndReason => 'MatchEndReason',
@@ -789,14 +748,10 @@ class Protocol extends _isc.SerializationManager
         return 'CoachChatTurn';
       case _i62wcpvj.CoachHint():
         return 'CoachHint';
-      case _i07e05jx.CoachRecommendation():
-        return 'CoachRecommendation';
       case _iq7ezsqy.GameReview():
         return 'GameReview';
       case _i9cvgeji.LessonInfo():
         return 'LessonInfo';
-      case _ieoopjt8.MateLadder():
-        return 'MateLadder';
       case _ivloy9zq.MistakeDrill():
         return 'MistakeDrill';
       case _itry22ja.MistakeDrillResult():
@@ -821,10 +776,10 @@ class Protocol extends _isc.SerializationManager
         return 'PuzzleInfo';
       case _i6m2zlnv.PuzzleMoveResult():
         return 'PuzzleMoveResult';
+      case _ipjrg8cx.PuzzleSaga():
+        return 'PuzzleSaga';
       case _ioaslfri.PuzzleTheme():
         return 'PuzzleTheme';
-      case _ialbwhzf.ThemeStat():
-        return 'ThemeStat';
       case _iomnox31.ThreatInsight():
         return 'ThreatInsight';
       case _i9gwolfg.InviteInfo():
@@ -902,17 +857,11 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName == 'CoachHint') {
       return deserialize<_i62wcpvj.CoachHint>(data['data']);
     }
-    if (dataClassName == 'CoachRecommendation') {
-      return deserialize<_i07e05jx.CoachRecommendation>(data['data']);
-    }
     if (dataClassName == 'GameReview') {
       return deserialize<_iq7ezsqy.GameReview>(data['data']);
     }
     if (dataClassName == 'LessonInfo') {
       return deserialize<_i9cvgeji.LessonInfo>(data['data']);
-    }
-    if (dataClassName == 'MateLadder') {
-      return deserialize<_ieoopjt8.MateLadder>(data['data']);
     }
     if (dataClassName == 'MistakeDrill') {
       return deserialize<_ivloy9zq.MistakeDrill>(data['data']);
@@ -950,11 +899,11 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName == 'PuzzleMoveResult') {
       return deserialize<_i6m2zlnv.PuzzleMoveResult>(data['data']);
     }
+    if (dataClassName == 'PuzzleSaga') {
+      return deserialize<_ipjrg8cx.PuzzleSaga>(data['data']);
+    }
     if (dataClassName == 'PuzzleTheme') {
       return deserialize<_ioaslfri.PuzzleTheme>(data['data']);
-    }
-    if (dataClassName == 'ThemeStat') {
-      return deserialize<_ialbwhzf.ThemeStat>(data['data']);
     }
     if (dataClassName == 'ThreatInsight') {
       return deserialize<_iomnox31.ThreatInsight>(data['data']);

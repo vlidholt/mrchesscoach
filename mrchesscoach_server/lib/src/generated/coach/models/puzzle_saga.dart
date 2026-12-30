@@ -13,77 +13,96 @@
 import 'package:mrchesscoach_server/src/generated/protocol.dart' as _idwhoq0v;
 import 'package:serverpod/serverpod.dart' as _is;
 
-/// The levels of "Checkmate in 1", 2, 3 or 4+, and how far the player is.
-abstract class MateLadder
+/// The levels of one difficulty, played one after the other. Checkmates in 1,
+/// 2, 3 and more moves are mixed.
+abstract class PuzzleSaga
     implements _is.SerializableModel, _is.ProtocolSerialization {
-  MateLadder._({
-    required this.mateIn,
+  PuzzleSaga._({
+    required this.difficulty,
     required this.levels,
-    required this.chapterLevels,
     required this.nextLevel,
+    this.nextMateIn,
     required this.stars,
+    required this.skipped,
+    required this.solved,
     required this.totalStars,
   });
 
-  factory MateLadder({
-    required int mateIn,
+  factory PuzzleSaga({
+    required int difficulty,
     required int levels,
-    required int chapterLevels,
     required int nextLevel,
+    int? nextMateIn,
     required List<int> stars,
+    required List<int> skipped,
+    required int solved,
     required int totalStars,
-  }) = _MateLadderImpl;
+  }) = _PuzzleSagaImpl;
 
-  factory MateLadder.fromJson(Map<String, dynamic> jsonSerialization) {
-    return MateLadder(
-      mateIn: jsonSerialization['mateIn'] as int,
+  factory PuzzleSaga.fromJson(Map<String, dynamic> jsonSerialization) {
+    return PuzzleSaga(
+      difficulty: jsonSerialization['difficulty'] as int,
       levels: jsonSerialization['levels'] as int,
-      chapterLevels: jsonSerialization['chapterLevels'] as int,
       nextLevel: jsonSerialization['nextLevel'] as int,
+      nextMateIn: jsonSerialization['nextMateIn'] as int?,
       stars: _idwhoq0v.Protocol().deserialize<List<int>>(
         jsonSerialization['stars'],
       ),
+      skipped: _idwhoq0v.Protocol().deserialize<List<int>>(
+        jsonSerialization['skipped'],
+      ),
+      solved: jsonSerialization['solved'] as int,
       totalStars: jsonSerialization['totalStars'] as int,
     );
   }
 
-  int mateIn;
+  /// 0 easy, 1 medium, 2 hard, 3 expert.
+  int difficulty;
 
   int levels;
 
-  /// Levels in each of its chapters, which get harder. The first level of every
-  /// chapter is open, the others open one after the other.
-  int chapterLevels;
-
-  /// Where to go on: the first unsolved level after the one played last, or
+  /// Where to go on: the first level that is neither solved nor skipped, or
   /// one past the last.
   int nextLevel;
 
-  /// Stars of every level from 1 to the last solved one, 0 for unsolved ones.
+  /// Moves to checkmate in the next level, null at the end.
+  int? nextMateIn;
+
+  /// Stars of the levels from 1 up to the last one played, 0 for those that
+  /// are not solved.
   List<int> stars;
+
+  /// The levels that were skipped and wait for another try.
+  List<int> skipped;
+
+  int solved;
 
   int totalStars;
 
-  /// Returns a shallow copy of this [MateLadder]
+  /// Returns a shallow copy of this [PuzzleSaga]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
-  MateLadder copyWith({
-    int? mateIn,
+  PuzzleSaga copyWith({
+    int? difficulty,
     int? levels,
-    int? chapterLevels,
     int? nextLevel,
+    int? nextMateIn,
     List<int>? stars,
+    List<int>? skipped,
+    int? solved,
     int? totalStars,
   });
   @override
   Map<String, dynamic> toJson() {
     return {
-      '__className__': 'MateLadder',
-      'mateIn': mateIn,
+      '__className__': 'PuzzleSaga',
+      'difficulty': difficulty,
       'levels': levels,
-      'chapterLevels': chapterLevels,
       'nextLevel': nextLevel,
+      if (nextMateIn != null) 'nextMateIn': nextMateIn,
       'stars': stars.toJson(),
+      'skipped': skipped.toJson(),
+      'solved': solved,
       'totalStars': totalStars,
     };
   }
@@ -91,12 +110,14 @@ abstract class MateLadder
   @override
   Map<String, dynamic> toJsonForProtocol() {
     return {
-      '__className__': 'MateLadder',
-      'mateIn': mateIn,
+      '__className__': 'PuzzleSaga',
+      'difficulty': difficulty,
       'levels': levels,
-      'chapterLevels': chapterLevels,
       'nextLevel': nextLevel,
+      if (nextMateIn != null) 'nextMateIn': nextMateIn,
       'stars': stars.toJson(),
+      'skipped': skipped.toJson(),
+      'solved': solved,
       'totalStars': totalStars,
     };
   }
@@ -107,41 +128,51 @@ abstract class MateLadder
   }
 }
 
-class _MateLadderImpl extends MateLadder {
-  _MateLadderImpl({
-    required int mateIn,
+class _Undefined {}
+
+class _PuzzleSagaImpl extends PuzzleSaga {
+  _PuzzleSagaImpl({
+    required int difficulty,
     required int levels,
-    required int chapterLevels,
     required int nextLevel,
+    int? nextMateIn,
     required List<int> stars,
+    required List<int> skipped,
+    required int solved,
     required int totalStars,
   }) : super._(
-         mateIn: mateIn,
+         difficulty: difficulty,
          levels: levels,
-         chapterLevels: chapterLevels,
          nextLevel: nextLevel,
+         nextMateIn: nextMateIn,
          stars: stars,
+         skipped: skipped,
+         solved: solved,
          totalStars: totalStars,
        );
 
-  /// Returns a shallow copy of this [MateLadder]
+  /// Returns a shallow copy of this [PuzzleSaga]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
   @override
-  MateLadder copyWith({
-    int? mateIn,
+  PuzzleSaga copyWith({
+    int? difficulty,
     int? levels,
-    int? chapterLevels,
     int? nextLevel,
+    Object? nextMateIn = _Undefined,
     List<int>? stars,
+    List<int>? skipped,
+    int? solved,
     int? totalStars,
   }) {
-    return MateLadder(
-      mateIn: mateIn ?? this.mateIn,
+    return PuzzleSaga(
+      difficulty: difficulty ?? this.difficulty,
       levels: levels ?? this.levels,
-      chapterLevels: chapterLevels ?? this.chapterLevels,
       nextLevel: nextLevel ?? this.nextLevel,
+      nextMateIn: nextMateIn is int? ? nextMateIn : this.nextMateIn,
       stars: stars ?? this.stars.map((e0) => e0).toList(),
+      skipped: skipped ?? this.skipped.map((e0) => e0).toList(),
+      solved: solved ?? this.solved,
       totalStars: totalStars ?? this.totalStars,
     );
   }

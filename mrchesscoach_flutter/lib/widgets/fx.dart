@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../audio/sfx.dart';
-import '../board/piece_film.dart';
 import '../theme.dart';
 
 // =============================================================================
@@ -1241,18 +1240,14 @@ class Entrance extends StatelessWidget {
 // =============================================================================
 // Page transition
 
-/// A circular reveal that grows from [origin] with a ring of gold light at its
-/// edge, while the new page settles from a slight zoom.
+/// The new page fades in and comes a little closer; going back it steps away.
 class FxPageRoute<T> extends PageRouteBuilder<T> {
-  FxPageRoute({required WidgetBuilder builder, this.origin})
+  FxPageRoute({required WidgetBuilder builder})
     : super(
-        transitionDuration: const Duration(milliseconds: 860),
-        reverseTransitionDuration: const Duration(milliseconds: 420),
+        transitionDuration: const Duration(milliseconds: 380),
+        reverseTransitionDuration: const Duration(milliseconds: 260),
         pageBuilder: (context, _, _) => builder(context),
       );
-
-  /// Where the reveal starts, seen from the navigator; the centre if null.
-  final Offset? origin;
 
   @override
   Widget buildTransitions(
@@ -1261,161 +1256,30 @@ class FxPageRoute<T> extends PageRouteBuilder<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    final fade = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOut,
+      reverseCurve: Curves.easeIn,
+    );
     if (MediaQuery.of(context).disableAnimations) {
-      return FadeTransition(opacity: animation, child: child);
+      return FadeTransition(opacity: fade, child: child);
     }
-    return AnimatedBuilder(
-      animation: animation,
-      child: child,
-      builder: (context, child) {
-        final size = MediaQuery.sizeOf(context);
-        final o = origin ?? size.center(Offset.zero);
-        final reverse = animation.status == AnimationStatus.reverse;
-        final t = (reverse ? Curves.easeInCubic : Curves.easeInOutCubic)
-            .transform(animation.value);
-        final far = [
-          Offset.zero,
-          Offset(size.width, 0),
-          Offset(0, size.height),
-          Offset(size.width, size.height),
-        ].map((c) => (c - o).distance).reduce(max);
-        final radius = far * t;
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            ClipPath(
-              clipper: _CircleClipper(o, radius),
-              child: Transform.scale(
-                scale:
-                    1.08 -
-                    0.08 * Curves.easeOutCubic.transform(animation.value),
-                child: child,
-              ),
-            ),
-            if (t > 0 && t < 1)
-              IgnorePointer(
-                child: CustomPaint(painter: _RevealRingPainter(o, radius, t)),
-              ),
-            if (!reverse && animation.value > 0 && animation.value < 1)
-              IgnorePointer(
-                child: CustomPaint(painter: _LeapPainter(o, animation.value)),
-              ),
-          ],
-        );
-      },
+    return FadeTransition(
+      opacity: fade,
+      child: ScaleTransition(
+        scale: Tween(begin: 0.95, end: 1.0).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          ),
+        ),
+        child: child,
+      ),
     );
   }
 }
 
-class _CircleClipper extends CustomClipper<Path> {
-  _CircleClipper(this.center, this.radius);
-
-  final Offset center;
-  final double radius;
-
-  @override
-  Path getClip(Size size) =>
-      Path()..addOval(Rect.fromCircle(center: center, radius: radius));
-
-  @override
-  bool shouldReclip(_CircleClipper old) =>
-      old.radius != radius || old.center != center;
-}
-
-class _RevealRingPainter extends CustomPainter {
-  _RevealRingPainter(this.center, this.radius, this.t);
-
-  final Offset center;
-  final double radius;
-  final double t;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final a = sin(t * pi);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 34
-        ..color = Palette.gold.withValues(alpha: 0.35 * a)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
-    );
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..blendMode = BlendMode.plus
-        ..color = const Color(0xFFFFE7B0).withValues(alpha: 0.9 * a),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RevealRingPainter old) => true;
-}
-
-/// A knight that leaps out of the opening and past the player, with a tail of
-/// light.
-class _LeapPainter extends CustomPainter {
-  _LeapPainter(this.from, this.t);
-
-  final Offset from;
-  final double t;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final wide = min(size.width, 700.0);
-    // It always leaps towards the middle and on.
-    final side = from.dx > size.width / 2 + 1 ? -1.0 : 1.0;
-    final rise = min(size.height * 0.75, wide * 1.3);
-    Offset at(double t) =>
-        from +
-        Offset(side * wide * 0.55 * t, -rise * (1.75 * t - 0.95 * t * t));
-    final fade = (1 - ((t - 0.7) / 0.3).clamp(0.0, 1.0));
-    final scale = wide * (0.22 + 0.42 * Curves.easeOut.transform(t));
-    for (var i = 14; i >= 1; i--) {
-      final back = t - i * 0.022;
-      if (back <= 0) continue;
-      final a = (1 - i / 15) * 0.30 * fade;
-      canvas.drawCircle(
-        at(back),
-        scale * 0.30 * (1 - i / 18),
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..color = Palette.gold.withValues(alpha: a)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, scale * 0.09),
-      );
-    }
-    PieceFilm.knight.paint(
-      canvas,
-      at(t),
-      scale,
-      side * (t * 0.9 + 0.05),
-      opacity: min(1, t * 6) * fade,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_LeapPainter old) => old.t != t;
-}
-
-/// The middle of the widget that owns [context], as an origin for
-/// [FxPageRoute].
-Offset? middleOf(BuildContext context) {
-  final box = context.findRenderObject();
-  if (box is! RenderBox || !box.attached) return null;
-  return box.localToGlobal(
-    box.size.center(Offset.zero),
-    ancestor: Navigator.of(context).context.findRenderObject(),
-  );
-}
-
-/// Pushes [builder] with the circular reveal, starting at the widget that
-/// owns [context] (usually the button that was tapped).
-Future<T?> pushFx<T>(BuildContext context, WidgetBuilder builder) {
-  return Navigator.of(
-    context,
-  ).push<T>(FxPageRoute<T>(builder: builder, origin: middleOf(context)));
-}
+/// Pushes [builder] with the page transition of the game.
+Future<T?> pushFx<T>(BuildContext context, WidgetBuilder builder) =>
+    Navigator.of(context).push<T>(FxPageRoute<T>(builder: builder));

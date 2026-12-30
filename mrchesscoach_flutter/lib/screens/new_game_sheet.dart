@@ -19,7 +19,6 @@ typedef NewGameChoice = ({
   int level,
   ColorChoice color,
   bool coach,
-  Offset? origin,
 });
 
 /// Pick the coach's strength, your colour and whether he coaches you.
@@ -257,7 +256,6 @@ class _NewGameSheetState extends State<NewGameSheet> {
                 level: widget.levels[_level].index,
                 color: _color,
                 coach: _coach,
-                origin: middleOf(context),
               ));
             },
           ),

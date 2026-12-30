@@ -1049,11 +1049,36 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['learn'] as _inqw29ed.LearnEndpoint)
                   .puzzleHome(session),
         ),
-        'mateLevel': _is.MethodConnector(
-          name: 'mateLevel',
+        'puzzleLevel': _is.MethodConnector(
+          name: 'puzzleLevel',
           params: {
-            'mateIn': _is.ParameterDescription(
-              name: 'mateIn',
+            'difficulty': _is.ParameterDescription(
+              name: 'difficulty',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'level': _is.ParameterDescription(
+              name: 'level',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['learn'] as _inqw29ed.LearnEndpoint).puzzleLevel(
+                    session,
+                    params['difficulty'],
+                    params['level'],
+                  ),
+        ),
+        'skipLevel': _is.MethodConnector(
+          name: 'skipLevel',
+          params: {
+            'difficulty': _is.ParameterDescription(
+              name: 'difficulty',
               type: _is.getType<int>(),
               nullable: false,
             ),
@@ -1068,21 +1093,11 @@ class Endpoints extends _is.EndpointDispatch {
                 _is.Session session,
                 Map<String, dynamic> params,
               ) async =>
-                  (endpoints['learn'] as _inqw29ed.LearnEndpoint).mateLevel(
+                  (endpoints['learn'] as _inqw29ed.LearnEndpoint).skipLevel(
                     session,
-                    params['mateIn'],
+                    params['difficulty'],
                     params['level'],
                   ),
-        ),
-        'dailyPuzzle': _is.MethodConnector(
-          name: 'dailyPuzzle',
-          params: {},
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['learn'] as _inqw29ed.LearnEndpoint)
-                  .dailyPuzzle(session),
         ),
         'puzzleHint': _is.MethodConnector(
           name: 'puzzleHint',

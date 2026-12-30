@@ -1,8 +1,8 @@
-"""The 3D pieces in motion, for captures, promotions and transitions:
+"""The 3D pieces in motion, for captures:
 ./bl.sh tumble.py [samples] ; then finish_tumble.py
 
 tumble_<side><kind>_<i>: a piece that was knocked over turns once head over
-heels. turn_wn_<i>: a large ivory knight turns once round its own axis."""
+heels."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
@@ -10,7 +10,7 @@ from shapes import *
 samples = int(sys.argv[sys.argv.index("--") + 1]) if "--" in sys.argv and len(sys.argv) > sys.argv.index("--") + 1 else 24
 ONLY = os.environ.get("ONLY")                       # e.g. ONLY=k renders just the kings
 KINDS = dict(k="king", q="queen", r="rook", b="bishop", n="knight", p="pawn")
-FRAMES, TURN = 16, 24
+FRAMES = 16
 for side in "wb":
     reset(samples)
     world(.95 if side == "w" else 1.1)
@@ -35,6 +35,4 @@ for side in "wb":
         o = build(kind, mats[:2] * 2 if k == "k" else mats, False, .0085, 33)
         film(f"tumble_{side}{k}", o, FRAMES, 224, 1.76 if k == "k" else 1.50,
              lambda a: Matrix.Rotation(a, 4, "Y") @ Matrix.Rotation(.45 * math.sin(a), 4, "X") @ Matrix.Rotation(a, 4, "Z"))
-        if k == "n" and side == "w":
-            film(f"turn_{side}n", o, TURN, 512, 1.32, lambda a: Matrix.Rotation(-.12, 4, "X") @ Matrix.Rotation(a, 4, "Z"))
         bpy.data.objects.remove(o)

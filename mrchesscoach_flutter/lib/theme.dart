@@ -170,6 +170,12 @@ abstract final class Breakpoints {
 
   /// From this width the board and the side panel sit side by side.
   static const desktop = 1000.0;
+
+  /// Whether the board and the side panel sit side by side, which gives a
+  /// larger board as soon as the window is about as wide as it is high.
+  static bool sideBySide(double width, double height) =>
+      width >= desktop ||
+      width >= 600 && width > height * (width >= tablet ? 0.95 : 1.15);
 }
 
 /// The room the game is played in: a dark lacquered surface lit by a single

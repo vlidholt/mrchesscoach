@@ -9,11 +9,13 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../audio/sfx.dart';
 import '../client.dart';
 import '../game/chess_model.dart';
+import '../rules/rules.dart';
 import '../theme.dart';
 import '../widgets/ask_coach_dialog.dart';
 import '../widgets/chess_board.dart';
 import '../widgets/coach_panel.dart';
 import '../widgets/fx.dart';
+import '../widgets/move_talk.dart';
 import '../widgets/sideways.dart';
 import '../widgets/game_panels.dart';
 import '../widgets/motion.dart';
@@ -44,6 +46,7 @@ class ReviewScreen extends StatefulWidget {
 class _ReviewScreenState extends State<ReviewScreen> with BackOnline {
   final _focus = FocusNode(debugLabel: 'review');
   final _fx = GlobalKey<FxScopeState>();
+  final _talk = GlobalKey<MoveTalkState>();
 
   /// The context of the board that is on screen, for effects on a square.
   /// (Not a GlobalKey: two boards briefly coexist while the board and the
@@ -538,11 +541,21 @@ class _ReviewScreenState extends State<ReviewScreen> with BackOnline {
     if (review == null || game == null) return;
     showAskCoach(
       context,
+      talk: _talk.currentState,
       conversationKey: 'review-${widget.gameId}-$_selected',
       fen: _fenAt(_selected),
       recentSan: _san.take(_selected + 1).toList(),
       studentColor: game.playerColor,
     );
+  }
+
+  /// What the coach may be talking about: before the move, and after it.
+  List<RulesPosition> _talkedAbout() {
+    final i = _selected;
+    return [
+      if (i >= 0 && i < _positions.length) .of(_positions[i]),
+      if (i + 1 < _positions.length) .of(_positions[i + 1]),
+    ];
   }
 
   void _practice() {
@@ -568,62 +581,64 @@ class _ReviewScreenState extends State<ReviewScreen> with BackOnline {
           tint: _tint,
           intensity: _intensity,
           child: SafeArea(
-            child: CallbackShortcuts(
-              bindings: {
-                const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-                    _step(-1),
-                const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-                    _step(1),
-                const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-                    _jumpKey(-1),
-                const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-                    _jumpKey(1),
-                const SingleActivator(LogicalKeyboardKey.home): () =>
-                    _select(-1),
-                const SingleActivator(LogicalKeyboardKey.end): () =>
-                    _select(1 << 20),
-                const SingleActivator(LogicalKeyboardKey.enter): () =>
-                    _startReview(),
-                const SingleActivator(LogicalKeyboardKey.escape): () {
-                  if (_intro) {
-                    _startReview();
-                  } else if (_summary) {
-                    _toggleSummary();
-                  }
-                },
-                const SingleActivator(LogicalKeyboardKey.keyS): () {
-                  if (_review == null) return;
-                  if (_intro) {
-                    _startReview(summary: true);
-                  } else {
-                    _toggleSummary();
-                  }
-                },
-              },
-              child: Focus(
-                focusNode: _focus,
-                autofocus: true,
-                child: LayoutBuilder(
-                  builder: (context, c) {
-                    final w = c.maxWidth;
-                    final h = c.maxHeight;
-                    final wide =
-                        w >= Breakpoints.desktop ||
-                        (w >= Breakpoints.tablet && w > h * 1.15);
-                    return AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 650),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (child, a) => FadeTransition(
-                        opacity: a,
-                        child: ScaleTransition(
-                          scale: Tween(begin: 0.96, end: 1.0).animate(a),
-                          child: child,
-                        ),
-                      ),
-                      child: _body(c, wide),
-                    );
+            child: MoveTalk(
+              key: _talk,
+              boards: _talkedAbout(),
+              child: CallbackShortcuts(
+                bindings: {
+                  const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+                      _step(-1),
+                  const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+                      _step(1),
+                  const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                      _jumpKey(-1),
+                  const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                      _jumpKey(1),
+                  const SingleActivator(LogicalKeyboardKey.home): () =>
+                      _select(-1),
+                  const SingleActivator(LogicalKeyboardKey.end): () =>
+                      _select(1 << 20),
+                  const SingleActivator(LogicalKeyboardKey.enter): () =>
+                      _startReview(),
+                  const SingleActivator(LogicalKeyboardKey.escape): () {
+                    if (_intro) {
+                      _startReview();
+                    } else if (_summary) {
+                      _toggleSummary();
+                    }
                   },
+                  const SingleActivator(LogicalKeyboardKey.keyS): () {
+                    if (_review == null) return;
+                    if (_intro) {
+                      _startReview(summary: true);
+                    } else {
+                      _toggleSummary();
+                    }
+                  },
+                },
+                child: Focus(
+                  focusNode: _focus,
+                  autofocus: true,
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      final w = c.maxWidth;
+                      final h = c.maxHeight;
+                      final wide = Breakpoints.sideBySide(w, h);
+                      return AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 650),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, a) => FadeTransition(
+                          opacity: a,
+                          child: ScaleTransition(
+                            scale: Tween(begin: 0.96, end: 1.0).animate(a),
+                            child: child,
+                          ),
+                        ),
+                        child: _body(c, wide),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -750,13 +765,11 @@ class _ReviewScreenState extends State<ReviewScreen> with BackOnline {
                               child: Entrance(
                                 delay: const Duration(milliseconds: 90),
                                 offset: const Offset(0, 14),
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    14,
-                                    0,
-                                    10,
-                                    2,
-                                  ),
+                                // No wider than the board, which is
+                                // narrower in a low window.
+                                child: Container(
+                                  width: boardSize - 12,
+                                  padding: const EdgeInsets.only(bottom: 2),
                                   child: _coachChat(),
                                 ),
                               ),
@@ -820,7 +833,10 @@ class _ReviewScreenState extends State<ReviewScreen> with BackOnline {
         ],
       );
     }
-    final side = (c.maxWidth * 0.34).clamp(350.0, 520.0);
+    final side = (c.maxWidth * 0.34).clamp(
+      c.maxWidth < Breakpoints.desktop ? 325.0 : 350.0,
+      520.0,
+    );
     const barWidth = 18.0;
     const topBar = 64.0;
     const graphHeight = 70.0;
@@ -1409,8 +1425,12 @@ class _ReviewScreenState extends State<ReviewScreen> with BackOnline {
   }
 
   Widget _say(String text, {required bool fresh}) => fresh
-      ? TypewriterText(text, style: BubbleText.body)
-      : Text(text, style: BubbleText.body);
+      ? CoachText(
+          text,
+          style: BubbleText.body,
+          typed: true,
+        )
+      : CoachText(text, style: BubbleText.body);
 
   Widget _verdictBubble(int i) {
     final a = _analysis(i);
@@ -1430,28 +1450,26 @@ class _ReviewScreenState extends State<ReviewScreen> with BackOnline {
             MoveBadge(cls, size: 22),
             const SizedBox(width: 7),
             Expanded(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: cls.label,
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      cls.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Typo.body(
                         13.5,
                         color: Color.lerp(cls.color, Palette.ink, 0.3)!,
                         weight: FontWeight.w700,
                       ),
                     ),
-                    const TextSpan(text: '  '),
-                    TextSpan(
-                      text: '${_moveNumber(i)} ${a.san}',
-                      style: BubbleText.move,
-                    ),
-                  ],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(width: 6),
+                  CoachText(a.san, style: BubbleText.move),
+                ],
               ),
             ),
+            const SizedBox(width: 6),
             const SizedBox(width: 6),
             _Tag(
               label: a.byPlayer ? 'You' : 'Me',
@@ -1460,7 +1478,7 @@ class _ReviewScreenState extends State<ReviewScreen> with BackOnline {
           ],
         ),
         const SizedBox(height: 5),
-        Text(_quickLine(a), style: BubbleText.body),
+        CoachText(_quickLine(a), style: BubbleText.body),
         const SizedBox(height: 6),
         Wrap(
           spacing: 14,
@@ -1482,10 +1500,13 @@ class _ReviewScreenState extends State<ReviewScreen> with BackOnline {
                 label: failed ? 'Ask again' : 'Why?',
                 onTap: () => _explain(i),
               ),
-            _ChanceShift(
-              before: a.winBefore,
-              after: a.winAfter,
-              byPlayer: a.byPlayer,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _ChanceShift(
+                before: a.winBefore,
+                after: a.winAfter,
+                byPlayer: a.byPlayer,
+              ),
             ),
           ],
         ),
@@ -1498,7 +1519,7 @@ class _ReviewScreenState extends State<ReviewScreen> with BackOnline {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (a.headline case final headline?) ...[
-          Text(headline, style: BubbleText.headline),
+          CoachText(headline, style: BubbleText.headline),
           const SizedBox(height: 4),
         ],
         if (a.explanation case final e?) _say(e, fresh: _fresh.contains(i)),
@@ -2640,7 +2661,11 @@ class _SummaryCard extends StatelessWidget {
                   ),
                   if (paragraph.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    Text(paragraph, style: BubbleText.body),
+                    CoachText(
+                      paragraph,
+                      style: BubbleText.body,
+                      live: false,
+                    ),
                   ],
                   if (bullets.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -2666,8 +2691,9 @@ class _SummaryCard extends StatelessWidget {
                               ),
                             ),
                             Expanded(
-                              child: Text(
+                              child: CoachText(
                                 b,
+                                live: false,
                                 style: BubbleText.small.copyWith(
                                   color: Palette.ink,
                                   height: 1.4,

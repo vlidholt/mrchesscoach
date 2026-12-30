@@ -1909,24 +1909,24 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_itmkk3i1.PuzzleInfo> mateLevel(
+  _ida.Future<_itmkk3i1.PuzzleInfo> puzzleLevel(
     _ist.TestSessionBuilder sessionBuilder,
-    int mateIn,
-    int level,
+    int difficulty,
+    int? level,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
             endpoint: 'learn',
-            method: 'mateLevel',
+            method: 'puzzleLevel',
           );
       try {
         var _localCallContext = await _endpointDispatch.getMethodCallContext(
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'learn',
-          methodName: 'mateLevel',
+          methodName: 'puzzleLevel',
           parameters: _ist.testObjectToJson({
-            'mateIn': mateIn,
+            'difficulty': difficulty,
             'level': level,
           }),
           serializationManager: _serializationManager,
@@ -1944,21 +1944,26 @@ class _LearnEndpoint {
     });
   }
 
-  _ida.Future<_itmkk3i1.PuzzleInfo> dailyPuzzle(
+  _ida.Future<void> skipLevel(
     _ist.TestSessionBuilder sessionBuilder,
+    int difficulty,
+    int level,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
             endpoint: 'learn',
-            method: 'dailyPuzzle',
+            method: 'skipLevel',
           );
       try {
         var _localCallContext = await _endpointDispatch.getMethodCallContext(
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'learn',
-          methodName: 'dailyPuzzle',
-          parameters: _ist.testObjectToJson({}),
+          methodName: 'skipLevel',
+          parameters: _ist.testObjectToJson({
+            'difficulty': difficulty,
+            'level': level,
+          }),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =
@@ -1966,7 +1971,7 @@ class _LearnEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_itmkk3i1.PuzzleInfo>);
+                as _ida.Future<void>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

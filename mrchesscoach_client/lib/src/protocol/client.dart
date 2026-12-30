@@ -778,7 +778,7 @@ class EndpointLearn extends _isc.EndpointRef {
         {'setKey': setKey},
       );
 
-  /// What the puzzle menu shows.
+  /// What the page of the puzzles shows.
   _ida.Future<_icvk2k4g.PuzzleHome> puzzleHome() =>
       caller.callServerEndpoint<_icvk2k4g.PuzzleHome>(
         'learn',
@@ -786,27 +786,32 @@ class EndpointLearn extends _isc.EndpointRef {
         {},
       );
 
-  /// A level on the ladder of checkmates in [mateIn]. Open are the first level
-  /// of every chapter, solved ones, and those that follow a solved one.
-  _ida.Future<_iud34qwb.PuzzleInfo> mateLevel(
-    int mateIn,
-    int level,
+  /// A level of the checkmate puzzles. Open are the levels that were solved or
+  /// skipped, and the one after them, which is also the one without [level].
+  _ida.Future<_iud34qwb.PuzzleInfo> puzzleLevel(
+    int difficulty,
+    int? level,
   ) => caller.callServerEndpoint<_iud34qwb.PuzzleInfo>(
     'learn',
-    'mateLevel',
+    'puzzleLevel',
     {
-      'mateIn': mateIn,
+      'difficulty': difficulty,
       'level': level,
     },
   );
 
-  /// The puzzle of the day, the same for everyone.
-  _ida.Future<_iud34qwb.PuzzleInfo> dailyPuzzle() =>
-      caller.callServerEndpoint<_iud34qwb.PuzzleInfo>(
-        'learn',
-        'dailyPuzzle',
-        {},
-      );
+  /// Leaves a level for later, which opens the next one.
+  _ida.Future<void> skipLevel(
+    int difficulty,
+    int level,
+  ) => caller.callServerEndpoint<void>(
+    'learn',
+    'skipLevel',
+    {
+      'difficulty': difficulty,
+      'level': level,
+    },
+  );
 
   /// Helps with the current puzzle: first the piece to move, then the move.
   _ida.Future<_ipcg2257.PuzzleHint> puzzleHint(
