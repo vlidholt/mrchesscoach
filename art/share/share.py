@@ -16,7 +16,7 @@ SEAT, LEFT, TOP = 752, -66, -52                     # the scene: its size and co
 HIM = (.22, .08)                                    # as in lib/widgets/opposite.dart
 FACE = (.5, .19)
 COLUMN = 906                                        # the middle of logo and words
-IVORY, GOLD, INK = "#FFF6E2", "#F2CF7E", "#0B0A09"
+IVORY, INK = "#FFF6E2", "#0B0A09"
 
 art = lambda name: Image.open(os.path.join(APP, "assets/images", name + ".webp")).convert("RGBA")
 font = lambda name, size: ImageFont.truetype(os.path.join(APP, "assets/fonts", name + ".ttf"), size * Q)
@@ -29,7 +29,7 @@ def shade(colour, alpha):
     return c
 
 
-def picture(words, line):
+def picture(words):
     c = Image.new("RGBA", (W * Q, H * Q), INK)
     room = Image.open(os.path.join(ROOT, "art/library/wide.png")).convert("RGBA")
     room = fit(room, 1330).filter(ImageFilter.GaussianBlur(2.2 * Q))
@@ -50,25 +50,24 @@ def picture(words, line):
     c.alpha_composite(shade(INK, .55 * np.clip((y - 540) / 90, 0, 1) ** 1.5))
 
     logo = fit(art("ui/logo"), 430)
-    c.alpha_composite(logo, (round((COLUMN - 215) * Q), 26 * Q))
+    c.alpha_composite(logo, (round((COLUMN - 215) * Q), 44 * Q))
     ink = Image.new("RGBA", c.size)
     d = ImageDraw.Draw(ink)
-    top = 26 + logo.height / Q + 14
+    top = 44 + logo.height / Q + 22
     for text in words:
-        d.text((COLUMN * Q, top * Q), text, font=font("Alegreya-Black", 62), fill=IVORY, anchor="ma")
-        top += 62
-    d.text((COLUMN * Q, (top + 36) * Q), line, font=font("Roboto-Bold", 29), fill=GOLD, anchor="ma")
+        d.text((COLUMN * Q, top * Q), text, font=font("Alegreya-Black", 70), fill=IVORY, anchor="ma")
+        top += 70
     dark = Image.new("RGBA", c.size, INK)
     dark.putalpha(ink.getchannel("A").filter(ImageFilter.GaussianBlur(5 * Q)).point(lambda v: min(255, v * 2)))
     c.alpha_composite(dark, (0, 3 * Q)); c.alpha_composite(ink)
     return c.resize((W, H), Image.LANCZOS).convert("RGB")
 
 
-for name, words, line in (
-    ("share", ("Get better with", "every move"), "Play. Learn. Challenge your friends."),
-    ("share_invite", ("You are invited", "to a game"), "Take a seat at the board."),
+for name, words in (
+    ("share", ("Get better with", "every move")),
+    ("share_invite", ("You are invited", "to a game")),
 ):
-    im = picture(words, line)
+    im = picture(words)
     to = os.path.join(APP, "web", name + ".jpg")
     im.save(to, quality=88, optimize=True, progressive=True, subsampling=0)
     print(name, im.size, os.path.getsize(to) // 1024, "KB")
